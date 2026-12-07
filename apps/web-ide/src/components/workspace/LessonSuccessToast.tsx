@@ -102,7 +102,7 @@ export const LessonSuccessToast: React.FC = () => {
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-700 dark:text-slate-300 truncate max-w-[220px] sm:max-w-xs md:max-w-sm">
+            <p className="text-xs text-slate-700 dark:text-slate-300 break-words leading-snug sm:max-w-xs md:max-w-sm">
               <span className="opacity-60">Up next: </span>
               <span className="font-semibold text-slate-900 dark:text-white">
                 {isNewChapter ? `CH${nextChapterNum}: ` : `L${nextLessonNum}: `}

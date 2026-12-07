@@ -608,7 +608,7 @@ export function MarkdownCallout({
           </span>
           {title && (
             <span
-              className="text-xs font-bold truncate"
+              className="text-xs font-bold break-words leading-snug min-w-0"
               style={{ color: isDark ? cfg.titleColorDark : cfg.titleColorLight }}
             >
               {renderInlineContent(title, isDark)}

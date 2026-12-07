@@ -10,7 +10,7 @@ export const CHAPTER_7_LESSONS: LessonContent[] = [
     title: 'From my_gen_server to OTP gen_server & Live sys:get_state/1 Introspection',
     difficulty: 'Intermediate',
     xpReward: 50,
-    visualScene: 'supervision_rest_for_one_ets_heir',
+    visualScene: 'otp_gen_server_ioc',
     conceptMarkdown: `## Why This Matters in Production
 
 In Chapters 5 and 6, we designed custom actor loops using \`spawn\`, \`receive\`, \`make_ref()\`, and \`monitor\`. In Lesson 6.8, we even built our own \`my_gen_server.erl\` from scratch, demonstrating that synchronous calls under the hood are simply a monitor, a tagged message, and a selective receive.
@@ -646,6 +646,7 @@ code_change(_OldVsn, State, _Extra) ->
     title: 'gen_server Essentials: start_link, Synchronous call & Async cast',
     difficulty: 'Intermediate',
     xpReward: 100,
+    visualScene: 'otp_gen_server_ioc',
     conceptMarkdown: `## Why This Matters in Production
 
 In distributed systems, choosing between synchronous and asynchronous communication dictates system reliability, throughput, and memory stability:
@@ -1292,6 +1293,7 @@ code_change(_OldVsn, State, _Extra) ->
     title: 'Non-Blocking Init with {continue, Term}, handle_continue/2 & Periodic handle_info/2 Timers',
     difficulty: 'Intermediate',
     xpReward: 100,
+    visualScene: 'otp_gen_server_ioc',
     conceptMarkdown: `## Why This Matters in Production
 
 In production backend clusters, slow startup times can bring down an entire system during a rolling deployment.
@@ -2006,6 +2008,7 @@ code_change(_OldVsn, State, _Extra) ->
     title: 'Async Worker Offloading with gen_server:reply/2 & Process Hibernation',
     difficulty: 'Intermediate',
     xpReward: 100,
+    visualScene: 'otp_gen_server_ioc',
     conceptMarkdown: `## Why This Matters in Production
 
 A \`gen_server\` process handles messages from its mailbox strictly one at a time. This guarantees that your state map is never subject to concurrent data races.
@@ -3824,6 +3827,7 @@ code_change(_OldVsn, State, _Extra) ->
     title: 'Incident #103: Slow gen_server:init/1 Blocking Supervisor Startup',
     difficulty: 'Production',
     xpReward: 175,
+    visualScene: 'otp_gen_server_ioc',
     incidentAlert: {
       incidentId: 'INC-103',
       severity: 'CRITICAL',
@@ -4465,6 +4469,7 @@ code_change(_OldVsn, State, _Extra) ->
     title: 'Chapter 7 Problem Set: API Gateway Token-Bucket Rate Limiter (rate_limiter_srv.erl)',
     difficulty: 'Production',
     xpReward: 250,
+    visualScene: 'otp_gen_server_ioc',
     conceptMarkdown: `## Why This Matters in Production
 
 In high-throughput microservice ecosystems and public cloud platforms (such as Stripe, GitHub, or AWS API Gateway), rate limiting is the indispensable first line of defense against distributed denial-of-service (DDoS) spikes, misconfigured retry storms, and abusive scrapers.

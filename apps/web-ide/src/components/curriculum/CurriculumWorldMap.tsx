@@ -577,7 +577,7 @@ export function CurriculumWorldMap() {
                         {world.title}
                       </h2>
                       <p
-                        className="text-xs mt-1 font-medium break-words leading-relaxed line-clamp-2 sm:line-clamp-1"
+                        className="text-xs mt-1 font-medium break-words leading-relaxed"
                         style={{ color: isDark ? '#94A3B8' : '#64748B' }}
                       >
                         {world.subtitle}
@@ -794,11 +794,11 @@ export function CurriculumWorldMap() {
 
                                       {/* Lesson Title */}
                                       <h4
-                                        className="text-xs font-bold group-hover:text-blue-500 transition-colors line-clamp-2 leading-snug mb-1.5 flex items-center gap-1.5"
+                                        className="text-xs font-bold group-hover:text-blue-500 transition-colors leading-snug mb-1.5 flex items-start gap-1.5 break-words"
                                         style={{ color: isDark ? '#F8FAFC' : '#020617' }}
                                       >
                                         {lesson.lessonType === 'incident_triage' && (
-                                          <AlertTriangle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0" />
+                                          <AlertTriangle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0 mt-0.5" />
                                         )}
                                         <span>{lesson.title}</span>
                                       </h4>

@@ -1482,6 +1482,7 @@ connect(Host, Port, Timeout) ->
     title: 'Multi-Clause Functions & The Punctuation Triad (, ; .)',
     difficulty: 'Beginner',
     xpReward: 100,
+    visualScene: 'clause_pattern_guards',
     conceptMarkdown: `## Why This Matters in Production
 
 In mainstream programming languages, decision-making is expressed using nested \`if / else if / else\` branches or \`switch / case\` statements. In Erlang, branching is elevated to the function signature itself through **Multi-Clause Functions**.

@@ -10,7 +10,7 @@ export const CHAPTER_10_LESSONS: LessonContent[] = [
     title: 'Guided Demo: Inside gen_tcp:listen/2, accept/1, connect/3 & Live TCP Socket Telemetry',
     difficulty: 'Intermediate',
     xpReward: 50,
-    visualScene: 'tcp_xmpp_stream_framing',
+    visualScene: 'tcp_backpressure_acceptor',
     mentalModelCheck: {
       question: 'What is the critical architectural difference between a ListenSocket and an accepted ClientSocket in Erlang?',
       codeSnippet: `{ok, ListenSocket} = gen_tcp:listen(0, [binary, {active, false}]),
@@ -554,7 +554,6 @@ solutionExplanation: `### How the TCP Socket Lifecycle Operates
     title: 'Socket Options (nodelay, reuseaddr), Built-In C Framing ({packet, 4 | line}) & Clean Disconnects',
     difficulty: 'Intermediate',
     xpReward: 100,
-    visualScene: 'tcp_xmpp_stream_framing',
     mentalModelCheck: {
       question: 'Why is {nodelay, true} (disabling Nagle\'s algorithm) critical for real-time protocols like XMPP and multiplayer games?',
       codeSnippet: `gen_tcp:listen(Port, [binary, {nodelay, true}, {reuseaddr, true}])`,
@@ -925,7 +924,7 @@ solutionExplanation: `### Solution Breakdown: Low-Latency Socket Configuration
     title: 'TCP Flow Control: {active, false} vs. {active, true} vs. {active, once} Backpressure',
     difficulty: 'Intermediate',
     xpReward: 100,
-    visualScene: 'tcp_xmpp_stream_framing',
+    visualScene: 'tcp_backpressure_acceptor',
     mentalModelCheck: {
       question: 'When an incoming packet arrives under {active, once}, what does the BEAM socket driver do before delivering {tcp, Socket, Data} to the process?',
       codeSnippet: `receive
@@ -1606,7 +1605,7 @@ solutionExplanation: `### Solution Breakdown: Bounded Flow Control Worker
     title: 'Custom Stream Framing: Reconstructing Fragmented & Coalesced Raw TCP Byte Streams',
     difficulty: 'Advanced',
     xpReward: 100,
-    visualScene: 'tcp_xmpp_stream_framing',
+    visualScene: 'sub_binary_procbin_refc',
     mentalModelCheck: {
       question: 'When splitting an accumulated binary stream on "\\r\\n", why is calling binary:copy/1 on the remaining buffer essential for long-lived processes?',
       codeSnippet: `case binary:split(Buffer, <<"\\r\\n">>) of
@@ -1900,7 +1899,7 @@ solutionExplanation: `### Solution Breakdown: Zero-Leak Stream Framing
     title: 'Building a Ranch-Style Concurrent Acceptor Pool & gen_tcp:controlling_process/2 Handoff',
     difficulty: 'Advanced',
     xpReward: 100,
-    visualScene: 'tcp_xmpp_stream_framing',
+    visualScene: 'tcp_backpressure_acceptor',
     mentalModelCheck: {
       question: 'Why must the ListenSocket be opened in passive mode ({active, false}) when using an acceptor pool with connection workers?',
       codeSnippet: `ListenOpts = [binary, {packet, raw}, {active, false}, {reuseaddr, true}],
@@ -2537,7 +2536,7 @@ solutionExplanation: `### Solution Breakdown: High-Concurrency Socket Handoff
     title: 'Incident #106: Slowloris & {active, true} TCP Mailbox OOM Crash',
     difficulty: 'Production',
     xpReward: 175,
-    visualScene: 'tcp_xmpp_stream_framing',
+    visualScene: 'tcp_backpressure_acceptor',
     incidentAlert: {
       incidentId: 'INC-106',
       severity: 'CRITICAL',
@@ -2912,7 +2911,7 @@ solutionExplanation: `### Incident #106 Triage Verification
     title: 'Chapter 10 Mini-Capstone: High-Throughput TCP Key-Value Backend Server',
     difficulty: 'Advanced',
     xpReward: 250,
-    visualScene: 'tcp_xmpp_stream_framing',
+    visualScene: 'tcp_backpressure_acceptor',
     mentalModelCheck: {
       question: 'Why does pairing an ETS table ({read_concurrency, true}, {write_concurrency, true}) with an acceptor pool achieve linear scalability across multi-core CPUs?',
       codeSnippet: `ets:new(tcp_kv_table, [set, public, named_table, {read_concurrency, true}, {write_concurrency, true}])`,

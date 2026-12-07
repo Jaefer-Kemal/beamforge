@@ -97,7 +97,7 @@ export const ErlangEditor: React.FC = () => {
               tabSize: 4,
               insertSpaces: true,
               wordWrap: editorWordWrap,
-              wrappingIndent: 'indent',
+              wrappingIndent: 'same',
               cursorBlinking: 'smooth',
               cursorSmoothCaretAnimation: 'on',
               padding: { top: 12, bottom: 12 },

@@ -39,7 +39,7 @@ import type {
   LessonContent,
   VisualSceneId,
 } from '../../types/workspace';
-import { configureMonacoErlang, ErlangCodeBlock } from '../../lib/monacoErlang';
+import { configureMonacoErlang, ErlangCodeBlock, MOBILE_ERLANG_SYNTAX_TOKENS } from '../../lib/monacoErlang';
 import { ORCHESTRATOR_HTTP_URL, getOrchestratorHttpUrl } from '../../lib/orchestratorConfig';
 import { checkLessonAccessById } from '../../lib/curriculumAccess';
 import { BeamConceptVisualizer } from '../pedagogy/BeamConceptVisualizer';
@@ -58,16 +58,7 @@ import { PrerequisiteModal } from './PrerequisiteModal';
 export type { LessonContent };
 
 function resolveVisualScene(lesson: LessonContent): VisualSceneId | null {
-  if (lesson.visualScene) return lesson.visualScene;
-  const ch = lesson.chapterNumber;
-  if (ch === 2) return 'tco_vs_body_stack';
-  if (ch === 4) return 'sub_binary_procbin_refc';
-  if (ch === 5) return 'mailbox_selective_receive';
-  if (ch === 6) return 'links_monitors_signals';
-  if (ch === 8 || ch === 9) return 'supervision_rest_for_one_ets_heir';
-  if (ch === 10 || ch === 11) return 'tcp_xmpp_stream_framing';
-  if (ch === 12) return 'xmpp_5_module_capstone_arch';
-  return null;
+  return lesson.visualScene || null;
 }
 
 // ── Monaco Editor lazy import ────────────────────────────────────────────────
@@ -210,10 +201,10 @@ function UnifiedTestCaseCard({
       }}
     >
       {/* Header: Title + Status Badge */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <FlaskConical className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />
-          <span className="text-xs font-semibold truncate" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <div className="flex items-start gap-2 min-w-0 flex-1">
+          <FlaskConical className="w-3.5 h-3.5 text-blue-400 flex-shrink-0 mt-0.5" />
+          <span className="text-xs font-semibold break-words leading-snug" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
             {testCase.title}
           </span>
         </div>
@@ -271,13 +262,13 @@ function UnifiedTestCaseCard({
 
       {/* Blue Erlang Call Pill with Copy Button */}
       <div
-        className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg mb-2 text-xs font-mono"
+        className="flex items-start justify-between gap-2 px-2.5 py-1.5 rounded-lg mb-2 text-xs font-mono"
         style={{
           background: isDark ? 'rgba(0,122,255,0.12)' : 'rgba(0,122,255,0.06)',
           border: isDark ? '1px solid rgba(0,122,255,0.25)' : '1px solid rgba(0,122,255,0.18)',
         }}
       >
-        <code className="truncate font-semibold select-text" style={{ color: isDark ? '#93C5FD' : '#1D4ED8' }}>
+        <code className="break-all sm:break-words font-semibold select-text min-w-0" style={{ color: isDark ? '#93C5FD' : '#1D4ED8' }}>
           {testCase.erlangCall}
         </code>
         <button
@@ -371,7 +362,7 @@ function CompilationErrorCard({
             <button
               key={idx}
               onClick={() => onJumpTo(diag.line, diag.col)}
-              className="group flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all hover:scale-[1.02] active:scale-[0.98]"
+              className="group flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all hover:scale-[1.01] active:scale-[0.98] text-left max-w-full"
               style={{
                 background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
                 border: isDark ? '1px solid rgba(239,68,68,0.35)' : '1px solid rgba(239,68,68,0.25)',
@@ -380,10 +371,10 @@ function CompilationErrorCard({
               title={`Click to jump to line ${diag.line}, col ${diag.col} in editor`}
             >
               <ArrowRight className="w-3.5 h-3.5 text-red-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-              <span className="font-semibold underline decoration-dotted">
+              <span className="font-semibold underline decoration-dotted shrink-0">
                 {diag.file || 'module'}:{diag.line}:{diag.col}
               </span>
-              <span className="opacity-80 truncate max-w-xs">{diag.message}</span>
+              <span className="opacity-85 break-words leading-snug min-w-0">{diag.message}</span>
             </button>
           ))}
         </div>
@@ -464,7 +455,7 @@ function CompilationWarningCard({
           <button
             key={idx}
             onClick={() => onJumpTo(diag.line, diag.col)}
-            className="group flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium transition-all hover:scale-[1.02] active:scale-[0.98]"
+            className="group flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all hover:scale-[1.01] active:scale-[0.98] text-left max-w-full"
             style={{
               background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
               border: isDark ? '1px solid rgba(245,158,11,0.35)' : '1px solid rgba(245,158,11,0.25)',
@@ -473,10 +464,10 @@ function CompilationWarningCard({
             title={`Click to jump to line ${diag.line}, col ${diag.col} in editor`}
           >
             <ArrowRight className="w-3.5 h-3.5 text-amber-400 group-hover:translate-x-0.5 transition-transform shrink-0" />
-            <span className="font-semibold underline decoration-dotted">
+            <span className="font-semibold underline decoration-dotted shrink-0">
               {diag.file || 'module'}:{diag.line}:{diag.col}
             </span>
-            <span className="opacity-80 truncate max-w-xs">{diag.message}</span>
+            <span className="opacity-85 break-words leading-snug min-w-0">{diag.message}</span>
           </button>
         ))}
       </div>
@@ -1042,13 +1033,13 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
       >
         {/* Left Header */}
         <div
-          className="flex items-center gap-3 px-5 py-3 flex-shrink-0"
+          className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 flex-shrink-0"
           style={{
             background: isDark ? 'rgba(15,23,42,0.45)' : 'rgba(248,250,252,0.70)',
             borderBottom: isDark ? '1px solid rgba(255,255,255,0.10)' : '1px solid rgba(15,23,42,0.08)',
           }}
         >
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="text-xs px-2 py-0.5 rounded-md font-bold"
               style={{ background: 'rgba(139,92,246,0.18)', color: '#8B5CF6' }}>
               CH{lesson.chapterNumber}·L{lesson.lessonNumber}
@@ -1476,7 +1467,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                 lineNumbersMinChars: 2,
                 scrollBeyondLastLine: false,
                 wordWrap: editorWordWrap,
-                wrappingIndent: 'indent',
+                wrappingIndent: 'same',
                 padding: { top: 12, bottom: 12 },
                 renderLineHighlight: 'gutter',
                 smoothScrolling: true,
@@ -1503,29 +1494,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
           }}
         >
-          {[
-            { label: '⇥ Tab', text: '    ' },
-            { label: '->', text: '->' },
-            { label: '=', text: '=' },
-            { label: '<', text: '<' },
-            { label: '>', text: '>' },
-            { label: '>>', text: '>>' },
-            { label: '<<', text: '<<' },
-            { label: ':=', text: ':=' },
-            { label: '=>', text: '=>' },
-            { label: ',', text: ',' },
-            { label: ';', text: ';' },
-            { label: '.', text: '.' },
-            { label: '_', text: '_' },
-            { label: '|', text: '|' },
-            { label: '{', text: '{' },
-            { label: '}', text: '}' },
-            { label: '[', text: '[' },
-            { label: ']', text: ']' },
-            { label: '?', text: '?' },
-            { label: 'ok', text: 'ok' },
-            { label: 'error', text: 'error' },
-          ].map((item) => (
+          {MOBILE_ERLANG_SYNTAX_TOKENS.map((item) => (
             <button
               key={item.label}
               onClick={() => insertTokenAtCursor(item.text)}
@@ -1941,7 +1910,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                 >
                   {runResult && !runResult.compileOk && (
                     <div
-                      className="mb-3 p-2.5 rounded-lg flex items-center justify-between border select-text"
+                      className="mb-3 p-2.5 rounded-lg flex flex-wrap items-center justify-between gap-2 border select-text"
                       style={{
                         background: isDark ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.08)',
                         borderColor: isDark ? 'rgba(239,68,68,0.30)' : 'rgba(239,68,68,0.20)',
@@ -1949,14 +1918,14 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                         userSelect: 'text',
                       }}
                     >
-                      <span className="flex items-center gap-1.5 font-sans font-semibold">
-                        <AlertCircle className="w-3.5 h-3.5 text-red-500" />
+                      <span className="flex items-start gap-1.5 font-sans font-semibold break-words leading-snug">
+                        <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
                         <span>Compilation failed. Select and copy terminal output below:</span>
                       </span>
                       {runResult.diagnostics && runResult.diagnostics.length > 0 && (
                         <button
                           onClick={() => jumpToPosition(runResult.diagnostics![0].line, runResult.diagnostics![0].col)}
-                          className="px-2 py-0.5 rounded text-[11px] font-mono font-medium underline hover:text-red-300 flex items-center gap-1"
+                          className="px-2 py-0.5 rounded text-[11px] font-mono font-medium underline hover:text-red-300 flex items-center gap-1 shrink-0"
                         >
                           <ArrowRight className="w-3 h-3" />
                           <span>Jump to L{runResult.diagnostics[0].line}:C{runResult.diagnostics[0].col}</span>
@@ -1966,7 +1935,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   )}
                   {runResult && runResult.compileOk && runResult.diagnostics && runResult.diagnostics.some((d) => d.severity === 'warning') && (
                     <div
-                      className="mb-3 p-2.5 rounded-lg flex items-center justify-between border select-text"
+                      className="mb-3 p-2.5 rounded-lg flex flex-wrap items-center justify-between gap-2 border select-text"
                       style={{
                         background: isDark ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.08)',
                         borderColor: isDark ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.20)',
@@ -1974,8 +1943,8 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                         userSelect: 'text',
                       }}
                     >
-                      <span className="flex items-center gap-1.5 font-sans font-semibold">
-                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                      <span className="flex items-start gap-1.5 font-sans font-semibold break-words leading-snug">
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
                         <span>Compiled with warnings. Prefix unused variables with &apos;_&apos; before submitting.</span>
                       </span>
                       {runResult.diagnostics.filter((d) => d.severity === 'warning').length > 0 && (
@@ -2302,6 +2271,18 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                 />
               )}
 
+              {runResult && runResult.compileOk && runResult.diagnostics && runResult.diagnostics.some((d) => d.severity === 'warning') && (
+                <CompilationWarningCard
+                  stdout={runResult.stdout}
+                  diagnostics={runResult.diagnostics}
+                  onJumpTo={(line, col) => {
+                    setMobileTab('code');
+                    jumpToPosition(line, col);
+                  }}
+                  isDark={isDark}
+                />
+              )}
+
               {runResult?.visibleTests && runResult.visibleTests.length > 0 ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between pb-1">
@@ -2370,6 +2351,36 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
 
           {lessonOutputTab === 'console' && (
             <div className="space-y-2">
+              {runResult && !runResult.compileOk && (
+                <div
+                  className="p-2.5 rounded-lg flex flex-wrap items-center justify-between gap-2 border select-text text-xs"
+                  style={{
+                    background: isDark ? 'rgba(239,68,68,0.12)' : 'rgba(239,68,68,0.08)',
+                    borderColor: isDark ? 'rgba(239,68,68,0.30)' : 'rgba(239,68,68,0.20)',
+                    color: isDark ? '#FCA5A5' : '#DC2626',
+                  }}
+                >
+                  <span className="flex items-start gap-1.5 font-semibold break-words leading-snug">
+                    <AlertCircle className="w-3.5 h-3.5 text-red-500 shrink-0 mt-0.5" />
+                    <span>Compilation failed. Inspect output below:</span>
+                  </span>
+                </div>
+              )}
+              {runResult && runResult.compileOk && runResult.diagnostics && runResult.diagnostics.some((d) => d.severity === 'warning') && (
+                <div
+                  className="p-2.5 rounded-lg flex flex-wrap items-center justify-between gap-2 border select-text text-xs"
+                  style={{
+                    background: isDark ? 'rgba(245,158,11,0.12)' : 'rgba(245,158,11,0.08)',
+                    borderColor: isDark ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.20)',
+                    color: isDark ? '#FCD34D' : '#B45309',
+                  }}
+                >
+                  <span className="flex items-start gap-1.5 font-semibold break-words leading-snug">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    <span>Compiled with warnings. Prefix unused variables with &apos;_&apos; before submitting.</span>
+                  </span>
+                </div>
+              )}
               <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
                 BEAM Process Standard Output (stdout)
               </span>

@@ -6,6 +6,33 @@ import React from 'react';
  * static syntax highlighting for markdown code blocks in textbook lessons.
  */
 
+/**
+ * Mobile Quick-Syntax Accessory Bar tokens shared across LessonSplitView and CapstoneStudioView.
+ */
+export const MOBILE_ERLANG_SYNTAX_TOKENS: Array<{ label: string; text: string }> = [
+  { label: '⇥ Tab', text: '    ' },
+  { label: '->', text: '->' },
+  { label: '=', text: '=' },
+  { label: '<', text: '<' },
+  { label: '>', text: '>' },
+  { label: '>>', text: '>>' },
+  { label: '<<', text: '<<' },
+  { label: ':=', text: ':=' },
+  { label: '=>', text: '=>' },
+  { label: ',', text: ',' },
+  { label: ';', text: ';' },
+  { label: '.', text: '.' },
+  { label: '_', text: '_' },
+  { label: '|', text: '|' },
+  { label: '{', text: '{' },
+  { label: '}', text: '}' },
+  { label: '[', text: '[' },
+  { label: ']', text: ']' },
+  { label: '?', text: '?' },
+  { label: 'ok', text: 'ok' },
+  { label: 'error', text: 'error' },
+];
+
 export function configureMonacoErlang(monaco: any) {
   if (!monaco) return;
 

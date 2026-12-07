@@ -177,7 +177,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
           {/* Monospace Erlang Call */}
           <div className="min-w-0 flex-1 flex items-center gap-1.5">
             <code
-              className="font-mono text-xs font-semibold truncate select-text"
+              className="font-mono text-xs font-semibold break-all sm:break-words leading-snug select-text min-w-0"
               style={{
                 color: isDark ? '#E2E8F0' : '#1E293B',
               }}
@@ -250,9 +250,9 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
       <div className="p-3">
         {test.passed ? (
           // ── Case 1: Passed Test (Clean actual term return preview) ─────────
-          <div className="flex items-center gap-2 font-mono text-xs select-text">
+          <div className="flex items-start gap-2 font-mono text-xs select-text">
             <span
-              className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded"
+              className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0"
               style={{
                 background: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.10)',
                 color: isDark ? '#34D399' : '#059669',
@@ -261,7 +261,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
               Actual:
             </span>
             <code
-              className={`leading-relaxed select-text ${isExpanded ? 'whitespace-pre-wrap' : 'truncate'}`}
+              className="leading-relaxed select-text whitespace-pre-wrap break-all sm:break-words min-w-0"
               style={{ color: isDark ? '#A7F3D0' : '#065F46' }}
             >
               {test.actual || test.expected}

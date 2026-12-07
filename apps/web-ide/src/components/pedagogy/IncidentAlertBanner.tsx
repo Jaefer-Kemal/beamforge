@@ -86,7 +86,7 @@ export function IncidentAlertBanner({ alert, isDark = true }: IncidentAlertBanne
                 {severity}
               </span>
               <span
-                className="text-xs font-mono font-medium truncate"
+                className="text-xs font-mono font-medium break-words leading-snug"
                 style={{ color: isDark ? '#94A3B8' : '#64748B' }}
               >
                 Service: <strong className="font-semibold text-slate-200 dark:text-slate-100">{serviceName}</strong>

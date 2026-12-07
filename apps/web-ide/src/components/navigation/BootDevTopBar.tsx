@@ -177,6 +177,80 @@ export const LESSONS_PER_CHAPTER: Record<number, string[]> = {
 };
 
 
+/**
+ * Reusable segmented control for Editor Word Wrap shared across desktop popover and mobile drawer.
+ */
+function EditorWordWrapToggle({
+  editorWordWrap,
+  setEditorWordWrap,
+  isDark,
+  idPrefix = '',
+}: {
+  editorWordWrap: 'on' | 'off';
+  setEditorWordWrap: (wrap: 'on' | 'off') => void;
+  isDark: boolean;
+  idPrefix?: string;
+}) {
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-2">
+        <div className="text-[11px] font-semibold" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+          Editor Word Wrap
+        </div>
+        <span
+          className="text-[10px] font-mono px-1.5 py-0.5 rounded"
+          style={{
+            background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
+            color: isDark ? '#94A3B8' : '#64748B',
+          }}
+        >
+          {editorWordWrap === 'on' ? 'Soft Wrap' : 'Horizontal Scroll'}
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          id={`${idPrefix}wrap-off-btn`}
+          onClick={() => setEditorWordWrap('off')}
+          className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${editorWordWrap === 'off' ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
+          style={{
+            background: editorWordWrap === 'off'
+              ? (isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.12)')
+              : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)'),
+            borderColor: editorWordWrap === 'off'
+              ? (isDark ? 'rgba(56, 189, 248, 0.40)' : 'rgba(2, 132, 199, 0.40)')
+              : 'transparent',
+            color: editorWordWrap === 'off'
+              ? (isDark ? '#7DD3FC' : '#0284C7')
+              : (isDark ? '#94A3B8' : '#64748B'),
+          }}
+        >
+          <AlignLeft className="w-4 h-4 text-sky-400" />
+          <span>Off (Scroll)</span>
+        </button>
+        <button
+          id={`${idPrefix}wrap-on-btn`}
+          onClick={() => setEditorWordWrap('on')}
+          className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${editorWordWrap === 'on' ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
+          style={{
+            background: editorWordWrap === 'on'
+              ? (isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.12)')
+              : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)'),
+            borderColor: editorWordWrap === 'on'
+              ? (isDark ? 'rgba(56, 189, 248, 0.40)' : 'rgba(2, 132, 199, 0.40)')
+              : 'transparent',
+            color: editorWordWrap === 'on'
+              ? (isDark ? '#7DD3FC' : '#0284C7')
+              : (isDark ? '#94A3B8' : '#64748B'),
+          }}
+        >
+          <WrapText className="w-4 h-4 text-sky-400" />
+          <span>On (Wrap)</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function BootDevTopBar() {
   const {
     theme,
@@ -644,7 +718,7 @@ export function BootDevTopBar() {
                         >
                           {ch.num}
                         </span>
-                        <span className="text-sm font-medium flex-1 truncate">{ch.title}</span>
+                        <span className="text-sm font-medium flex-1 break-words leading-snug text-left">{ch.title}</span>
                         {!isUnlocked && (
                           <Lock className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
                         )}
@@ -745,9 +819,9 @@ export function BootDevTopBar() {
                             </span>
                           )}
                         </div>
-                        <span className="text-sm flex-1 truncate flex items-center gap-1.5">
-                          {isIncident && <AlertTriangle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0" />}
-                          <span className="truncate">{lessonTitle}</span>
+                        <span className="text-sm flex-1 min-w-0 flex items-start gap-1.5 text-left">
+                          {isIncident && <AlertTriangle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0 mt-0.5" />}
+                          <span className="break-words leading-snug">{lessonTitle}</span>
                         </span>
                         {!isUnlocked && !isCompleted && (
                           <Lock className="w-3 h-3 text-slate-400 opacity-60 ml-auto flex-shrink-0" />
@@ -1096,62 +1170,11 @@ export function BootDevTopBar() {
                 </div>
 
                 {/* Editor Word Wrap Toggle */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="text-[11px] font-semibold" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-                      Editor Word Wrap
-                    </div>
-                    <span
-                      className="text-[10px] font-mono px-1.5 py-0.5 rounded"
-                      style={{
-                        background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-                        color: isDark ? '#94A3B8' : '#64748B',
-                      }}
-                    >
-                      {editorWordWrap === 'on' ? 'Soft Wrap' : 'Horizontal Scroll'}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      id="wrap-off-btn"
-                      onClick={() => setEditorWordWrap('off')}
-                      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${editorWordWrap === 'off' ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
-                      style={{
-                        background: editorWordWrap === 'off'
-                          ? (isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.12)')
-                          : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)'),
-                        borderColor: editorWordWrap === 'off'
-                          ? (isDark ? 'rgba(56, 189, 248, 0.40)' : 'rgba(2, 132, 199, 0.40)')
-                          : 'transparent',
-                        color: editorWordWrap === 'off'
-                          ? (isDark ? '#7DD3FC' : '#0284C7')
-                          : (isDark ? '#94A3B8' : '#64748B'),
-                      }}
-                    >
-                      <AlignLeft className="w-4 h-4 text-sky-400" />
-                      <span>Off (Scroll)</span>
-                    </button>
-                    <button
-                      id="wrap-on-btn"
-                      onClick={() => setEditorWordWrap('on')}
-                      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${editorWordWrap === 'on' ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
-                      style={{
-                        background: editorWordWrap === 'on'
-                          ? (isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.12)')
-                          : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)'),
-                        borderColor: editorWordWrap === 'on'
-                          ? (isDark ? 'rgba(56, 189, 248, 0.40)' : 'rgba(2, 132, 199, 0.40)')
-                          : 'transparent',
-                        color: editorWordWrap === 'on'
-                          ? (isDark ? '#7DD3FC' : '#0284C7')
-                          : (isDark ? '#94A3B8' : '#64748B'),
-                      }}
-                    >
-                      <WrapText className="w-4 h-4 text-sky-400" />
-                      <span>On (Wrap)</span>
-                    </button>
-                  </div>
-                </div>
+                <EditorWordWrapToggle
+                  editorWordWrap={editorWordWrap}
+                  setEditorWordWrap={setEditorWordWrap}
+                  isDark={isDark}
+                />
 
                 {/* Account & Profile Link */}
                 <div className="pt-2 border-t" style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)' }}>
@@ -1318,36 +1341,45 @@ export function BootDevTopBar() {
 
           {/* Quick Settings Bar in Mobile */}
           <div
-            className="p-3 border-b grid grid-cols-2 gap-2"
+            className="p-3 border-b space-y-3"
             style={{ borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)' }}
           >
-            <button
-              onClick={toggleTheme}
-              className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
-              style={{
-                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-                color: isDark ? '#F59E0B' : '#475569',
-                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
-              }}
-            >
-              {isDark ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-purple-400" />}
-              <span>{isDark ? 'Daylight' : 'Midnight'}</span>
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={toggleTheme}
+                className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                style={{
+                  background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
+                  color: isDark ? '#F59E0B' : '#475569',
+                  border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
+                }}
+              >
+                {isDark ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-purple-400" />}
+                <span>{isDark ? 'Daylight' : 'Midnight'}</span>
+              </button>
 
-            <button
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setIsLeaderboardOpen(true);
-              }}
-              className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold text-amber-500 transition-all cursor-pointer"
-              style={{
-                background: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)',
-                border: isDark ? '1px solid rgba(245, 158, 11, 0.30)' : '1px solid rgba(245, 158, 11, 0.20)',
-              }}
-            >
-              <Trophy className="w-3.5 h-3.5 text-amber-500" />
-              <span>Leaderboard</span>
-            </button>
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setIsLeaderboardOpen(true);
+                }}
+                className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold text-amber-500 transition-all cursor-pointer"
+                style={{
+                  background: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)',
+                  border: isDark ? '1px solid rgba(245, 158, 11, 0.30)' : '1px solid rgba(245, 158, 11, 0.20)',
+                }}
+              >
+                <Trophy className="w-3.5 h-3.5 text-amber-500" />
+                <span>Leaderboard</span>
+              </button>
+            </div>
+
+            <EditorWordWrapToggle
+              editorWordWrap={editorWordWrap}
+              setEditorWordWrap={setEditorWordWrap}
+              isDark={isDark}
+              idPrefix="mobile-"
+            />
           </div>
 
           {/* Mobile Profile & Session Card */}
@@ -1510,7 +1542,7 @@ export function BootDevTopBar() {
                       {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5" /> : lessonNum}
                     </div>
                     <span
-                      className="text-sm font-medium flex-1 truncate"
+                      className="text-sm font-medium flex-1 break-words leading-snug text-left"
                       style={{ color: isSelected ? (isDark ? '#F8FAFC' : '#020617') : (isDark ? '#CBD5E1' : '#334155') }}
                     >
                       {lessonTitle}

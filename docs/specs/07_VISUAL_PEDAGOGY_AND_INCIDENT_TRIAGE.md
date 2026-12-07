@@ -22,7 +22,7 @@ Located at `apps/web-ide/src/components/pedagogy/BeamConceptVisualizer.tsx`.
 - **Zero Auto-Looping Motion:** Diagrams only transition when the user clicks a step button.
 - **Theme Aware:** Uses crisp slate/white glass tokens in Light Mode and glowing translucent slate/emerald/violet tokens in Dark Mode.
 
-### The 7 Mandatory Scenes (`VisualSceneId`):
+### The 15 Mandatory Scenes (`VisualSceneId`):
 1. `'xmpp_5_module_capstone_arch'` (**Chapter 12 Capstone & XMPP Overview — Replaces the ASCII Diagram!**):
    - Renders a sleek, interactive 5-node SVG/Glass architecture diagram of the BeamForge XMPP Server:
      - Top Supervisor Node: `xmpp_sup` (`rest_for_one` Violet badge)
@@ -43,8 +43,24 @@ Located at `apps/web-ide/src/components/pedagogy/BeamConceptVisualizer.tsx`.
    - 4-step interactive comparison between Caller `<0.105.0>` and Worker `<0.210.0>`: (1) Bidirectional `link` cascading crash, (2) `process_flag(trap_exit, true)` converting crash into `{'EXIT', <0.210.0>, badarith}`, (3) unidirectional `erlang:monitor/2` emitting `{'DOWN', #Ref, process, <0.210.0>, badarith}`, and (4) untrappable `exit(Pid, kill)`.
 6. `'supervision_rest_for_one_ets_heir'` (**Chapters 8 & 9 Supervision Strategies & ETS Heir Handover**):
    - 4-step pipeline `[1. table_heir] -> [2. pricing_cache (owns ETS)] -> [3. order_gateway]` showing `pricing_cache` crashing, ETS ownership jumping to `table_heir` via `'ETS-TRANSFER'`, `rest_for_one` restarting workers 2 & 3 while keeping worker 1 alive, and `table_heir` giving the ETS table back via `ets:give_away/3`.
-7. `'tcp_xmpp_stream_framing'` (**Chapters 10 & 11 TCP Fragmentation & `{active, once}` Framing**):
-   - 4-step sliding byte-stream diagram showing 3 fragmented TCP packets (`"<stream:str"`, `"eam><message>Hi</mes"`, `"sage><ping/>"`) arriving under `{active, once}`, accumulating inside `BufferBin`, slicing out complete XML stanzas, and re-arming `inet:setopts(Socket, [{active, once}])`.
+7. `'tcp_xmpp_stream_framing'` (**Chapter 11 XMPP Wire & Framing Overview**):
+   - 4-step sliding byte-stream diagram showing 3 fragmented TCP packets (`"<stream:str"`, `"eam to='localhost'><message>Hi</mes"`, `"sage><ping id='p1'/>"`) arriving under `{active, once}`, wrapping cleanly across viewports, accumulating inside `BufferBin`, slicing out complete XML stanzas, and re-arming `inet:setopts(Socket, [{active, once}])`.
+8. `'clause_pattern_guards'` (**Chapters 1 & 2 Multi-Clause Routing, Unification & Guards**):
+   - 4-step diagram illustrating top-down clause shape matching, same-variable unification (`{X, X}`), guard BIF filtering (`when`), and catch-all (`_`) fallback preventing `error:function_clause`.
+9. `'foldl_vs_foldr_eval'` (**Chapter 3 Higher-Order Folds: `lists:foldl/3` vs `lists:foldr/3`**):
+   - 4-step comparison of `[H | T]` cons-cell traversal, constant `O(1)` tail-recursive `foldl` evaluation order (`1 -> 2 -> 3`) vs `O(N)` stack-unwinding `foldr` (`3 -> 2 -> 1`).
+10. `'beam_process_isolation'` (**Chapter 5 Process Spawning, Private Heaps & Preemption**):
+    - 4-step diagram showing `spawn/1` (~2.6 KB private heap), asynchronous copy signals (`Pid ! Copy(Msg)`), ~4,000-reduction scheduler preemption, and share-nothing exception containment.
+11. `'unbounded_mailbox_oom'` (**Chapter 5 Incident #101: Unbounded Mailbox Growth & Backpressure**):
+    - 4-step producer -> worker queue meter demonstrating fast async burst saturation, `O(N^2)` selective-receive scan degradation, node OOM failure, and bounded ack/sync throttling.
+12. `'otp_gen_server_ioc'` (**Chapter 7 OTP `gen_server` Inversion of Control**):
+    - 4-step callback lifecycle showing `start_link -> init/1`, synchronous `call -> handle_call/3`, asynchronous `cast -> handle_cast/2`, and out-of-band `handle_info/2` across `gen_server:loop/6`.
+13. `'supervision_strategies_only'` (**Chapter 8 Supervision Strategies & Intensity Budgets**):
+    - 4-step restart policy comparison separating `one_for_one`, `one_for_all`, `rest_for_one`, and supervisor `intensity`/`period` escalation without unrelated ETS state-handover visuals.
+14. `'tcp_backpressure_acceptor'` (**Chapter 10 Raw TCP Acceptors & Socket Backpressure**):
+    - 4-step socket lifecycle covering `gen_tcp:listen/2`, `gen_tcp:controlling_process/2` worker hand-off, single-packet `{active, once}` delivery, and kernel TCP window (`Win=0`) flow control.
+15. `'xmpp_c2s_fsm_presence'` (**Chapter 11 XMPP C2S `gen_statem` Lifecycle & Presence Routing**):
+    - 4-step XMPP session state progression (`wait_for_stream -> wait_for_auth -> wait_for_bind -> session_established`) paired with priority-based presence routing and offline/error fallback.
 
 ---
 
@@ -56,7 +72,7 @@ Located at `apps/web-ide/src/components/pedagogy/BeamConceptVisualizer.tsx`.
 
 ## 3. `<BeamFootprintCard/>` & Go Orchestrator Telemetry
 - `services/orchestrator/internal/bridge/erl_runner.go` captures real OTP 29 process metrics (`peak_stack_words`, `heap_words`, `reductions`, `sub_binary_leak_free`, `tco_verified`) and returns them in `beam_footprint` on both `POST /api/v1/run` and `POST /api/v1/verify`.
-- `BeamFootprintCard.tsx` renders these 4 metrics as a compact glass telemetry strip at the top of the bottom results drawer using Lucide `Activity` and `Zap` icons.
+- `BeamFootprintCard.tsx` renders these 4 metrics as a compact glass telemetry strip across desktop and mobile (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-4`) at the top of the bottom results drawer using Lucide `Activity` and `Zap` icons, displaying conditional `0 Pinned` vs `Active Leak` ProcBin status driven by `leakFree`.
 
 ---
 

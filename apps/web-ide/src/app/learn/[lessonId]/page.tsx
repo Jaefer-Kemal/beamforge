@@ -128,7 +128,7 @@ export default function LessonPage() {
       {!currentAccess.isUnlocked && currentAccess.prerequisite && (
         <div
           id="locked-lesson-banner"
-          className="fixed top-16 left-1/2 -translate-x-1/2 z-40 flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl shadow-xl animate-slide-down border transition-all duration-300 max-w-2xl w-[92vw] sm:w-auto"
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-2.5 rounded-2xl shadow-xl animate-slide-down border transition-all duration-300 max-w-2xl w-[94vw] sm:w-auto"
           style={{
             background: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.94)',
             borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.40)',
@@ -138,11 +138,11 @@ export default function LessonPage() {
               : '0 12px 30px rgba(15, 23, 42, 0.10), 0 0 15px rgba(245, 158, 11, 0.12)',
           }}
         >
-          <div className="flex items-center gap-2.5 min-w-0 pr-2">
-            <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center flex-shrink-0 text-amber-500">
+          <div className="flex items-start sm:items-center gap-2.5 min-w-0 pr-1">
+            <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center flex-shrink-0 text-amber-500 mt-0.5 sm:mt-0">
               <Lock className="w-3.5 h-3.5" />
             </div>
-            <p className="text-xs text-slate-700 dark:text-slate-300 truncate">
+            <p className="text-xs text-slate-700 dark:text-slate-300 break-words leading-snug">
               <strong className="font-bold text-amber-600 dark:text-amber-400">Locked Lesson Preview: </strong>
               <span className="opacity-90">{currentAccess.prerequisite.message}</span>
             </p>

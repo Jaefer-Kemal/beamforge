@@ -203,12 +203,20 @@ export type AppTheme = 'light' | 'dark';
 
 export type VisualSceneId =
   | 'xmpp_5_module_capstone_arch'
+  | 'clause_pattern_guards'
   | 'tco_vs_body_stack'
+  | 'foldl_vs_foldr_eval'
   | 'sub_binary_procbin_refc'
+  | 'beam_process_isolation'
   | 'mailbox_selective_receive'
+  | 'unbounded_mailbox_oom'
   | 'links_monitors_signals'
+  | 'otp_gen_server_ioc'
+  | 'supervision_strategies_only'
   | 'supervision_rest_for_one_ets_heir'
-  | 'tcp_xmpp_stream_framing';
+  | 'tcp_backpressure_acceptor'
+  | 'tcp_xmpp_stream_framing'
+  | 'xmpp_c2s_fsm_presence';
 
 export interface MentalModelOption {
   id: string; // e.g. 'A' | 'B' | 'C'

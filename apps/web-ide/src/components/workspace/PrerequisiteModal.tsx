@@ -146,9 +146,9 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
                 boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
               }}
             >
-              <div className="flex items-center gap-2 truncate pr-2">
+              <div className="flex items-center gap-2 min-w-0 pr-2 text-left">
                 <Sparkles className="w-4 h-4 text-amber-200 flex-shrink-0" />
-                <span className="truncate">Sign In with Google or Email (Free)</span>
+                <span className="break-words leading-snug">Sign In with Google or Email (Free)</span>
               </div>
               <ArrowRight className="w-3.5 h-3.5 flex-shrink-0" />
             </button>
@@ -164,13 +164,13 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
                 boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
               }}
             >
-              <div className="flex items-center gap-2 truncate pr-2">
+              <div className="flex items-center gap-2 min-w-0 pr-2 text-left">
                 {isSameChapter ? (
                   <BookOpen className="w-4 h-4 text-blue-200 flex-shrink-0" />
                 ) : (
                   <ShieldAlert className="w-4 h-4 text-blue-200 flex-shrink-0" />
                 )}
-                <span className="truncate">
+                <span className="break-words leading-snug">
                   {isSameChapter
                     ? `Go to Lesson ${prerequisiteLessonNum || 1}: ${prerequisiteLessonTitle || 'Prerequisite'}`
                     : `Complete CH${prerequisiteChapterNum} Problem Set`}

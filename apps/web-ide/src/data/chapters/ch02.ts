@@ -10,6 +10,7 @@ export const CHAPTER_2_LESSONS: LessonContent[] = [
     title: 'Deep Pattern Matching in Function Heads & Simultaneous Aliasing',
     difficulty: 'Beginner',
     xpReward: 100,
+    visualScene: 'clause_pattern_guards',
     conceptMarkdown: `## Why This Matters in Production
 
 In distributed systems, telecommunication gateways, and message brokers, network frames arrive as deeply nested structures containing protocol wrappers, routing headers, transaction identifiers, and payload records.
@@ -271,6 +272,7 @@ repackage_envelope(Packet) ->
     title: 'Guard Clauses (when), Compound Guards & Silent Guard Failure',
     difficulty: 'Beginner',
     xpReward: 100,
+    visualScene: 'clause_pattern_guards',
     conceptMarkdown: `## Why This Matters in Production
 
 Pattern matching alone cannot express numerical ranges, type boundaries, or arithmetic constraints. For example, pattern matching can verify that a parameter is a tuple \`{port, Number}\`, but it cannot verify that \`Number\` is strictly between \`1024\` and \`65535\`.

@@ -967,7 +967,7 @@ split_orders_by_stock(Orders, MaxSingleOrderQty) ->
     title: 'Folding & State Aggregation (lists:foldl/3 vs. lists:foldr/3)',
     difficulty: 'Intermediate',
     xpReward: 100,
-    visualScene: 'tco_vs_body_stack',
+    visualScene: 'foldl_vs_foldr_eval',
     conceptMarkdown: `## Why This Matters in Production
 
 In Chapter 2, you learned that calculating totals, tracking statistical boundaries, and computing balances requires iterating over collections while passing an updated accumulator to the next recursive call.
@@ -1859,7 +1859,7 @@ fulfilled_order_receipts(Inventory, Orders) ->
     title: 'Chapter 3 Problem Set: Refactoring Inventory Analytics & SLA Log Aggregator (inventory_hof.erl)',
     difficulty: 'Intermediate',
     xpReward: 250,
-    visualScene: 'tco_vs_body_stack',
+    visualScene: 'foldl_vs_foldr_eval',
     conceptMarkdown: `## Why This Matters in Production
 
 In Chapter 2, you built an inventory processing engine using manual tail recursion. While effective, that design required writing separate private helper loops, managing reverse accumulators, and hand-coding tuple scans across multiple functions.

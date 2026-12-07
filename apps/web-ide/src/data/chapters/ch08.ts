@@ -8,7 +8,7 @@ export const CHAPTER_8_LESSONS: LessonContent[] = [
     lessonNumber: 1,
     lessonType: 'concept_exercise',
     title: 'Supervisor Flags & Restart Strategies: one_for_one, rest_for_one, and one_for_all',
-    visualScene: 'supervision_rest_for_one_ets_heir',
+    visualScene: 'supervision_strategies_only',
     difficulty: 'Intermediate',
     xpReward: 100,
     conceptMarkdown: `## Why This Matters in Production
@@ -407,7 +407,7 @@ calculate_restart_budget(MaxCrashes, WindowSeconds)
     lessonNumber: 2,
     lessonType: 'concept_exercise',
     title: 'Child Specifications, Restart Types (permanent/transient/temporary) & Shutdown Semantics',
-    visualScene: 'supervision_rest_for_one_ets_heir',
+    visualScene: 'supervision_strategies_only',
     difficulty: 'Intermediate',
     xpReward: 100,
     conceptMarkdown: `## Why This Matters in Production
@@ -828,7 +828,7 @@ classify_restart(transient, _AbnormalReason) ->
     lessonNumber: 3,
     lessonType: 'concept_exercise',
     title: 'Restart Intensity Blizzards (intensity/period) & Upward Crash Escalation',
-    visualScene: 'supervision_rest_for_one_ets_heir',
+    visualScene: 'supervision_strategies_only',
     difficulty: 'Advanced',
     xpReward: 100,
     conceptMarkdown: `## Why This Matters in Production
@@ -1196,7 +1196,7 @@ reverse_shutdown_order(StartupChildIdsList) when is_list(StartupChildIdsList) ->
     lessonNumber: 4,
     lessonType: 'concept_exercise',
     title: 'Dynamic Worker Supervision (simple_one_for_one & supervisor:start_child)',
-    visualScene: 'supervision_rest_for_one_ets_heir',
+    visualScene: 'supervision_strategies_only',
     difficulty: 'Intermediate',
     xpReward: 100,
     conceptMarkdown: `## Why This Matters in Production
@@ -1745,7 +1745,6 @@ code_change(_OldVsn, State, _Extra) ->
     lessonNumber: 5,
     lessonType: 'concept_exercise',
     title: 'OTP Applications: .app.src, -behaviour(application) & Runtime Configuration',
-    visualScene: 'supervision_rest_for_one_ets_heir',
     difficulty: 'Intermediate',
     xpReward: 100,
     conceptMarkdown: `## Why This Matters in Production
@@ -2159,7 +2158,7 @@ init([]) ->
     lessonNumber: 6,
     lessonType: 'incident_triage',
     title: 'Incident #104: Misconfigured Supervision Strategy Leaving Stale Downstream Workers',
-    visualScene: 'supervision_rest_for_one_ets_heir',
+    visualScene: 'supervision_strategies_only',
     difficulty: 'Advanced',
     xpReward: 175,
     incidentAlert: {
@@ -2839,7 +2838,7 @@ test_chaos_cascade() ->
     lessonNumber: 7,
     lessonType: 'problem_set',
     title: 'Chapter 8 Problem Set: Fault-Isolated E-Commerce Checkout Supervision Tree',
-    visualScene: 'supervision_rest_for_one_ets_heir',
+    visualScene: 'supervision_strategies_only',
     difficulty: 'Advanced',
     xpReward: 250,
     conceptMarkdown: `## Why This Matters in Production

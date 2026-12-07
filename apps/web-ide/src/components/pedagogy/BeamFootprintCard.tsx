@@ -41,7 +41,7 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
 
   return (
     <div
-      className="hidden md:block mb-3 rounded-xl p-3 border shadow-sm backdrop-blur-md transition-all duration-200"
+      className="mb-3 rounded-xl p-2.5 sm:p-3 border shadow-sm backdrop-blur-md transition-all duration-200"
       style={{
         background: isDark
           ? 'linear-gradient(135deg, rgba(15, 23, 42, 0.75) 0%, rgba(30, 41, 59, 0.55) 100%)'
@@ -53,8 +53,8 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
       }}
     >
       {/* Header bar: Telemetry status + OTP release + scheduler */}
-      <div className="flex items-center justify-between pb-2 mb-2.5 border-b" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)' }}>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)' }}>
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <div className="relative flex items-center justify-center w-5 h-5 rounded-md" style={{ background: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.10)' }}>
             <Activity className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
           </div>
@@ -266,8 +266,8 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-base font-bold font-mono text-emerald-500">
-              0 Pinned
+            <span className={`text-base font-bold font-mono ${leakFree ? 'text-emerald-500' : 'text-rose-500'}`}>
+              {leakFree ? '0 Pinned' : 'Active Leak'}
             </span>
             <span className="text-[11px] font-medium" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
               ProcBins
@@ -283,7 +283,9 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
                 borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)',
               }}
             >
-              Binaries &gt; 64 bytes are refc ProcBins in shared heap. Sub-binary slices cleanly unpinned via binary:copy/1 to prevent memory retention.
+              {leakFree
+                ? 'Binaries > 64 bytes are refc ProcBins in shared heap. Sub-binary slices cleanly unpinned via binary:copy/1 to prevent memory retention.'
+                : 'ProcBin leak detected: a long-lived process is retaining a sub-binary slice pointing into an off-heap buffer (>64 bytes).'}
             </div>
           )}
         </div>

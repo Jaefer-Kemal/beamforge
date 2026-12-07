@@ -4762,5 +4762,25 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Go test `TestDynamicVisibleTestsCurriculum` passed across all 12 chapters (68/68 lessons, 100%).
   - Node regex test verified sample module exports and atom extraction with 100% assertions satisfied.
 
+## Phase 277: Mobile Editor Ergonomics, Topic-Accurate BEAM Visualizations & Truncation Cleanup
+- [x] **277.1: Word-Wrap WrappingIndent & Mobile Settings/Syntax Parity (`monacoErlang.tsx`, `BootDevTopBar.tsx`, `LessonSplitView.tsx`, `ErlangEditor.tsx`, `CapstoneStudioView.tsx`)**:
+  - Updated Monaco option `wrappingIndent: 'indent'` to `'same'` across `LessonSplitView.tsx` (L1470), `ErlangEditor.tsx` (L100), and `CapstoneStudioView.tsx` (L1170), eliminating the misleading continuation tab when Word Wrap is toggled On.
+  - Exported shared `MOBILE_ERLANG_SYNTAX_TOKENS` in `monacoErlang.tsx` (L12) and reused it across `LessonSplitView.tsx` (L1497) and `CapstoneStudioView.tsx` (L1196) so Capstone mobile learners also have `Tab`, `=`, `<`, and `>`.
+  - Extracted `EditorWordWrapToggle` in `BootDevTopBar.tsx` (L183) and rendered it inside both `#settings-popover-menu` (Desktop, L1173) and `#mobile-menu-drawer` (Mobile Quick Settings, L1377).
+- [x] **277.2: Topic-Accurate BEAM Concept Visualizations & Telemetry Fixes (`workspace.ts`, `BeamConceptVisualizer.tsx`, `BeamFootprintCard.tsx`, `LessonSplitView.tsx`, `ch01.ts`-`ch11.ts`)**:
+  - Removed misleading blanket chapter fallbacks in `resolveVisualScene(lesson)` (`LessonSplitView.tsx` L60) so lessons without a directly matching visualization cleanly return `null`.
+  - Expanded `VisualSceneId` (`workspace.ts` L204-220) and added 8 dedicated interactive glassmorphic scenes to `BeamConceptVisualizer.tsx` (L253-536, L688-712, L1445-2000): `clause_pattern_guards`, `foldl_vs_foldr_eval`, `beam_process_isolation`, `unbounded_mailbox_oom`, `otp_gen_server_ioc`, `supervision_strategies_only`, `tcp_backpressure_acceptor`, and `xmpp_c2s_fsm_presence`.
+  - Refined existing scenes in `BeamConceptVisualizer.tsx`: synced Capstone `currentStep` with `activeMilestone` while removing sticky M1 highlight, aligned `SubBinaryProcBinScene` Step 4 copy to `<<"alex_session_001">>` (16 bytes), and converted `TcpStreamFramingScene` packet chunks from `sm:flex-nowrap` / `whitespace-nowrap` to `flex-wrap` / `break-all`.
+  - Re-mapped `visualScene` fields across `ch01.ts`, `ch02.ts`, `ch03.ts`, `ch05.ts`, `ch07.ts` (fixed `ch07-l01` ETS heir mismatch), `ch08.ts` (separated restart strategies from `.app.src` packaging and ETS heir), `ch10.ts`, and `ch11.ts`.
+  - Enabled `BeamFootprintCard.tsx` on mobile breakpoints (L44) and replaced hardcoded `"0 Pinned"` with conditional `leakFree ? '0 Pinned' : 'Active Leak'` status (L269-271).
+- [x] **277.3: Warning & Mobile UI Truncation Cleanup (`BeamMarkdownRenderer.tsx`, `page.tsx`, `LessonSplitView.tsx`, `CapstoneStudioView.tsx`, `ErlangTermDiffCard.tsx`, `IncidentAlertBanner.tsx`, `LessonSuccessToast.tsx`, `PrerequisiteModal.tsx`, `CurriculumWorldMap.tsx`, `BootDevTopBar.tsx`)**:
+  - Removed `truncate` / `line-clamp` clipping on Markdown callout titles, `#locked-lesson-banner`, `BeamConceptVisualizer` headers and BIF badges, `UnifiedTestCaseCard` titles/calls, compiler diagnostic buttons, `CapstoneOtpDocCard` signatures, `ErlangTermDiffCard` calls/actuals, `IncidentAlertBanner` service names, `LessonSuccessToast`, `PrerequisiteModal` buttons, `CurriculumWorldMap` subtitles/cards, and `BootDevTopBar` dropdown and mobile drawer lesson lists.
+  - Added `<CompilationWarningCard>` to Mobile Results `test_results` view (`LessonSplitView.tsx` L2275) and compact error/warning banners to Mobile `console` view (`LessonSplitView.tsx`), plus `flex-wrap` on console alerts and left pane headers.
+- [x] **277.4: Pre-Deploy Build & Live Curriculum Verification**:
+  - Verified `0` OS emojis (`\p{Cs}`) across all modified files via `git diff`.
+  - `npx tsc --noEmit`: passed with 0 errors.
+  - `npm run build`: compiled and generated 10/10 Next.js static/dynamic routes with 0 errors.
+  - Go live verification suite (`go test -v -run "TestChapter1Verification|TestDynamicVisibleTestsCurriculum" ./internal/bridge`): `TestDynamicVisibleTestsCurriculum` passed 88/88 lessons across Chapters 1-12, and `TestChapter1Verification` passed 18/18 subtests in 240.710s.
+
 
 

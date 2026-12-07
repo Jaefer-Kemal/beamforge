@@ -10,7 +10,7 @@ export const CHAPTER_5_LESSONS: LessonContent[] = [
     title: 'Lightweight BEAM Processes (~2.5 KB), Preemptive Reductions & Process Introspection BIFs',
     difficulty: 'Intermediate',
     xpReward: 50,
-    visualScene: 'mailbox_selective_receive',
+    visualScene: 'beam_process_isolation',
     conceptMarkdown: `## Why This Matters in Production
 
 In traditional backend languages like Java, C++, Python, or Go, concurrency is built on operating system threads or cooperative coroutines sharing a single global address space. An OS thread allocates between **1 MB and 8 MB of stack memory**, incurs kernel context-switch penalties of 1,000 to 2,000 CPU cycles, and forces all threads to share one global heap. When two threads mutate shared memory simultaneously, you suffer from **Race Conditions, Lost Updates, and Deadlocks**. Preventing these race conditions requires complex locking schemes (mutexes, semaphores, read-write locks), which degrade throughput and introduce latency spikes when the global garbage collector initiates "Stop-the-World" pauses.
@@ -395,7 +395,7 @@ inspect_process(Pid) ->
     title: 'Spawning (spawn/1 vs. spawn/3), PIDs (self/0) & Asynchronous Message Passing (!)',
     difficulty: 'Intermediate',
     xpReward: 100,
-    visualScene: 'mailbox_selective_receive',
+    visualScene: 'beam_process_isolation',
     conceptMarkdown: `## Why This Matters in Production
 
 In microservice architectures and high-throughput network backends, services must communicate continuously without causing cascading stalls. In traditional languages, when Thread A invokes an RPC or sends data over an in-memory queue to Thread B, Thread A often blocks synchronously, idling its CPU core until Thread B completes. If Thread B slows down under load, Thread A's connection pool saturates, triggering cascading timeouts across the entire platform.
@@ -1532,7 +1532,6 @@ loop(CurrentVal) ->
     title: 'Process Registry (register/2, whereis/1), Dead-PID vs. Unregistered-Atom Semantics & make_ref() Correlation',
     difficulty: 'Advanced',
     xpReward: 100,
-    visualScene: 'mailbox_selective_receive',
     conceptMarkdown: `## Why This Matters in Production
 
 In production distributed systems, two critical architectural challenges arise:
@@ -2660,7 +2659,7 @@ unlocked(SecretCode) ->
     title: 'Production Incident #101: Unbounded Mailbox Memory Leak in Telemetry Actor',
     difficulty: 'Production',
     xpReward: 175,
-    visualScene: 'mailbox_selective_receive',
+    visualScene: 'unbounded_mailbox_oom',
     incidentAlert: {
       incidentId: 'INC-101',
       severity: 'CRITICAL',
