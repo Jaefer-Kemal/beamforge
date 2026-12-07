@@ -4781,6 +4781,10 @@ We execute the platform overhaul incrementally so every single piece is built to
   - `npx tsc --noEmit`: passed with 0 errors.
   - `npm run build`: compiled and generated 10/10 Next.js static/dynamic routes with 0 errors.
   - Go live verification suite (`go test -v -run "TestChapter1Verification|TestDynamicVisibleTestsCurriculum" ./internal/bridge`): `TestDynamicVisibleTestsCurriculum` passed 88/88 lessons across Chapters 1-12, and `TestChapter1Verification` passed 18/18 subtests in 240.710s.
+- [x] **277.5: Visual Scene Initial-Selection & Step-Order Refinement (`BeamConceptVisualizer.tsx`)**:
+  - Updated `ClausePatternGuardsScene` (L1448-1468) so Step 1 starts with nothing selected (`Waiting`) rather than highlighting Clause 2 ahead of Clause 1.
+  - Updated `XmppC2sFsmPresenceScene` (L1951-1958) to highlight strictly one active FSM state per step, `TcpBackpressureAcceptorScene` (L1940-1944) to display step-accurate socket/window status, `SupervisionEtsHeirScene` (L1315) to show `'Restarting...'` during Step 3, and `BeamProcessIsolationScene` (L1610-1616) to highlight preemption on Step 3.
+  - Re-verified `npx tsc --noEmit` (0 errors) and `npm run build` (10/10 routes, 0 errors).
 
 
 

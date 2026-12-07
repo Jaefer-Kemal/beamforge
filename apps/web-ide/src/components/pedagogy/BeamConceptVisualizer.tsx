@@ -259,9 +259,9 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     accentColor: '#10B981',
     steps: [
       {
-        title: 'Step 1: Structural Shape Match',
-        vmAction: 'BEAM checks each function clause head top-to-bottom. Structural arity and tuple/list shape must match first.',
-        bifOpcode: 'select_val / test is_tuple + get_tuple_element',
+        title: 'Step 1: Top-Down Clause Queue',
+        vmAction: 'BEAM tests function clauses strictly top-to-bottom. Initially no clause is selected until pattern unification checks Clause 1 first.',
+        bifOpcode: 'select_val / top-to-bottom clause dispatch',
       },
       {
         title: 'Step 2: Single-Assignment Unification',
@@ -1312,7 +1312,7 @@ function SupervisionEtsHeirScene({ stepIndex, isDark }: { stepIndex: number; isD
             2. pricing_cache
           </div>
           <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
-            {stepIndex === 1 ? 'Crashed!' : 'ETS Cache Owner'}
+            {stepIndex === 1 ? 'Crashed!' : stepIndex === 2 ? 'Restarting...' : 'ETS Cache Owner'}
           </div>
         </div>
 
@@ -1451,13 +1451,13 @@ function ClausePatternGuardsScene({ stepIndex, isDark }: { stepIndex: number; is
       label: 'Clause 1: route({Host, Host})',
       note: 'Same-variable unification checks equality in head',
       active: stepIndex === 1,
-      status: stepIndex === 1 ? 'MATCH (Equal)' : 'Skip',
+      status: stepIndex === 0 ? 'Waiting' : stepIndex === 1 ? 'MATCH (Equal)' : 'Skip',
     },
     {
       label: 'Clause 2: route({Host, Port}) when is_integer(Port), Port > 0 ->',
       note: 'Shape match + side-effect-free guard BIFs',
-      active: stepIndex === 0 || stepIndex === 2,
-      status: stepIndex === 2 ? 'GUARD PASS' : stepIndex === 0 ? 'Shape Check' : 'Skip',
+      active: stepIndex === 2,
+      status: stepIndex === 0 || stepIndex === 1 ? 'Waiting' : stepIndex === 2 ? 'GUARD PASS' : 'Skip',
     },
     {
       label: 'Clause 3: route(_) -> {error, unknown}',
@@ -1610,6 +1610,8 @@ function BeamProcessIsolationScene({ stepIndex, isDark }: { stepIndex: number; i
         className={`flex-1 p-2.5 rounded-xl border text-center transition-all ${
           isCrashed
             ? 'ring-2 ring-rose-500 bg-rose-500/15 border-rose-500'
+            : isPreempted
+            ? 'ring-2 ring-amber-500'
             : isSpawned
             ? 'ring-1 ring-cyan-500/60'
             : ''
@@ -1937,9 +1939,10 @@ function TcpBackpressureAcceptorScene({ stepIndex, isDark }: { stepIndex: number
           border: '1px solid rgba(16, 185, 129, 0.35)',
         }}
       >
-        {stepIndex === 3
-          ? 'TCP Win > 0 after inet:setopts(Sock, [{active, once}])'
-          : 'While socket stays passive, OS TCP Win=0 protects BEAM mailbox RAM'}
+        {stepIndex === 0 && 'Listening on port with kernel SYN/accept backlog (no worker spawned yet)'}
+        {stepIndex === 1 && 'Socket ownership transferred to Worker PID before first packet arrives'}
+        {stepIndex === 2 && '1 packet delivered; socket auto-flips passive (OS TCP Win=0 throttles flood)'}
+        {stepIndex === 3 && 'TCP Win > 0 after inet:setopts(Sock, [{active, once}])'}
       </div>
     </div>
   );
@@ -1951,9 +1954,9 @@ function TcpBackpressureAcceptorScene({ stepIndex, isDark }: { stepIndex: number
 function XmppC2sFsmPresenceScene({ stepIndex, isDark }: { stepIndex: number; isDark: boolean }) {
   const states = [
     { name: 'wait_for_stream', active: stepIndex === 0 },
-    { name: 'wait_for_auth', active: stepIndex === 0 },
+    { name: 'wait_for_auth', active: false },
     { name: 'wait_for_bind', active: stepIndex === 1 },
-    { name: 'session_established', active: stepIndex >= 1 },
+    { name: 'session_established', active: stepIndex >= 2 },
   ];
 
   return (
