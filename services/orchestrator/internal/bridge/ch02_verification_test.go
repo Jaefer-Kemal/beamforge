@@ -248,7 +248,7 @@ find_product([_Other | Rest], TargetId) ->
 	}{
 		{
 			exerciseID:   "ch02-l01",
-			visibleCount: 4,
+			visibleCount: 6,
 			files:        map[string]string{"src/deep_match.erl": deepMatchSolution},
 		},
 		{
@@ -1281,6 +1281,82 @@ repackage_envelope(P) ->
 		}
 		if len(res.Diagnostics) == 0 || !strings.Contains(res.Diagnostics[0].Message, "BEAM runtime error") {
 			t.Errorf("Expected explicit BEAM runtime error diagnostic, got: %+v", res.Diagnostics)
+		}
+	})
+
+	t.Run("ch11-l05 and ch11-l06 report named Expected vs Got failures instead of opaque strings", func(t *testing.T) {
+		sessionID := "test-ch11-diagnostic-clarity"
+		session, err := poolMgr.ClaimSession(sessionID)
+		if err != nil {
+			t.Fatalf("Failed to claim session: %v", err)
+		}
+		defer poolMgr.ReleaseSession(sessionID)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+
+		badFramer := map[string]string{
+			"src/xmpp_xml_framer.erl": `-module(xmpp_xml_framer).
+-export([extract_frames/2, find_stanza_end/1]).
+
+find_stanza_end(_) -> none.
+
+extract_frames(Buf, Chunk) ->
+    _ = binary:copy(<<Buf/binary, Chunk/binary>>),
+    _ = binary:match(Chunk, <<">">>),
+    <<_:0/binary, _/binary>> = Chunk,
+    {[], Buf}.
+`,
+		}
+		rep5, err := runner.RunVerification(ctx, session, "ch11-l05", badFramer)
+		if err != nil {
+			t.Fatalf("RunVerification(ch11-l05) error: %v", err)
+		}
+		if rep5.Verdict == "PASSED" {
+			t.Fatalf("Expected bad framer to fail ch11-l05")
+		}
+		var d5 string
+		for _, st := range rep5.Stages {
+			if st.ID == "unit_fragmented_stream_framing" {
+				d5 = st.Details
+			}
+		}
+		if !strings.Contains(d5, "[FAIL]") || !strings.Contains(d5, "Expected:") || !strings.Contains(d5, "Got:") || strings.Contains(d5, "Framing assertion failed: {") {
+			t.Errorf("Expected structured [FAIL]/Expected/Got in ch11-l05, got:\n%s", d5)
+		}
+
+		badFsm := map[string]string{
+			"src/xmpp_c2s_fsm.erl": `-module(xmpp_c2s_fsm).
+-export([init/1, get_state/1, handle_event/2]).
+
+init(Domain) ->
+    Bin = binary:copy(Domain),
+    #{state => wait_for_stream, domain => Bin, full_jid => <<>>}.
+
+get_state(#{state := S}) -> S.
+
+handle_event({stream_open, <<_/binary>>}, S) ->
+    _ = base64:encode(<<"a">>),
+    {reply, <<"<stream:features/>">>, S#{state => wait_for_sasl}};
+handle_event(_, S) ->
+    {error, wrong_error, S}.
+`,
+		}
+		rep6, err := runner.RunVerification(ctx, session, "ch11-l06", badFsm)
+		if err != nil {
+			t.Fatalf("RunVerification(ch11-l06) error: %v", err)
+		}
+		if rep6.Verdict == "PASSED" {
+			t.Fatalf("Expected incomplete FSM to fail ch11-l06")
+		}
+		var d6 string
+		for _, st := range rep6.Stages {
+			if st.ID == "unit_fsm_handshake" {
+				d6 = st.Details
+			}
+		}
+		if !strings.Contains(d6, "[FAIL]") || !strings.Contains(d6, "Expected:") || !strings.Contains(d6, "Got:") || strings.Contains(d6, "FSM handshake assertion failed.") {
+			t.Errorf("Expected structured [FAIL]/Expected/Got in ch11-l06, got:\n%s", d6)
 		}
 	})
 }

@@ -450,6 +450,40 @@ catch C2:R2 ->
       actual => list_to_binary(io_lib:format("Crash: ~p:~p", [C2, R2])), passed => false, time_ms => 0}
 end,
 
+T2b_Start = erlang:system_time(millisecond),
+T2b_Res = try deep_match:extract_route({packet, {header, 6, {route, "fe80::1", "fe80::2"}}, []}) of
+    {ok, ipv6, "fe80::1", "fe80::2"} = R2b ->
+        #{call_str => <<"deep_match:extract_route({packet, {header, 6, {route, \"fe80::1\", \"fe80::2\"}}, []})">>,
+          expected => <<"{ok, ipv6, \"fe80::1\", \"fe80::2\"}">>,
+          actual => list_to_binary(lists:flatten(io_lib:format("~p", [R2b]))), passed => true,
+          time_ms => erlang:system_time(millisecond) - T2b_Start};
+    Other2b ->
+        #{call_str => <<"deep_match:extract_route({packet, {header, 6, {route, \"fe80::1\", \"fe80::2\"}}, []})">>,
+          expected => <<"{ok, ipv6, \"fe80::1\", \"fe80::2\"}">>,
+          actual => list_to_binary(lists:flatten(io_lib:format("~p", [Other2b]))), passed => false, time_ms => 0}
+catch C2b:R2b ->
+    #{call_str => <<"deep_match:extract_route({packet, {header, 6, {route, \"fe80::1\", \"fe80::2\"}}, []})">>,
+      expected => <<"{ok, ipv6, \"fe80::1\", \"fe80::2\"}">>,
+      actual => list_to_binary(io_lib:format("Crash: ~p:~p", [C2b, R2b])), passed => false, time_ms => 0}
+end,
+
+T2c_Start = erlang:system_time(millisecond),
+T2c_Res = try deep_match:extract_route({corrupt, envelope}) of
+    {error, malformed_envelope} = R2c ->
+        #{call_str => <<"deep_match:extract_route({corrupt, envelope})">>,
+          expected => <<"{error, malformed_envelope}">>,
+          actual => list_to_binary(lists:flatten(io_lib:format("~p", [R2c]))), passed => true,
+          time_ms => erlang:system_time(millisecond) - T2c_Start};
+    Other2c ->
+        #{call_str => <<"deep_match:extract_route({corrupt, envelope})">>,
+          expected => <<"{error, malformed_envelope}">>,
+          actual => list_to_binary(lists:flatten(io_lib:format("~p", [Other2c]))), passed => false, time_ms => 0}
+catch C2c:R2c ->
+    #{call_str => <<"deep_match:extract_route({corrupt, envelope})">>,
+      expected => <<"{error, malformed_envelope}">>,
+      actual => list_to_binary(io_lib:format("Crash: ~p:~p", [C2c, R2c])), passed => false, time_ms => 0}
+end,
+
 T3_Start = erlang:system_time(millisecond),
 P3 = {packet, {header, 4, {route, "src_host", "dst_host"}}, [data, 42]},
 T3_Res = try deep_match:repackage_envelope(P3) of
@@ -485,7 +519,7 @@ catch C4:R4 ->
       expected => <<"{dropped, {packet, {header, 6, {route, \"a\", \"b\"}}, []}}">>,
       actual => list_to_binary(io_lib:format("Crash: ~p:~p", [C4, R4])), passed => false, time_ms => 0}
 end,
-AllResults = [T1_Res, T2_Res, T3_Res, T4_Res],
+AllResults = [T1_Res, T2_Res, T2b_Res, T2c_Res, T3_Res, T4_Res],
 io:format("~n__BF_RUN_RESULT__~n~s~n", [bf_json:encode(#{visible_tests => AllResults})]),
 init:stop().
 `, true
@@ -4857,7 +4891,12 @@ S2_Telemetry = try beam_intro:inspect_vm() of
       when is_list(Rel), length(Rel) > 0, is_integer(Sch), Sch > 0, is_integer(ProcLim), ProcLim > 0, is_integer(AtomLim), AtomLim > 0 ->
         #{id => <<"vm_introspection_contract">>, title => <<"BEAM Schedulers & Process Limits Telemetry">>, status => <<"passed">>, time_ms => 8, details => list_to_binary(io_lib:format("Queried live OTP ~s emulator info (schedulers=~p, process_limit=~p, atom_limit=~p).", [Rel, Sch, ProcLim, AtomLim]))};
     Other1 ->
-        #{id => <<"vm_introspection_contract">>, title => <<"BEAM Schedulers & Process Limits Telemetry">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Invalid tuple format: ~p", [Other1]))}
+        bf_test_evaluator:check_stage(
+            <<"vm_introspection_contract">>,
+            <<"BEAM Schedulers & Process Limits Telemetry">>,
+            8,
+            <<"ok">>,
+            [{check, <<"beam_intro:inspect_vm()">>, <<"{vm_info, RelStr, Schedulers>0, ProcessLimit>0, AtomLimit>0}">>, Other1, false}])
 catch C1:R1 ->
     #{id => <<"vm_introspection_contract">>, title => <<"BEAM Schedulers & Process Limits Telemetry">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, R1]))}
 end,
@@ -7913,15 +7952,31 @@ catch C_Ast:R_Ast ->
 end,
 S1_Bench = try
     FuzzCount = 100 + rand:uniform(200),
-    case process_bench:run_bench(FuzzCount) of
-        #{spawned := FuzzCount, avg_memory_bytes := FuzzMem} when FuzzMem < 4096 -> ok;
-        _ -> error(dynamic_bench_fuzz_failed)
+    FuzzRes = process_bench:run_bench(FuzzCount),
+    FuzzOk = case FuzzRes of
+        #{spawned := FuzzCount, avg_memory_bytes := FuzzMem} when is_number(FuzzMem), FuzzMem < 4096 -> true;
+        _ -> false
     end,
-    case process_bench:run_bench(2000) of
-        #{spawned := 2000, avg_memory_bytes := AvgMem, elapsed_us := ElapsedUs} when AvgMem < 4096, ElapsedUs >= 0 ->
-            #{id => <<"process_spawn_benchmark">>, title => <<"2,000 Concurrent BEAM Processes Spawn Benchmark">>, status => <<"passed">>, time_ms => 25, details => list_to_binary(io_lib:format("Spawned 2,000 processes in ~p us; avg memory: ~p bytes (~.2f KB)", [ElapsedUs, AvgMem, AvgMem / 1024]))};
-        Got1 ->
-            #{id => <<"process_spawn_benchmark">>, title => <<"2,000 Concurrent BEAM Processes Spawn Benchmark">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Benchmark invalid: ~p", [Got1]))}
+    MainRes = process_bench:run_bench(2000),
+    MainOk = case MainRes of
+        #{spawned := 2000, avg_memory_bytes := AvgMem, elapsed_us := ElapsedUs} when is_number(AvgMem), AvgMem < 4096, is_integer(ElapsedUs), ElapsedUs >= 0 ->
+            {ok, AvgMem, ElapsedUs};
+        _ ->
+            false
+    end,
+    case {FuzzOk, MainOk} of
+        {true, {ok, GoodAvgMem, GoodElapsed}} ->
+            #{id => <<"process_spawn_benchmark">>, title => <<"2,000 Concurrent BEAM Processes Spawn Benchmark">>, status => <<"passed">>, time_ms => 25, details => list_to_binary(io_lib:format("Spawned 2,000 processes in ~p us; avg memory: ~p bytes (~.2f KB)", [GoodElapsed, GoodAvgMem, GoodAvgMem / 1024]))};
+        _ ->
+            bf_test_evaluator:check_stage(
+                <<"process_spawn_benchmark">>,
+                <<"2,000 Concurrent BEAM Processes Spawn Benchmark">>,
+                25,
+                <<"ok">>,
+                [
+                    {check, iolist_to_binary(io_lib:format("run_bench(~p) fuzz count & avg_memory_bytes < 4096", [FuzzCount])), <<"#{spawned => Count, avg_memory_bytes => <4096, ...}">>, FuzzRes, FuzzOk},
+                    {check, <<"run_bench(2000)">>, <<"#{spawned => 2000, avg_memory_bytes => <4096, elapsed_us => >=0}">>, MainRes, MainOk =/= false}
+                ])
     end
 catch C1:R1 ->
     #{id => <<"process_spawn_benchmark">>, title => <<"2,000 Concurrent BEAM Processes Spawn Benchmark">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, R1]))}
@@ -8141,20 +8196,25 @@ end,
 S2_State = try
     Initial = rand:uniform(100) + 50,
     P = counter_actor:start(Initial),
-    Deltas = [(rand:uniform(40) - 20) || _ <- lists:seq(1, 20)],
-    lists:foreach(fun(D) ->
-        if D >= 0 -> counter_actor:increment(P, D);
-           true -> counter_actor:decrement(P, -D)
-        end
-    end, Deltas),
-    Expected = Initial + lists:sum(Deltas),
-    case counter_actor:get_value(P) of
-        {ok, Expected} ->
-            counter_actor:stop(P),
-            #{id => <<"actor_state_accumulation">>, title => <<"Immutable State Accumulation across 20-Step Random Concurrent Operations">>, status => <<"passed">>, time_ms => 14, details => list_to_binary(io_lib:format("Counter accurately accumulated 20 randomized operations to ~p.", [Expected]))};
-        GotVal ->
-            counter_actor:stop(P),
-            #{id => <<"actor_state_accumulation">>, title => <<"Immutable State Accumulation across 20-Step Random Concurrent Operations">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("Value mismatch: expected ~p, got ~p", [Expected, GotVal]))}
+    try
+        Deltas = [(rand:uniform(40) - 20) || _ <- lists:seq(1, 20)],
+        lists:foreach(fun(D) ->
+            if D >= 0 -> counter_actor:increment(P, D);
+               true -> counter_actor:decrement(P, -D)
+            end
+        end, Deltas),
+        Expected = Initial + lists:sum(Deltas),
+        GotVal = counter_actor:get_value(P),
+        bf_test_evaluator:check_stage(
+            <<"actor_state_accumulation">>,
+            <<"Immutable State Accumulation across 20-Step Random Concurrent Operations">>,
+            14,
+            list_to_binary(io_lib:format("Counter accurately accumulated 20 randomized operations to ~p.", [Expected])),
+            [
+                {exact, <<"get_value(P) after 20 randomized increment/decrement ops">>, {ok, Expected}, GotVal}
+            ])
+    after
+        catch counter_actor:stop(P)
     end
 catch C2:Err2 ->
     #{id => <<"actor_state_accumulation">>, title => <<"Immutable State Accumulation across 20-Step Random Concurrent Operations">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C2, Err2]))}
@@ -8315,18 +8375,35 @@ S2_Fsm_Door = try
     RandomCodeInt = rand:uniform(8999) + 1000,
     CodeBin = integer_to_binary(RandomCodeInt),
     P_D = door_lock_fsm:start(CodeBin),
-    {locked, 0} = door_lock_fsm:get_state(P_D),
-    {error, {wrong_code, 1}} = door_lock_fsm:enter_code(P_D, <<"0000_wrong">>),
-    {error, {wrong_code, 2}} = door_lock_fsm:enter_code(P_D, <<"9999_wrong">>),
-    {locked, 2} = door_lock_fsm:get_state(P_D),
-    {ok, unlocked} = door_lock_fsm:enter_code(P_D, CodeBin),
-    unlocked = door_lock_fsm:get_state(P_D),
-    {ok, already_unlocked} = door_lock_fsm:enter_code(P_D, <<"anything">>),
-    ok = door_lock_fsm:lock(P_D),
-    {locked, 0} = door_lock_fsm:get_state(P_D),
-    ok = door_lock_fsm:lock(P_D),
-    ok = door_lock_fsm:stop(P_D),
-    #{id => <<"fsm_state_transitions">>, title => <<"Mutual Recursion State Machine Transitions & Failure Counter">>, status => <<"passed">>, time_ms => 20, details => <<"Verified locked -> unlocked -> relocked transitions and failed attempts counter with dynamic PIN.">>}
+    St0 = door_lock_fsm:get_state(P_D),
+    W1 = door_lock_fsm:enter_code(P_D, <<"0000_wrong">>),
+    W2 = door_lock_fsm:enter_code(P_D, <<"9999_wrong">>),
+    St2 = door_lock_fsm:get_state(P_D),
+    Unl1 = door_lock_fsm:enter_code(P_D, CodeBin),
+    StUnl = door_lock_fsm:get_state(P_D),
+    AlrUnl = door_lock_fsm:enter_code(P_D, <<"anything">>),
+    Lock1 = door_lock_fsm:lock(P_D),
+    StRelock = door_lock_fsm:get_state(P_D),
+    Lock2 = door_lock_fsm:lock(P_D),
+    StopRes = door_lock_fsm:stop(P_D),
+    bf_test_evaluator:check_stage(
+        <<"fsm_state_transitions">>,
+        <<"Mutual Recursion State Machine Transitions & Failure Counter">>,
+        20,
+        <<"Verified locked -> unlocked -> relocked transitions and failed attempts counter with dynamic PIN.">>,
+        [
+            {exact, <<"initial get_state(P_D)">>, {locked, 0}, St0},
+            {exact, <<"enter_code wrong #1">>, {error, {wrong_code, 1}}, W1},
+            {exact, <<"enter_code wrong #2">>, {error, {wrong_code, 2}}, W2},
+            {exact, <<"get_state after 2 wrong codes">>, {locked, 2}, St2},
+            {exact, <<"enter_code with valid PIN">>, {ok, unlocked}, Unl1},
+            {exact, <<"get_state after unlock">>, unlocked, StUnl},
+            {exact, <<"enter_code while unlocked">>, {ok, already_unlocked}, AlrUnl},
+            {exact, <<"lock(P_D) from unlocked">>, ok, Lock1},
+            {exact, <<"get_state after relock (counter reset)">>, {locked, 0}, StRelock},
+            {exact, <<"lock(P_D) when already locked">>, ok, Lock2},
+            {exact, <<"stop(P_D)">>, ok, StopRes}
+        ])
 catch C2_D:R2_D ->
     #{id => <<"fsm_state_transitions">>, title => <<"Mutual Recursion State Machine Transitions & Failure Counter">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("FSM Crash: ~p:~p", [C2_D, R2_D]))}
 end,
@@ -8425,30 +8502,29 @@ end,
 S4_Batch = try
     InitB = [{account, 1, <<"Alice">>, 100}, {account, 2, <<"Bob">>, 50}],
     PidB = ledger_actor:start(InitB),
-    TxList = [
-        {deposit, 1, 25},
-        {withdraw, 2, 20},
-        {transfer, 1, 2, 50},
-        {withdraw, 2, 1000},
-        {transfer, 999, 1, 10}
-    ],
-    case ledger_actor:process_batch(PidB, TxList) of
-        {ok, 3, 2} ->
-            {ok, Final1} = ledger_actor:get_balance(PidB, 1),
-            {ok, Final2} = ledger_actor:get_balance(PidB, 2),
-            ledger_actor:stop(PidB),
-            bf_test_evaluator:check_stage(
-                <<"batch_processing">>,
-                <<"Batch Transaction Processing & Accumulator State Invariants">>,
-                16,
-                <<"3 transactions applied, 2 rejected; balances Alice: 75, Bob: 80.">>,
-                [
-                    {exact, <<"Alice (account 1) final balance">>, 75, Final1},
-                    {exact, <<"Bob (account 2) final balance">>, 80, Final2}
-                ]);
-        GotBatch ->
-            ledger_actor:stop(PidB),
-            #{id => <<"batch_processing">>, title => <<"Batch Transaction Processing & Accumulator State Invariants">>, status => <<"failed">>, time_ms => 16, details => list_to_binary(io_lib:format("Expected {ok, 3, 2}, got: ~p", [GotBatch]))}
+    try
+        TxList = [
+            {deposit, 1, 25},
+            {withdraw, 2, 20},
+            {transfer, 1, 2, 50},
+            {withdraw, 2, 1000},
+            {transfer, 999, 1, 10}
+        ],
+        BatchRes = ledger_actor:process_batch(PidB, TxList),
+        Final1 = ledger_actor:get_balance(PidB, 1),
+        Final2 = ledger_actor:get_balance(PidB, 2),
+        bf_test_evaluator:check_stage(
+            <<"batch_processing">>,
+            <<"Batch Transaction Processing & Accumulator State Invariants">>,
+            16,
+            <<"3 transactions applied, 2 rejected; balances Alice: 75, Bob: 80.">>,
+            [
+                {exact, <<"process_batch/2 result (3 applied, 2 rejected)">>, {ok, 3, 2}, BatchRes},
+                {exact, <<"Alice (account 1) final balance">>, {ok, 75}, Final1},
+                {exact, <<"Bob (account 2) final balance">>, {ok, 80}, Final2}
+            ])
+    after
+        catch ledger_actor:stop(PidB)
     end
 catch C4:R4 ->
     #{id => <<"batch_processing">>, title => <<"Batch Transaction Processing & Accumulator State Invariants">>, status => <<"failed">>, time_ms => 16, details => list_to_binary(io_lib:format("Batch crash: ~p:~p", [C4, R4]))}
@@ -8456,21 +8532,28 @@ end,
 S5_RaceAudit = try
     InitR = [{account, 42, <<"SharedPool">>, 50}],
     PidR = ledger_actor:start(InitR),
-    Self = self(),
-    [spawn(fun() ->
-        Res = ledger_actor:process_transaction(PidR, {withdraw, 42, 20}),
-        Self ! {withdraw_done, Res}
-    end) || _ <- lists:seq(1, 10)],
-    Results = [receive {withdraw_done, R} -> R after 2000 -> timeout end || _ <- lists:seq(1, 10)],
-    SuccessCount = length([ok || {ok, _} <- Results]),
-    InsufficientCount = length([err || {error, insufficient_funds} <- Results]),
-    {ok, FinalBal} = ledger_actor:get_balance(PidR, 42),
-    ledger_actor:stop(PidR),
-    if
-        SuccessCount =:= 2 andalso InsufficientCount =:= 8 andalso FinalBal =:= 10 ->
-            #{id => <<"concurrency_race_audit">>, title => <<"Concurrent 10-Worker Double-Spend Race Condition Audit">>, status => <<"passed">>, time_ms => 28, details => <<"10 concurrent withdrawal requests serialized: exactly 2 succeeded, 8 rejected, final balance $10. Zero race conditions.">>};
-        true ->
-            #{id => <<"concurrency_race_audit">>, title => <<"Concurrent 10-Worker Double-Spend Race Condition Audit">>, status => <<"failed">>, time_ms => 28, details => list_to_binary(io_lib:format("Race condition detected: Success: ~p, Insufficient: ~p, Final: ~p", [SuccessCount, InsufficientCount, FinalBal]))}
+    try
+        Self = self(),
+        [spawn(fun() ->
+            Res = ledger_actor:process_transaction(PidR, {withdraw, 42, 20}),
+            Self ! {withdraw_done, Res}
+        end) || _ <- lists:seq(1, 10)],
+        Results = [receive {withdraw_done, R} -> R after 2000 -> timeout end || _ <- lists:seq(1, 10)],
+        SuccessCount = length([ok || {ok, _} <- Results]),
+        InsufficientCount = length([err || {error, insufficient_funds} <- Results]),
+        FinalBal = ledger_actor:get_balance(PidR, 42),
+        bf_test_evaluator:check_stage(
+            <<"concurrency_race_audit">>,
+            <<"Concurrent 10-Worker Double-Spend Race Condition Audit">>,
+            28,
+            <<"10 concurrent withdrawal requests serialized: exactly 2 succeeded, 8 rejected, final balance $10. Zero race conditions.">>,
+            [
+                {exact, <<"concurrent withdrawals approved count">>, 2, SuccessCount},
+                {exact, <<"concurrent withdrawals rejected ({error, insufficient_funds})">>, 8, InsufficientCount},
+                {exact, <<"final serialized SharedPool balance">>, {ok, 10}, FinalBal}
+            ])
+    after
+        catch ledger_actor:stop(PidR)
     end
 catch C5:R5 ->
     #{id => <<"concurrency_race_audit">>, title => <<"Concurrent 10-Worker Double-Spend Race Condition Audit">>, status => <<"failed">>, time_ms => 28, details => list_to_binary(io_lib:format("Race audit crash: ~p:~p", [C5, R5]))}
@@ -8515,43 +8598,66 @@ catch C1:R1 ->
     #{id => <<"ast_try_catch_audit">>, title => <<"AST Analysis: try...catch Construct Invariants">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("AST Crash: ~p:~p", [C1, R1]))}
 end,
 S2_DomainChecks = try
-    {approved, 200, usd} = exception_classifier:safe_check({payment, 200, usd}),
-    {rejected, negative_amount} = exception_classifier:safe_check({payment, -10, usd}),
-    {process_aborted, zero_payment_abort} = exception_classifier:safe_check({payment, 0, usd}),
-    {rejected, {unsupported_currency, gbp}} = exception_classifier:safe_check({payment, 50, gbp}),
-    {bug_detected, bad_amount_type} = exception_classifier:safe_check({payment, "not_int", usd}),
-    {bug_detected, invalid_payment_tuple} = exception_classifier:safe_check(invalid_tuple_payload),
-    [begin
+    Sc1 = exception_classifier:safe_check({payment, 200, usd}),
+    Sc2 = exception_classifier:safe_check({payment, -10, usd}),
+    Sc3 = exception_classifier:safe_check({payment, 0, usd}),
+    Sc4 = exception_classifier:safe_check({payment, 50, gbp}),
+    Sc5 = exception_classifier:safe_check({payment, "not_int", usd}),
+    Sc6 = exception_classifier:safe_check(invalid_tuple_payload),
+    FuzzValid = lists:all(fun(_) ->
         RandAmt = 100 + rand:uniform(900),
         RandCurr = lists:nth(rand:uniform(3), [usd, eur, etb]),
-        {approved, RandAmt, RandCurr} = exception_classifier:safe_check({payment, RandAmt, RandCurr})
-     end || _ <- lists:seq(1, 10)],
-    [begin
+        exception_classifier:safe_check({payment, RandAmt, RandCurr}) =:= {approved, RandAmt, RandCurr}
+    end, lists:seq(1, 10)),
+    FuzzNeg = lists:all(fun(_) ->
         RandNeg = -rand:uniform(1000),
-        {rejected, negative_amount} = exception_classifier:safe_check({payment, RandNeg, usd})
-     end || _ <- lists:seq(1, 5)],
-    [begin
+        exception_classifier:safe_check({payment, RandNeg, usd}) =:= {rejected, negative_amount}
+    end, lists:seq(1, 5)),
+    FuzzBadCurr = lists:all(fun(_) ->
         RandBadCurr = list_to_atom("curr_" ++ integer_to_list(rand:uniform(10000))),
-        {rejected, {unsupported_currency, RandBadCurr}} = exception_classifier:safe_check({payment, 50, RandBadCurr})
-     end || _ <- lists:seq(1, 5)],
-    #{id => <<"domain_exception_classification">>, title => <<"Domain Exception Classification (throw, error, exit)">>, status => <<"passed">>, time_ms => 14, details => <<"All payment domain conditions mapped cleanly to approved, rejected, bug_detected, or process_aborted.">>}
+        exception_classifier:safe_check({payment, 50, RandBadCurr}) =:= {rejected, {unsupported_currency, RandBadCurr}}
+    end, lists:seq(1, 5)),
+    bf_test_evaluator:check_stage(
+        <<"domain_exception_classification">>,
+        <<"Domain Exception Classification (throw, error, exit)">>,
+        14,
+        <<"All payment domain conditions mapped cleanly to approved, rejected, bug_detected, or process_aborted.">>,
+        [
+            {exact, <<"safe_check({payment, 200, usd})">>, {approved, 200, usd}, Sc1},
+            {exact, <<"safe_check({payment, -10, usd})">>, {rejected, negative_amount}, Sc2},
+            {exact, <<"safe_check({payment, 0, usd})">>, {process_aborted, zero_payment_abort}, Sc3},
+            {exact, <<"safe_check({payment, 50, gbp})">>, {rejected, {unsupported_currency, gbp}}, Sc4},
+            {exact, <<"safe_check({payment, \"not_int\", usd})">>, {bug_detected, bad_amount_type}, Sc5},
+            {exact, <<"safe_check(invalid_tuple_payload)">>, {bug_detected, invalid_payment_tuple}, Sc6},
+            {fuzz, <<"Randomized valid usd/eur/etb payments">>, <<"{approved, Amt, Curr}">>, FuzzValid},
+            {fuzz, <<"Randomized negative amounts">>, <<"{rejected, negative_amount}">>, FuzzNeg},
+            {fuzz, <<"Randomized unsupported currencies">>, <<"{rejected, {unsupported_currency, Curr}}">>, FuzzBadCurr}
+        ])
 catch C2:R2 ->
     #{id => <<"domain_exception_classification">>, title => <<"Domain Exception Classification (throw, error, exit)">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("Domain check error: ~p:~p", [C2, R2]))}
 end,
 S3_TriggerClass = try
-    ThrowRes = try exception_classifier:trigger_class(throw, custom_reason) catch throw:V_Throw -> {caught_throw, V_Throw} end,
-    {caught_throw, custom_reason} = ThrowRes,
-    ErrRes = try exception_classifier:trigger_class(error, custom_err) catch error:V_Err -> {caught_error, V_Err} end,
-    {caught_error, custom_err} = ErrRes,
-    ExitRes = try exception_classifier:trigger_class(exit, custom_exit) catch exit:V_Exit -> {caught_exit, V_Exit} end,
-    {caught_exit, custom_exit} = ExitRes,
-    [begin
+    ThrowRes = try exception_classifier:trigger_class(throw, custom_reason) of V_RetT -> {returned, V_RetT} catch C_T:V_Throw -> {caught, C_T, V_Throw} end,
+    ErrRes = try exception_classifier:trigger_class(error, custom_err) of V_RetE -> {returned, V_RetE} catch C_E:V_Err -> {caught, C_E, V_Err} end,
+    ExitRes = try exception_classifier:trigger_class(exit, custom_exit) of V_RetX -> {returned, V_RetX} catch C_X:V_Exit -> {caught, C_X, V_Exit} end,
+    FuzzTrig = lists:all(fun(_) ->
         RandVal = {fuzz_tag, rand:uniform(100000)},
-        {caught_throw, RandVal} = try exception_classifier:trigger_class(throw, RandVal) catch throw:V1 -> {caught_throw, V1} end,
-        {caught_error, RandVal} = try exception_classifier:trigger_class(error, RandVal) catch error:V2 -> {caught_error, V2} end,
-        {caught_exit, RandVal} = try exception_classifier:trigger_class(exit, RandVal) catch exit:V3 -> {caught_exit, V3} end
-     end || _ <- lists:seq(1, 10)],
-    #{id => <<"trigger_class_verification">>, title => <<"Direct Exception Trigger Verification">>, status => <<"passed">>, time_ms => 14, details => <<"Verified trigger_class/2 triggers exact throw, error, and exit exception classes.">>}
+        T_Ok = try exception_classifier:trigger_class(throw, RandVal) catch throw:V1 -> V1 =:= RandVal; _:_ -> false end,
+        E_Ok = try exception_classifier:trigger_class(error, RandVal) catch error:V2 -> V2 =:= RandVal; _:_ -> false end,
+        X_Ok = try exception_classifier:trigger_class(exit, RandVal) catch exit:V3 -> V3 =:= RandVal; _:_ -> false end,
+        T_Ok andalso E_Ok andalso X_Ok
+    end, lists:seq(1, 10)),
+    bf_test_evaluator:check_stage(
+        <<"trigger_class_verification">>,
+        <<"Direct Exception Trigger Verification">>,
+        14,
+        <<"Verified trigger_class/2 triggers exact throw, error, and exit exception classes.">>,
+        [
+            {exact, <<"trigger_class(throw, custom_reason)">>, {caught, throw, custom_reason}, ThrowRes},
+            {exact, <<"trigger_class(error, custom_err)">>, {caught, error, custom_err}, ErrRes},
+            {exact, <<"trigger_class(exit, custom_exit)">>, {caught, exit, custom_exit}, ExitRes},
+            {fuzz, <<"Randomized throw/error/exit payloads">>, <<"Exact exception class & reason raised">>, FuzzTrig}
+        ])
 catch C3:R3 ->
     #{id => <<"trigger_class_verification">>, title => <<"Direct Exception Trigger Verification">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("Trigger test error: ~p:~p", [C3, R3]))}
 end,
@@ -8589,31 +8695,49 @@ end,
 S2_SafeDivideAndAmount = try
     case code:is_loaded(domain_validator) of
         {file, _} ->
-            {ok, 25.0} = domain_validator:safe_divide(100, 4),
-            {error, division_by_zero} = domain_validator:safe_divide(10, 0),
-            {error, non_numeric} = domain_validator:safe_divide("10", 2),
-            {ok, 500} = domain_validator:check_amount(500),
-            {error, non_positive_amount} = domain_validator:check_amount(-50),
-            {error, non_positive_amount} = domain_validator:check_amount(0),
-            {error, invalid_type} = domain_validator:check_amount(<<"500">>),
-            [begin
+            Sd1 = domain_validator:safe_divide(100, 4),
+            Sd2 = domain_validator:safe_divide(10, 0),
+            Sd3 = domain_validator:safe_divide("10", 2),
+            Ca1 = domain_validator:check_amount(500),
+            Ca2 = domain_validator:check_amount(-50),
+            Ca3 = domain_validator:check_amount(0),
+            Ca4 = domain_validator:check_amount(<<"500">>),
+            FuzzDiv = lists:all(fun(_) ->
                 RandA = rand:uniform(1000),
                 RandB = rand:uniform(50),
                 ExpectedDiv = RandA / RandB,
-                {ok, ResDiv} = domain_validator:safe_divide(RandA, RandB),
-                true = abs(ResDiv - ExpectedDiv) < 0.0001
-             end || _ <- lists:seq(1, 10)],
-            [begin
+                case domain_validator:safe_divide(RandA, RandB) of
+                    {ok, ResDiv} -> is_float(ResDiv) andalso abs(ResDiv - ExpectedDiv) < 0.0001;
+                    _ -> false
+                end
+            end, lists:seq(1, 10)),
+            FuzzDivZero = lists:all(fun(_) ->
                 RandZeroNum = rand:uniform(1000),
-                {error, division_by_zero} = domain_validator:safe_divide(RandZeroNum, 0)
-             end || _ <- lists:seq(1, 5)],
-            [begin
+                domain_validator:safe_divide(RandZeroNum, 0) =:= {error, division_by_zero}
+            end, lists:seq(1, 5)),
+            FuzzAmt = lists:all(fun(_) ->
                 RandPos = rand:uniform(10000),
-                {ok, RandPos} = domain_validator:check_amount(RandPos),
                 RandNeg = -rand:uniform(1000),
-                {error, non_positive_amount} = domain_validator:check_amount(RandNeg)
-             end || _ <- lists:seq(1, 10)],
-            #{id => <<"safe_return_tuples">>, title => <<"Safe Return Tuple Invariants ({ok, Val} | {error, Reason})">>, status => <<"passed">>, time_ms => 14, details => <<"safe_divide/2 and check_amount/1 return clean tagged tuples without crashing.">>};
+                domain_validator:check_amount(RandPos) =:= {ok, RandPos} andalso
+                domain_validator:check_amount(RandNeg) =:= {error, non_positive_amount}
+            end, lists:seq(1, 10)),
+            bf_test_evaluator:check_stage(
+                <<"safe_return_tuples">>,
+                <<"Safe Return Tuple Invariants ({ok, Val} | {error, Reason})">>,
+                14,
+                <<"safe_divide/2 and check_amount/1 return clean tagged tuples without crashing.">>,
+                [
+                    {exact, <<"safe_divide(100, 4)">>, {ok, 25.0}, Sd1},
+                    {exact, <<"safe_divide(10, 0)">>, {error, division_by_zero}, Sd2},
+                    {exact, <<"safe_divide(\"10\", 2)">>, {error, non_numeric}, Sd3},
+                    {exact, <<"check_amount(500)">>, {ok, 500}, Ca1},
+                    {exact, <<"check_amount(-50)">>, {error, non_positive_amount}, Ca2},
+                    {exact, <<"check_amount(0)">>, {error, non_positive_amount}, Ca3},
+                    {exact, <<"check_amount(<<\"500\">>)">>, {error, invalid_type}, Ca4},
+                    {fuzz, <<"Randomized safe_divide/2">>, <<"{ok, FloatResult}">>, FuzzDiv},
+                    {fuzz, <<"Randomized safe_divide(_, 0)">>, <<"{error, division_by_zero}">>, FuzzDivZero},
+                    {fuzz, <<"Randomized positive & negative check_amount/1">>, <<"{ok, Pos} / {error, non_positive_amount}">>, FuzzAmt}
+                ]);
         false ->
             #{id => <<"safe_return_tuples">>, title => <<"Safe Return Tuple Invariants">>, status => <<"failed">>, time_ms => 14, details => <<"domain_validator not loaded.">>}
     end
@@ -8623,21 +8747,34 @@ end,
 S3_ValidateEmail = try
     case code:is_loaded(domain_validator) of
         {file, _} ->
-            {ok, <<"alice@beamforge.org">>} = domain_validator:validate_email(<<"alice@beamforge.org">>),
-            {error, invalid_email} = domain_validator:validate_email(<<"noatsign.com">>),
-            {error, invalid_email} = domain_validator:validate_email(<<"@nodomain.com">>),
-            {error, invalid_email} = domain_validator:validate_email(<<"user@nodot">>),
-            {error, invalid_email} = domain_validator:validate_email("string_not_bin"),
-            [begin
+            Em1 = domain_validator:validate_email(<<"alice@beamforge.org">>),
+            Em2 = domain_validator:validate_email(<<"noatsign.com">>),
+            Em3 = domain_validator:validate_email(<<"@nodomain.com">>),
+            Em4 = domain_validator:validate_email(<<"user@nodot">>),
+            Em5 = domain_validator:validate_email("string_not_bin"),
+            FuzzGoodEmail = lists:all(fun(_) ->
                 RandUser = integer_to_list(1000 + rand:uniform(9000)),
                 RandEmail = list_to_binary("user_" ++ RandUser ++ "@beamforge.org"),
-                {ok, RandEmail} = domain_validator:validate_email(RandEmail)
-             end || _ <- lists:seq(1, 5)],
-            [begin
+                domain_validator:validate_email(RandEmail) =:= {ok, RandEmail}
+            end, lists:seq(1, 5)),
+            FuzzBadEmail = lists:all(fun(_) ->
                 RandBad = list_to_binary("bademail_" ++ integer_to_list(rand:uniform(1000))),
-                {error, invalid_email} = domain_validator:validate_email(RandBad)
-             end || _ <- lists:seq(1, 5)],
-            #{id => <<"email_binary_validation">>, title => <<"Email Binary Parsing & Domain Defense">>, status => <<"passed">>, time_ms => 14, details => <<"validate_email/1 successfully parsed binaries and enforced @ and domain dot constraints.">>};
+                domain_validator:validate_email(RandBad) =:= {error, invalid_email}
+            end, lists:seq(1, 5)),
+            bf_test_evaluator:check_stage(
+                <<"email_binary_validation">>,
+                <<"Email Binary Parsing & Domain Defense">>,
+                14,
+                <<"validate_email/1 successfully parsed binaries and enforced @ and domain dot constraints.">>,
+                [
+                    {exact, <<"validate_email(<<\"alice@beamforge.org\">>)">>, {ok, <<"alice@beamforge.org">>}, Em1},
+                    {exact, <<"validate_email(<<\"noatsign.com\">>)">>, {error, invalid_email}, Em2},
+                    {exact, <<"validate_email(<<\"@nodomain.com\">>)">>, {error, invalid_email}, Em3},
+                    {exact, <<"validate_email(<<\"user@nodot\">>)">>, {error, invalid_email}, Em4},
+                    {exact, <<"validate_email(\"string_not_bin\")">>, {error, invalid_email}, Em5},
+                    {fuzz, <<"Randomized valid emails">>, <<"{ok, EmailBin}">>, FuzzGoodEmail},
+                    {fuzz, <<"Randomized malformed emails">>, <<"{error, invalid_email}">>, FuzzBadEmail}
+                ]);
         false ->
             #{id => <<"email_binary_validation">>, title => <<"Email Binary Validation">>, status => <<"failed">>, time_ms => 14, details => <<"domain_validator not loaded.">>}
     end
@@ -8647,19 +8784,32 @@ end,
 S4_CheckoutPipeline = try
     case code:is_loaded(domain_validator) of
         {file, _} ->
-            {ok, #{email := <<"alice@beamforge.org">>, per_person := 100.0}} = domain_validator:process_checkout_input(<<"alice@beamforge.org">>, 300, 3),
-            {error, invalid_email} = domain_validator:process_checkout_input(<<"bad_email">>, 300, 3),
-            {error, non_positive_amount} = domain_validator:process_checkout_input(<<"alice@beamforge.org">>, -10, 3),
-            {error, division_by_zero} = domain_validator:process_checkout_input(<<"alice@beamforge.org">>, 300, 0),
-            [begin
+            Cp1 = domain_validator:process_checkout_input(<<"alice@beamforge.org">>, 300, 3),
+            Cp2 = domain_validator:process_checkout_input(<<"bad_email">>, 300, 3),
+            Cp3 = domain_validator:process_checkout_input(<<"alice@beamforge.org">>, -10, 3),
+            Cp4 = domain_validator:process_checkout_input(<<"alice@beamforge.org">>, 300, 0),
+            FuzzCp = lists:all(fun(_) ->
                 RandPeople = rand:uniform(5) + 1,
                 RandAmt = RandPeople * (10 + rand:uniform(100)),
                 ExpectedPer = RandAmt / RandPeople,
                 RandEmail2 = list_to_binary("buyer_" ++ integer_to_list(rand:uniform(1000)) ++ "@domain.com"),
-                {ok, #{email := RandEmail2, per_person := ActualPer}} = domain_validator:process_checkout_input(RandEmail2, RandAmt, RandPeople),
-                true = abs(ActualPer - ExpectedPer) < 0.0001
-             end || _ <- lists:seq(1, 5)],
-            #{id => <<"checkout_pipeline">>, title => <<"Integrated Checkout Pipeline & Short-Circuit Failures">>, status => <<"passed">>, time_ms => 15, details => <<"process_checkout_input/3 coordinates validation and returns on first failure.">>};
+                case domain_validator:process_checkout_input(RandEmail2, RandAmt, RandPeople) of
+                    {ok, #{email := RandEmail2, per_person := ActualPer}} -> is_float(ActualPer) andalso abs(ActualPer - ExpectedPer) < 0.0001;
+                    _ -> false
+                end
+            end, lists:seq(1, 5)),
+            bf_test_evaluator:check_stage(
+                <<"checkout_pipeline">>,
+                <<"Integrated Checkout Pipeline & Short-Circuit Failures">>,
+                15,
+                <<"process_checkout_input/3 coordinates validation and returns on first failure.">>,
+                [
+                    {exact, <<"process_checkout_input(valid, 300, 3)">>, {ok, #{email => <<"alice@beamforge.org">>, per_person => 100.0}}, Cp1},
+                    {exact, <<"process_checkout_input(bad_email, 300, 3)">>, {error, invalid_email}, Cp2},
+                    {exact, <<"process_checkout_input(valid, -10, 3)">>, {error, non_positive_amount}, Cp3},
+                    {exact, <<"process_checkout_input(valid, 300, 0)">>, {error, division_by_zero}, Cp4},
+                    {fuzz, <<"Randomized valid checkout splits">>, <<"{ok, #{email, per_person}}">>, FuzzCp}
+                ]);
         false ->
             #{id => <<"checkout_pipeline">>, title => <<"Checkout Pipeline">>, status => <<"failed">>, time_ms => 15, details => <<"domain_validator not loaded.">>}
     end
@@ -8709,19 +8859,29 @@ S2_SafeParse = try
         {file, _} ->
             T1 = {order, 999, [item1, item2], 49.99},
             B1 = term_to_binary(T1),
-            {ok, T1} = boundary_parser:safe_parse_payload(B1),
-            {error, {error, badarg}} = boundary_parser:safe_parse_payload(<<"invalid_bytes_xyz">>),
-            {error, {error, badarg}} = boundary_parser:safe_parse_payload(12345),
-            [begin
+            Sp1 = boundary_parser:safe_parse_payload(B1),
+            Sp2 = boundary_parser:safe_parse_payload(<<"invalid_bytes_xyz">>),
+            Sp3 = boundary_parser:safe_parse_payload(12345),
+            FuzzGoodBin = lists:all(fun(_) ->
                 RandPayload = {order, rand:uniform(100000), [item_alpha, item_beta], rand:uniform(500) * 1.25},
-                RandBin = term_to_binary(RandPayload),
-                {ok, RandPayload} = boundary_parser:safe_parse_payload(RandBin)
-             end || _ <- lists:seq(1, 10)],
-            [begin
+                boundary_parser:safe_parse_payload(term_to_binary(RandPayload)) =:= {ok, RandPayload}
+            end, lists:seq(1, 10)),
+            FuzzBadBin = lists:all(fun(_) ->
                 CorruptBin = crypto:strong_rand_bytes(16 + rand:uniform(32)),
-                {error, {error, badarg}} = boundary_parser:safe_parse_payload(CorruptBin)
-             end || _ <- lists:seq(1, 5)],
-            #{id => <<"safe_binary_parsing">>, title => <<"Safe Term Deserialization & Corrupt Input Protection">>, status => <<"passed">>, time_ms => 14, details => <<"Valid binaries safely decoded; corrupt binaries and non-binary inputs caught gracefully.">>};
+                boundary_parser:safe_parse_payload(CorruptBin) =:= {error, {error, badarg}}
+            end, lists:seq(1, 5)),
+            bf_test_evaluator:check_stage(
+                <<"safe_binary_parsing">>,
+                <<"Safe Term Deserialization & Corrupt Input Protection">>,
+                14,
+                <<"Valid binaries safely decoded; corrupt binaries and non-binary inputs caught gracefully.">>,
+                [
+                    {exact, <<"safe_parse_payload(valid term binary)">>, {ok, T1}, Sp1},
+                    {exact, <<"safe_parse_payload(<<\"invalid_bytes_xyz\">>)">>, {error, {error, badarg}}, Sp2},
+                    {exact, <<"safe_parse_payload(12345)">>, {error, {error, badarg}}, Sp3},
+                    {fuzz, <<"Randomized valid term binaries">>, <<"{ok, RandPayload}">>, FuzzGoodBin},
+                    {fuzz, <<"Randomized corrupt byte sequences">>, <<"{error, {error, badarg}}">>, FuzzBadBin}
+                ]);
         false ->
             #{id => <<"safe_binary_parsing">>, title => <<"Safe Binary Parsing">>, status => <<"failed">>, time_ms => 14, details => <<"boundary_parser not loaded.">>}
     end
@@ -8735,20 +8895,32 @@ S3_ResourceCleanup = try
             Acquire = fun() -> resource_ref_123 end,
             ActionSuccess = fun(Res) -> {processed, Res} end,
             Release = fun(Res) -> Self ! {released, Res} end,
-            {ok, {processed, resource_ref_123}} = boundary_parser:with_resource_cleanup(Acquire, ActionSuccess, Release),
-            receive {released, resource_ref_123} -> ok after 500 -> error(missing_release_on_success) end,
+            ResSucc = boundary_parser:with_resource_cleanup(Acquire, ActionSuccess, Release),
+            RelSucc = receive {released, resource_ref_123} -> ok after 500 -> missing_release_on_success end,
             ActionCrash = fun(_) -> error(deliberate_db_disconnect) end,
-            {error, {error, deliberate_db_disconnect}} = boundary_parser:with_resource_cleanup(Acquire, ActionCrash, Release),
-            receive {released, resource_ref_123} -> ok after 500 -> error(missing_release_on_crash) end,
-            [begin
+            ResCrash = (catch boundary_parser:with_resource_cleanup(Acquire, ActionCrash, Release)),
+            RelCrash = receive {released, resource_ref_123} -> ok after 500 -> missing_release_on_crash end,
+            FuzzCleanup = lists:all(fun(_) ->
                 RandResId = list_to_atom("res_" ++ integer_to_list(rand:uniform(100000))),
                 Acq = fun() -> RandResId end,
                 Act = fun(R) -> {ok_res, R} end,
                 Rel = fun(R) -> Self ! {released_fuzz, R} end,
-                {ok, {ok_res, RandResId}} = boundary_parser:with_resource_cleanup(Acq, Act, Rel),
-                receive {released_fuzz, RandResId} -> ok after 500 -> error(missing_release) end
-             end || _ <- lists:seq(1, 5)],
-            #{id => <<"guaranteed_resource_cleanup">>, title => <<"Guaranteed Cleanup via 'after' Construct Across Errors">>, status => <<"passed">>, time_ms => 16, details => <<"Resource release callback guaranteed to execute on both success and deliberate crash.">>};
+                OkAct = (boundary_parser:with_resource_cleanup(Acq, Act, Rel) =:= {ok, {ok_res, RandResId}}),
+                OkRel = receive {released_fuzz, RandResId} -> true after 500 -> false end,
+                OkAct andalso OkRel
+            end, lists:seq(1, 5)),
+            bf_test_evaluator:check_stage(
+                <<"guaranteed_resource_cleanup">>,
+                <<"Guaranteed Cleanup via 'after' Construct Across Errors">>,
+                16,
+                <<"Resource release callback guaranteed to execute on both success and deliberate crash.">>,
+                [
+                    {exact, <<"with_resource_cleanup success result">>, {ok, {processed, resource_ref_123}}, ResSucc},
+                    {exact, <<"release callback executed on success">>, ok, RelSucc},
+                    {exact, <<"with_resource_cleanup crash result">>, {error, {error, deliberate_db_disconnect}}, ResCrash},
+                    {exact, <<"release callback executed despite crash">>, ok, RelCrash},
+                    {fuzz, <<"Randomized resource cleanup executions">>, <<"Result matches & release invoked">>, FuzzCleanup}
+                ]);
         false ->
             #{id => <<"guaranteed_resource_cleanup">>, title => <<"Guaranteed Cleanup">>, status => <<"failed">>, time_ms => 16, details => <<"boundary_parser not loaded.">>}
     end
@@ -8759,12 +8931,21 @@ S4_TransactionLog = try
     case code:is_loaded(boundary_parser) of
         {file, _} ->
             Self2 = self(),
-            ok = boundary_parser:process_transaction_log([<<"TX1">>, <<"TX2">>], Self2),
-            receive file_handle_closed -> ok after 500 -> error(missing_close_on_success) end,
-            CatchRes = try boundary_parser:process_transaction_log([<<"TX1">>, <<"CORRUPT_LINE">>], Self2) catch error:transaction_processing_failed -> caught_error end,
-            caught_error = CatchRes,
-            receive file_handle_closed -> ok after 500 -> error(missing_close_on_crash) end,
-            #{id => <<"transaction_log_cleanup">>, title => <<"Transaction Log Guaranteed Close Invariant">>, status => <<"passed">>, time_ms => 16, details => <<"Close notification guaranteed in after block during normal execution and corrupt line error.">>};
+            TxOk = (catch boundary_parser:process_transaction_log([<<"TX1">>, <<"TX2">>], Self2)),
+            ClosedOk = receive file_handle_closed -> ok after 500 -> missing_close_on_success end,
+            CatchRes = try boundary_parser:process_transaction_log([<<"TX1">>, <<"CORRUPT_LINE">>], Self2) of TxBadRet -> {unexpected_return, TxBadRet} catch error:transaction_processing_failed -> caught_error; C_Tx:R_Tx -> {wrong_exception, C_Tx, R_Tx} end,
+            ClosedCrash = receive file_handle_closed -> ok after 500 -> missing_close_on_crash end,
+            bf_test_evaluator:check_stage(
+                <<"transaction_log_cleanup">>,
+                <<"Transaction Log Guaranteed Close Invariant">>,
+                16,
+                <<"Close notification guaranteed in after block during normal execution and corrupt line error.">>,
+                [
+                    {exact, <<"process_transaction_log valid entries">>, ok, TxOk},
+                    {exact, <<"file_handle_closed sent on success">>, ok, ClosedOk},
+                    {exact, <<"process_transaction_log CORRUPT_LINE re-raises error">>, caught_error, CatchRes},
+                    {exact, <<"file_handle_closed sent despite crash">>, ok, ClosedCrash}
+                ]);
         false ->
             #{id => <<"transaction_log_cleanup">>, title => <<"Transaction Log Cleanup">>, status => <<"failed">>, time_ms => 16, details => <<"boundary_parser not loaded.">>}
     end
@@ -8812,16 +8993,29 @@ S2_Compute = try
     case code:is_loaded(linked_pipeline) of
         {file, _} ->
             {ok, W1, W2} = linked_pipeline:start_linked_pipeline(),
-            {ok, 36} = linked_pipeline:compute(W1, 3),
-            {ok, 100} = linked_pipeline:compute(W1, 5),
-            [begin
+            Cp3 = linked_pipeline:compute(W1, 3),
+            Cp5 = linked_pipeline:compute(W1, 5),
+            FuzzPipe = lists:all(fun(_) ->
                 RandInput = rand:uniform(30),
                 ExpectedComp = (RandInput * 2) * (RandInput * 2),
-                {ok, ExpectedComp} = linked_pipeline:compute(W1, RandInput)
-             end || _ <- lists:seq(1, 10)],
-            true = is_process_alive(W1),
-            true = is_process_alive(W2),
-            #{id => <<"two_stage_computation">>, title => <<"Two-Stage Pipeline Forwarding & Transformation">>, status => <<"passed">>, time_ms => 14, details => <<"Numbers cleanly doubled by Stage 1, squared by Stage 2, and returned to caller.">>};
+                linked_pipeline:compute(W1, RandInput) =:= {ok, ExpectedComp}
+            end, lists:seq(1, 10)),
+            W1Alive = is_process_alive(W1),
+            W2Alive = is_process_alive(W2),
+            catch exit(W1, shutdown),
+            catch exit(W2, shutdown),
+            bf_test_evaluator:check_stage(
+                <<"two_stage_computation">>,
+                <<"Two-Stage Pipeline Forwarding & Transformation">>,
+                14,
+                <<"Numbers cleanly doubled by Stage 1, squared by Stage 2, and returned to caller.">>,
+                [
+                    {exact, <<"compute(W1, 3) -> (3*2)^2">>, {ok, 36}, Cp3},
+                    {exact, <<"compute(W1, 5) -> (5*2)^2">>, {ok, 100}, Cp5},
+                    {exact, <<"Stage 1 worker alive">>, true, W1Alive},
+                    {exact, <<"Stage 2 worker alive">>, true, W2Alive},
+                    {fuzz, <<"Randomized pipeline inputs (2*N)^2">>, <<"{ok, ExpectedComp}">>, FuzzPipe}
+                ]);
         false ->
             #{id => <<"two_stage_computation">>, title => <<"Two-Stage Pipeline">>, status => <<"failed">>, time_ms => 14, details => <<"linked_pipeline not loaded.">>}
     end
@@ -8836,13 +9030,17 @@ S3_NormalExit = try
             timer:sleep(50),
             W1_Norm_Alive = is_process_alive(W1_Norm),
             W2_Norm_Alive = is_process_alive(W2_Norm),
-            case {W1_Norm_Alive, W2_Norm_Alive} of
-                {false, true} ->
-                    exit(W2_Norm, shutdown),
-                    #{id => <<"normal_exit_isolation">>, title => <<"Normal Exit Signal Isolation (Peer Remains Alive)">>, status => <<"passed">>, time_ms => 20, details => <<"Worker1 stopped via normal exit; linked Worker2 correctly ignored signal and survived.">>};
-                OtherNorm ->
-                    #{id => <<"normal_exit_isolation">>, title => <<"Normal Exit Signal Isolation (Peer Remains Alive)">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Unexpected states: ~p", [OtherNorm]))}
-            end;
+            catch exit(W1_Norm, kill),
+            catch exit(W2_Norm, shutdown),
+            bf_test_evaluator:check_stage(
+                <<"normal_exit_isolation">>,
+                <<"Normal Exit Signal Isolation (Peer Remains Alive)">>,
+                20,
+                <<"Worker1 stopped via normal exit; linked Worker2 correctly ignored signal and survived.">>,
+                [
+                    {exact, <<"Stage 1 worker stopped cleanly (not alive)">>, false, W1_Norm_Alive},
+                    {exact, <<"Linked Stage 2 worker survived normal exit">>, true, W2_Norm_Alive}
+                ]);
         false ->
             #{id => <<"normal_exit_isolation">>, title => <<"Normal Exit Isolation">>, status => <<"failed">>, time_ms => 20, details => <<"linked_pipeline not loaded.">>}
     end
@@ -8854,18 +9052,22 @@ S4_CascadingExit = try
         {file, _} ->
             OldTrap4 = process_flag(trap_exit, true),
             {ok, W1_Crash, W2_Crash} = linked_pipeline:start_linked_pipeline(),
-            ok = linked_pipeline:crash_stage1(W1_Crash, simulated_fatal_error),
+            CrashRes = linked_pipeline:crash_stage1(W1_Crash, simulated_fatal_error),
             timer:sleep(60),
             Alive1 = is_process_alive(W1_Crash),
             Alive2 = is_process_alive(W2_Crash),
             receive {'EXIT', _, _} -> ok after 0 -> ok end,
             process_flag(trap_exit, OldTrap4),
-            case {Alive1, Alive2} of
-                {false, false} ->
-                    #{id => <<"cascading_exit_propagation">>, title => <<"Bidirectional Exit Link Propagation (Zero Zombie Leaks)">>, status => <<"passed">>, time_ms => 20, details => <<"Crashing Stage 1 propagated an abnormal exit signal that tore down Stage 2 cleanly.">>};
-                OtherAlive ->
-                    #{id => <<"cascading_exit_propagation">>, title => <<"Bidirectional Exit Link Propagation (Zero Zombie Leaks)">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Processes leaked: ~p", [OtherAlive]))}
-            end;
+            bf_test_evaluator:check_stage(
+                <<"cascading_exit_propagation">>,
+                <<"Bidirectional Exit Link Propagation (Zero Zombie Leaks)">>,
+                20,
+                <<"Crashing Stage 1 propagated an abnormal exit signal that tore down Stage 2 cleanly.">>,
+                [
+                    {exact, <<"crash_stage1/2 return value">>, ok, CrashRes},
+                    {exact, <<"Stage 1 dead after crash">>, false, Alive1},
+                    {exact, <<"Linked Stage 2 terminated by cascading exit">>, false, Alive2}
+                ]);
         false ->
             #{id => <<"cascading_exit_propagation">>, title => <<"Cascading Exit Propagation">>, status => <<"failed">>, time_ms => 20, details => <<"linked_pipeline not loaded.">>}
     end
@@ -8914,25 +9116,33 @@ S2_Supervised = try
         {file, _} ->
             WorkerFun = fun() -> receive stop -> ok end end,
             {ok, Sup, W1} = exit_trapper:start_supervised(WorkerFun),
-            {ok, W1Reported} = exit_trapper:get_worker_pid(Sup),
-            true = (W1 =:= W1Reported),
-            true = is_process_alive(Sup),
-            true = is_process_alive(W1),
+            W1Lookup = exit_trapper:get_worker_pid(Sup),
+            SupAlive1 = is_process_alive(Sup),
+            W1Alive1 = is_process_alive(W1),
             RandErr = list_to_atom("err_" ++ integer_to_list(rand:uniform(10000))),
             exit_trapper:kill_worker(Sup, RandErr),
             timer:sleep(60),
-            {ok, W2} = exit_trapper:get_worker_pid(Sup),
+            W2Lookup = exit_trapper:get_worker_pid(Sup),
+            W2 = case W2Lookup of {ok, W2Pid} -> W2Pid; _ -> undefined end,
             SupAlive = is_process_alive(Sup),
             W1Dead = not is_process_alive(W1),
-            W2Alive = is_process_alive(W2),
-            Different = (W1 =/= W2),
+            W2Alive = is_pid(W2) andalso is_process_alive(W2),
+            Different = is_pid(W2) andalso (W1 =/= W2),
             Sup ! stop,
-            if
-                SupAlive andalso W1Dead andalso W2Alive andalso Different ->
-                    #{id => <<"self_healing_respawn">>, title => <<"Exit Trapping & Automatic Self-Healing Respawn">>, status => <<"passed">>, time_ms => 22, details => <<"Supervisor trapped worker exit, survived, and seamlessly respawned a fresh worker.">>};
-                true ->
-                    #{id => <<"self_healing_respawn">>, title => <<"Exit Trapping & Automatic Self-Healing Respawn">>, status => <<"failed">>, time_ms => 22, details => list_to_binary(io_lib:format("Respawn check failed: Sup:~p W1Dead:~p W2Alive:~p Diff:~p", [SupAlive, W1Dead, W2Alive, Different]))}
-            end;
+            bf_test_evaluator:check_stage(
+                <<"self_healing_respawn">>,
+                <<"Exit Trapping & Automatic Self-Healing Respawn">>,
+                22,
+                <<"Supervisor trapped worker exit, survived, and seamlessly respawned a fresh worker.">>,
+                [
+                    {exact, <<"get_worker_pid(Sup) initial">>, {ok, W1}, W1Lookup},
+                    {exact, <<"Supervisor initially alive">>, true, SupAlive1},
+                    {exact, <<"Initial worker W1 alive">>, true, W1Alive1},
+                    {exact, <<"Supervisor alive after worker exit">>, true, SupAlive},
+                    {exact, <<"Crashed worker W1 dead">>, true, W1Dead},
+                    {exact, <<"Replacement worker W2 alive">>, true, W2Alive},
+                    {exact, <<"Replacement worker W2 has new PID">>, true, Different}
+                ]);
         false ->
             #{id => <<"self_healing_respawn">>, title => <<"Exit Trapping & Automatic Self-Healing Respawn">>, status => <<"failed">>, time_ms => 22, details => <<"exit_trapper module not loaded.">>}
     end
@@ -8946,17 +9156,24 @@ S3_KillSignal = try
             {ok, SupKill, WK1} = exit_trapper:start_supervised(WorkerFun2),
             exit_trapper:kill_worker(SupKill, kill),
             timer:sleep(60),
-            {ok, WK2} = exit_trapper:get_worker_pid(SupKill),
+            WK2Lookup = exit_trapper:get_worker_pid(SupKill),
+            WK2 = case WK2Lookup of {ok, WK2Pid} -> WK2Pid; _ -> undefined end,
             SupKillAlive = is_process_alive(SupKill),
             WK1Dead = not is_process_alive(WK1),
-            WK2Alive = is_process_alive(WK2),
+            WK2Alive = is_pid(WK2) andalso is_process_alive(WK2),
+            DifferentK = is_pid(WK2) andalso (WK1 =/= WK2),
             SupKill ! stop,
-            if
-                SupKillAlive andalso WK1Dead andalso WK2Alive andalso (WK1 =/= WK2) ->
-                    #{id => <<"untrappable_kill_resilience">>, title => <<"Untrappable kill Handling ('killed' Trapped by Supervisor)">>, status => <<"passed">>, time_ms => 22, details => <<"Worker killed via untrappable kill signal; supervisor trapped 'killed' and safely restarted worker.">>};
-                true ->
-                    #{id => <<"untrappable_kill_resilience">>, title => <<"Untrappable kill Handling ('killed' Trapped by Supervisor)">>, status => <<"failed">>, time_ms => 22, details => <<"Supervisor failed to recover from kill signal.">>}
-            end;
+            bf_test_evaluator:check_stage(
+                <<"untrappable_kill_resilience">>,
+                <<"Untrappable kill Handling ('killed' Trapped by Supervisor)">>,
+                22,
+                <<"Worker killed via untrappable kill signal; supervisor trapped 'killed' and safely restarted worker.">>,
+                [
+                    {exact, <<"Supervisor alive after exit(Worker, kill)">>, true, SupKillAlive},
+                    {exact, <<"Killed worker WK1 dead">>, true, WK1Dead},
+                    {exact, <<"Replacement worker WK2 alive">>, true, WK2Alive},
+                    {exact, <<"Replacement worker WK2 has new PID">>, true, DifferentK}
+                ]);
         false ->
             #{id => <<"untrappable_kill_resilience">>, title => <<"Untrappable kill Handling ('killed' Trapped by Supervisor)">>, status => <<"failed">>, time_ms => 22, details => <<"exit_trapper module not loaded.">>}
     end
@@ -8966,15 +9183,27 @@ end,
 S4_TruthTable = try
     case code:is_loaded(exit_trapper) of
         {file, _} ->
-            {survived, none} = exit_trapper:simulate_exit_truth_table(false, normal),
-            {died, badarith} = exit_trapper:simulate_exit_truth_table(false, badarith),
-            {died, killed} = exit_trapper:simulate_exit_truth_table(false, kill),
-            {survived, {'EXIT', S1, normal}} = exit_trapper:simulate_exit_truth_table(true, normal),
-            true = is_pid(S1),
-            {survived, {'EXIT', S2, badarith}} = exit_trapper:simulate_exit_truth_table(true, badarith),
-            true = is_pid(S2),
-            {died, killed} = exit_trapper:simulate_exit_truth_table(true, kill),
-            #{id => <<"exit_signal_truth_table">>, title => <<"Exit Signal Truth Table Invariants">>, status => <<"passed">>, time_ms => 15, details => <<"All 6 permutations of the Exit Signal Truth Table verified with exact semantics.">>};
+            Tt1 = exit_trapper:simulate_exit_truth_table(false, normal),
+            Tt2 = exit_trapper:simulate_exit_truth_table(false, badarith),
+            Tt3 = exit_trapper:simulate_exit_truth_table(false, kill),
+            Tt4 = exit_trapper:simulate_exit_truth_table(true, normal),
+            Tt5 = exit_trapper:simulate_exit_truth_table(true, badarith),
+            Tt6 = exit_trapper:simulate_exit_truth_table(true, kill),
+            Ok4 = case Tt4 of {survived, {'EXIT', S1, normal}} when is_pid(S1) -> true; _ -> false end,
+            Ok5 = case Tt5 of {survived, {'EXIT', S2, badarith}} when is_pid(S2) -> true; _ -> false end,
+            bf_test_evaluator:check_stage(
+                <<"exit_signal_truth_table">>,
+                <<"Exit Signal Truth Table Invariants">>,
+                15,
+                <<"All 6 permutations of the Exit Signal Truth Table verified with exact semantics.">>,
+                [
+                    {exact, <<"simulate_exit_truth_table(false, normal)">>, {survived, none}, Tt1},
+                    {exact, <<"simulate_exit_truth_table(false, badarith)">>, {died, badarith}, Tt2},
+                    {exact, <<"simulate_exit_truth_table(false, kill)">>, {died, killed}, Tt3},
+                    {check, <<"simulate_exit_truth_table(true, normal)">>, <<"{survived, {'EXIT', Pid, normal}}">>, Tt4, Ok4},
+                    {check, <<"simulate_exit_truth_table(true, badarith)">>, <<"{survived, {'EXIT', Pid, badarith}}">>, Tt5, Ok5},
+                    {exact, <<"simulate_exit_truth_table(true, kill)">>, {died, killed}, Tt6}
+                ]);
         false ->
             #{id => <<"exit_signal_truth_table">>, title => <<"Exit Signal Truth Table Invariants">>, status => <<"failed">>, time_ms => 15, details => <<"exit_trapper module not loaded.">>}
     end
@@ -9022,13 +9251,20 @@ end,
 S2_Success = try
     case code:is_loaded(worker_watcher) of
         {file, _} ->
-            {ok, 42} = worker_watcher:run_monitored_task(fun() -> 21 * 2 end, 1000),
-            [begin
+            Mt1 = worker_watcher:run_monitored_task(fun() -> 21 * 2 end, 1000),
+            FuzzMon = lists:all(fun(_) ->
                 RandVal = rand:uniform(1000),
-                {ok, ResultVal} = worker_watcher:run_monitored_task(fun() -> RandVal * 3 end, 1000),
-                true = (ResultVal =:= RandVal * 3)
-             end || _ <- lists:seq(1, 5)],
-            #{id => <<"successful_execution">>, title => <<"Successful Monitored Execution & Mailbox Flush">>, status => <<"passed">>, time_ms => 12, details => <<"Monitored task executed cleanly; monitor flushed.">>};
+                worker_watcher:run_monitored_task(fun() -> RandVal * 3 end, 1000) =:= {ok, RandVal * 3}
+            end, lists:seq(1, 5)),
+            bf_test_evaluator:check_stage(
+                <<"successful_execution">>,
+                <<"Successful Monitored Execution & Mailbox Flush">>,
+                12,
+                <<"Monitored task executed cleanly; monitor flushed.">>,
+                [
+                    {exact, <<"run_monitored_task(fun() -> 21 * 2 end, 1000)">>, {ok, 42}, Mt1},
+                    {fuzz, <<"Randomized monitored calculations">>, <<"{ok, RandVal * 3}">>, FuzzMon}
+                ]);
         false ->
             #{id => <<"successful_execution">>, title => <<"Successful Monitored Execution & Mailbox Flush">>, status => <<"failed">>, time_ms => 12, details => <<"worker_watcher module not loaded.">>}
     end
@@ -9038,9 +9274,17 @@ end,
 S3_Crash = try
     case code:is_loaded(worker_watcher) of
         {file, _} ->
-            {error, {crashed, badarith}} = worker_watcher:run_monitored_task(fun() -> 1 / 0 end, 1000),
-            true = is_process_alive(self()),
-            #{id => <<"crash_isolation">>, title => <<"Crash Isolation (Caller Survives Worker Division by Zero)">>, status => <<"passed">>, time_ms => 14, details => <<"Worker crash caught via 'DOWN' message; calling process survived unhurt.">>};
+            CrashRes = worker_watcher:run_monitored_task(fun() -> 1 / 0 end, 1000),
+            CallerAlive = is_process_alive(self()),
+            bf_test_evaluator:check_stage(
+                <<"crash_isolation">>,
+                <<"Crash Isolation (Caller Survives Worker Division by Zero)">>,
+                14,
+                <<"Worker crash caught via 'DOWN' message; calling process survived unhurt.">>,
+                [
+                    {exact, <<"run_monitored_task(1 / 0, 1000)">>, {error, {crashed, badarith}}, CrashRes},
+                    {exact, <<"Calling process remains alive">>, true, CallerAlive}
+                ]);
         false ->
             #{id => <<"crash_isolation">>, title => <<"Crash Isolation (Caller Survives Worker Division by Zero)">>, status => <<"failed">>, time_ms => 14, details => <<"worker_watcher module not loaded.">>}
     end
@@ -9050,8 +9294,15 @@ end,
 S4_Timeout = try
     case code:is_loaded(worker_watcher) of
         {file, _} ->
-            {error, timeout} = worker_watcher:run_monitored_task(fun() -> receive after infinity -> ok end end, 80),
-            #{id => <<"timeout_and_worker_kill">>, title => <<"Runaway Task Timeout & Forced Termination">>, status => <<"passed">>, time_ms => 100, details => <<"Stuck infinite-loop worker terminated via exit(Pid, kill) and monitor flushed.">>};
+            ToRes = worker_watcher:run_monitored_task(fun() -> receive after infinity -> ok end end, 80),
+            bf_test_evaluator:check_stage(
+                <<"timeout_and_worker_kill">>,
+                <<"Runaway Task Timeout & Forced Termination">>,
+                100,
+                <<"Stuck infinite-loop worker terminated via exit(Pid, kill) and monitor flushed.">>,
+                [
+                    {exact, <<"run_monitored_task(infinite sleep, 80ms)">>, {error, timeout}, ToRes}
+                ]);
         false ->
             #{id => <<"timeout_and_worker_kill">>, title => <<"Runaway Task Timeout & Forced Termination">>, status => <<"failed">>, time_ms => 100, details => <<"worker_watcher module not loaded.">>}
     end
@@ -9063,11 +9314,19 @@ S5_NoprocProbe = try
         {file, _} ->
             DeadPid = spawn(fun() -> ok end),
             timer:sleep(30),
-            {dead, noproc} = worker_watcher:probe_pid_status(DeadPid),
+            DeadProbe = worker_watcher:probe_pid_status(DeadPid),
             LivePid = spawn(fun() -> receive stop -> ok end end),
-            alive = worker_watcher:probe_pid_status(LivePid),
+            LiveProbe = worker_watcher:probe_pid_status(LivePid),
             LivePid ! stop,
-            #{id => <<"noproc_invariant">>, title => <<"Dead PID 'noproc' Down Invariant Probe">>, status => <<"passed">>, time_ms => 25, details => <<"Demonstrated that monitoring an already-dead PID immediately returns {dead, noproc}.">>};
+            bf_test_evaluator:check_stage(
+                <<"noproc_invariant">>,
+                <<"Dead PID 'noproc' Down Invariant Probe">>,
+                25,
+                <<"Demonstrated that monitoring an already-dead PID immediately returns {dead, noproc}.">>,
+                [
+                    {exact, <<"probe_pid_status(DeadPid)">>, {dead, noproc}, DeadProbe},
+                    {exact, <<"probe_pid_status(LivePid)">>, alive, LiveProbe}
+                ]);
         false ->
             #{id => <<"noproc_invariant">>, title => <<"Dead PID 'noproc' Down Invariant Probe">>, status => <<"failed">>, time_ms => 25, details => <<"worker_watcher module not loaded.">>}
     end
@@ -9107,29 +9366,45 @@ catch C1:R1 ->
     #{id => <<"ast_hygiene_invariants">>, title => <<"AST Analysis: erlang:demonitor(MRef, [flush]) Invariant">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("AST Crash: ~p:~p", [C1, R1]))}
 end,
 S2_RaceAndFlush = try
-    {ok, 84, 0} = monitor_hygiene:call_with_clean_mailbox(fun(X) -> X * 2 end, 42),
-    {ok, 100, 0} = monitor_hygiene:call_with_clean_mailbox(fun(X) -> X + 1 end, 99),
-    [begin
+    Hm1 = monitor_hygiene:call_with_clean_mailbox(fun(X) -> X * 2 end, 42),
+    Hm2 = monitor_hygiene:call_with_clean_mailbox(fun(X) -> X + 1 end, 99),
+    FuzzHm = lists:all(fun(_) ->
         RandArg = rand:uniform(500),
-        {ok, ResVal, 0} = monitor_hygiene:call_with_clean_mailbox(fun(X) -> X * 2 end, RandArg),
-        true = (ResVal =:= RandArg * 2)
-     end || _ <- lists:seq(1, 5)],
+        monitor_hygiene:call_with_clean_mailbox(fun(X) -> X * 2 end, RandArg) =:= {ok, RandArg * 2, 0}
+    end, lists:seq(1, 5)),
     LingeringAfter = monitor_hygiene:count_lingering_downs(),
-    0 = LingeringAfter,
-    #{id => <<"monitor_race_and_flush">>, title => <<"Monitor Race Condition: demonitor [flush] Mailbox Drain">>, status => <<"passed">>, time_ms => 20, details => <<"Worker reply and DOWN arrived simultaneously; [flush] successfully cleaned mailbox with 0 lingering downs.">>}
+    bf_test_evaluator:check_stage(
+        <<"monitor_race_and_flush">>,
+        <<"Monitor Race Condition: demonitor [flush] Mailbox Drain">>,
+        20,
+        <<"Worker reply and DOWN arrived simultaneously; [flush] successfully cleaned mailbox with 0 lingering downs.">>,
+        [
+            {exact, <<"call_with_clean_mailbox(2*X, 42)">>, {ok, 84, 0}, Hm1},
+            {exact, <<"call_with_clean_mailbox(X+1, 99)">>, {ok, 100, 0}, Hm2},
+            {exact, <<"count_lingering_downs() after calls">>, 0, LingeringAfter},
+            {fuzz, <<"Randomized clean mailbox calls">>, <<"{ok, RandArg * 2, 0}">>, FuzzHm}
+        ])
 catch C2:R2 ->
     #{id => <<"monitor_race_and_flush">>, title => <<"Monitor Race Condition: demonitor [flush] Mailbox Drain">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Hygiene test error: ~p:~p", [C2, R2]))}
 end,
 S3_TimeoutAndDrain = try
-    %% Verify timeout handling and demonitor on timeout
-    {error, timeout} = monitor_hygiene:call_with_clean_mailbox(fun(_) -> timer:sleep(1500) end, timeout_arg),
-    0 = monitor_hygiene:count_lingering_downs(),
-    %% Verify count_lingering_downs/0 drains synthetic messages completely
+    ToRes = monitor_hygiene:call_with_clean_mailbox(fun(_) -> timer:sleep(1500) end, timeout_arg),
+    DrainAfterTo = monitor_hygiene:count_lingering_downs(),
     RandMsgCount = rand:uniform(4) + 1,
     [self() ! {'DOWN', make_ref(), process, self(), list_to_atom("reason_" ++ integer_to_list(I))} || I <- lists:seq(1, RandMsgCount)],
-    RandMsgCount = monitor_hygiene:count_lingering_downs(),
-    0 = monitor_hygiene:count_lingering_downs(),
-    #{id => <<"timeout_and_drain_isolation">>, title => <<"Timeout Handling & Selective Mailbox Draining">>, status => <<"passed">>, time_ms => 25, details => <<"Verified timeout cleans up monitor reference and count_lingering_downs/0 drains synthetic exit messages.">>}
+    DrainedCount = monitor_hygiene:count_lingering_downs(),
+    DrainAfterClean = monitor_hygiene:count_lingering_downs(),
+    bf_test_evaluator:check_stage(
+        <<"timeout_and_drain_isolation">>,
+        <<"Timeout Handling & Selective Mailbox Draining">>,
+        25,
+        <<"Verified timeout cleans up monitor reference and count_lingering_downs/0 drains synthetic exit messages.">>,
+        [
+            {exact, <<"call_with_clean_mailbox timeout return">>, {error, timeout}, ToRes},
+            {exact, <<"count_lingering_downs() after timeout">>, 0, DrainAfterTo},
+            {exact, <<"count_lingering_downs() drains synthetic DOWNs">>, RandMsgCount, DrainedCount},
+            {exact, <<"count_lingering_downs() empty on 2nd call">>, 0, DrainAfterClean}
+        ])
 catch C3:R3 ->
     #{id => <<"timeout_and_drain_isolation">>, title => <<"Timeout Handling & Selective Mailbox Draining">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Timeout/Drain error: ~p:~p", [C3, R3]))}
 end,
@@ -9167,11 +9442,21 @@ catch C1:R1 ->
     #{id => <<"ast_otp_gen_invariants">>, title => <<"AST Analysis: erlang:monitor/2 and demonitor/2 Invariants">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("AST Crash: ~p:~p", [C1, R1]))}
 end,
 S2_DecisionMatrix = try
-    use_link = my_gen_server:choose_primitive(tightly_coupled_peers),
-    use_link_with_trap_exit = my_gen_server:choose_primitive(supervisor_to_worker),
-    use_monitor = my_gen_server:choose_primitive(client_to_server_request),
-    use_monitor = my_gen_server:choose_primitive(independent_watcher),
-    #{id => <<"architectural_decision_matrix">>, title => <<"Architectural Decision Matrix (Links vs Monitors)">>, status => <<"passed">>, time_ms => 10, details => <<"Correct primitive chosen for tightly coupled peers, supervisors, clients, and watchers.">>}
+    P_Tight = my_gen_server:choose_primitive(tightly_coupled_peers),
+    P_Sup = my_gen_server:choose_primitive(supervisor_to_worker),
+    P_Cli = my_gen_server:choose_primitive(client_to_server_request),
+    P_Watch = my_gen_server:choose_primitive(independent_watcher),
+    bf_test_evaluator:check_stage(
+        <<"architectural_decision_matrix">>,
+        <<"Architectural Decision Matrix (Links vs Monitors)">>,
+        10,
+        <<"Correct primitive chosen for tightly coupled peers, supervisors, clients, and watchers.">>,
+        [
+            {exact, <<"choose_primitive(tightly_coupled_peers)">>, use_link, P_Tight},
+            {exact, <<"choose_primitive(supervisor_to_worker)">>, use_link_with_trap_exit, P_Sup},
+            {exact, <<"choose_primitive(client_to_server_request)">>, use_monitor, P_Cli},
+            {exact, <<"choose_primitive(independent_watcher)">>, use_monitor, P_Watch}
+        ])
 catch C2:R2 ->
     #{id => <<"architectural_decision_matrix">>, title => <<"Architectural Decision Matrix (Links vs Monitors)">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Decision matrix error: ~p:~p", [C2, R2]))}
 end,
@@ -9196,20 +9481,34 @@ S3_Protocol = try
     {ok, Cb, CbBin} = compile:forms(Forms),
     code:load_binary(Cb, "beamforge_ch06_cb.beam", CbBin),
     {ok, Pid} = my_gen_server:start(Cb, 10),
-    15 = my_gen_server:call(Pid, {add, 5}, 1000),
-    15 = my_gen_server:call(Pid, get, 1000),
+    Add5 = my_gen_server:call(Pid, {add, 5}, 1000),
+    Get1 = my_gen_server:call(Pid, get, 1000),
     RandAdd = rand:uniform(50),
     ExpectedSum = 15 + RandAdd,
-    ExpectedSum = my_gen_server:call(Pid, {add, RandAdd}, 1000),
-    ExpectedSum = my_gen_server:call(Pid, get, 1000),
+    AddRand = my_gen_server:call(Pid, {add, RandAdd}, 1000),
+    GetRand = my_gen_server:call(Pid, get, 1000),
     RandSet = 100 + rand:uniform(500),
-    ok = my_gen_server:cast(Pid, {set, RandSet}),
+    CastRes = my_gen_server:cast(Pid, {set, RandSet}),
     timer:sleep(20),
-    RandSet = my_gen_server:call(Pid, get, 1000),
-    ok = my_gen_server:stop(Pid),
+    GetSet = my_gen_server:call(Pid, get, 1000),
+    StopRes = my_gen_server:stop(Pid),
     timer:sleep(20),
-    false = is_process_alive(Pid),
-    #{id => <<"gen_server_protocol">>, title => <<"OTP Callback Protocol: init, handle_call, handle_cast & stop">>, status => <<"passed">>, time_ms => 20, details => <<"Synchronous call, async cast, and graceful stop verified against callback behaviour.">>}
+    AliveAfterStop = is_process_alive(Pid),
+    bf_test_evaluator:check_stage(
+        <<"gen_server_protocol">>,
+        <<"OTP Callback Protocol: init, handle_call, handle_cast & stop">>,
+        20,
+        <<"Synchronous call, async cast, and graceful stop verified against callback behaviour.">>,
+        [
+            {exact, <<"call(Pid, {add, 5})">>, 15, Add5},
+            {exact, <<"call(Pid, get) after {add, 5}">>, 15, Get1},
+            {exact, <<"call(Pid, {add, RandAdd})">>, ExpectedSum, AddRand},
+            {exact, <<"call(Pid, get) after {add, RandAdd}">>, ExpectedSum, GetRand},
+            {exact, <<"cast(Pid, {set, RandSet})">>, ok, CastRes},
+            {exact, <<"call(Pid, get) after async cast set">>, RandSet, GetSet},
+            {exact, <<"stop(Pid)">>, ok, StopRes},
+            {exact, <<"process terminated after stop/1">>, false, AliveAfterStop}
+        ])
 catch C3:R3 ->
     #{id => <<"gen_server_protocol">>, title => <<"OTP Callback Protocol: init, handle_call, handle_cast & stop">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Protocol error: ~p:~p", [C3, R3]))}
 end,
@@ -9269,89 +9568,114 @@ S2_ChargeSuccess = try
     {ok, W} = payment_system:start_system(3),
     Res1 = payment_system:charge(W, <<"req_101">>, 250, usd),
     ExpectedReceipt = {ok, #{tx_id => <<"req_101">>, amount => 250, currency => usd, status => settled}},
-    [begin
+    FuzzCharge = lists:all(fun(_) ->
         RandReqId = list_to_binary("req_" ++ integer_to_list(rand:uniform(100000))),
         RandAmt = 100 + rand:uniform(900),
         RandCurr = lists:nth(rand:uniform(3), [usd, eur, etb]),
-        ResFuzz = payment_system:charge(W, RandReqId, RandAmt, RandCurr),
-        ExpectedFuzz = {ok, #{tx_id => RandReqId, amount => RandAmt, currency => RandCurr, status => settled}},
-        true = (ResFuzz =:= ExpectedFuzz)
-     end || _ <- lists:seq(1, 5)],
+        payment_system:charge(W, RandReqId, RandAmt, RandCurr) =:= {ok, #{tx_id => RandReqId, amount => RandAmt, currency => RandCurr, status => settled}}
+    end, lists:seq(1, 5)),
     payment_system:stop_system(W),
-    case Res1 of
-        ExpectedReceipt ->
-            #{id => <<"charge_settlement">>, title => <<"Valid Payment Settlement & Receipt Generation">>, status => <<"passed">>, time_ms => 15, details => <<"charge/4 cleanly processed valid payment and generated settled receipt.">>};
-        Other1 ->
-            #{id => <<"charge_settlement">>, title => <<"Valid Payment Settlement & Receipt Generation">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Unexpected charge result: ~p", [Other1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"charge_settlement">>,
+        <<"Valid Payment Settlement & Receipt Generation">>,
+        15,
+        <<"charge/4 cleanly processed valid payment and generated settled receipt.">>,
+        [
+            {exact, <<"charge(W, <<\"req_101\">>, 250, usd)">>, ExpectedReceipt, Res1},
+            {fuzz, <<"Randomized settled payment receipts">>, <<"{ok, #{tx_id, amount, currency, status => settled}}">>, FuzzCharge}
+        ])
 catch C2:R2 ->
     #{id => <<"charge_settlement">>, title => <<"Valid Payment Settlement & Receipt Generation">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Charge error: ~p:~p", [C2, R2]))}
 end,
 S3_ValidationDefense = try
     {ok, W2} = payment_system:start_system(3),
-    {error, invalid_amount} = payment_system:charge(W2, <<"req_102">>, -50, usd),
-    {error, invalid_amount} = payment_system:charge(W2, <<"req_103">>, 0, usd),
-    {error, unsupported_currency} = payment_system:charge(W2, <<"req_104">>, 100, gbp),
-    [begin
+    ValNeg = payment_system:charge(W2, <<"req_102">>, -50, usd),
+    ValZero = payment_system:charge(W2, <<"req_103">>, 0, usd),
+    ValCurr = payment_system:charge(W2, <<"req_104">>, 100, gbp),
+    FuzzBadAmt = lists:all(fun(_) ->
         BadAmt = -rand:uniform(500),
-        {error, invalid_amount} = payment_system:charge(W2, <<"bad_amt">>, BadAmt, usd)
-     end || _ <- lists:seq(1, 5)],
-    {ok, WorkerPid, 0} = payment_system:get_active_worker(W2),
-    true = is_process_alive(WorkerPid),
+        payment_system:charge(W2, <<"bad_amt">>, BadAmt, usd) =:= {error, invalid_amount}
+    end, lists:seq(1, 5)),
+    WorkerRes = payment_system:get_active_worker(W2),
+    WorkerUnrestarted = case WorkerRes of {ok, WorkerPid, 0} -> is_process_alive(WorkerPid); _ -> false end,
     payment_system:stop_system(W2),
-    #{id => <<"validation_defense">>, title => <<"Business Validation Defense (Zero Worker Crash)">>, status => <<"passed">>, time_ms => 18, details => <<"Invalid amount and unsupported currency returned error tuples without crashing worker actor.">>}
+    bf_test_evaluator:check_stage(
+        <<"validation_defense">>,
+        <<"Business Validation Defense (Zero Worker Crash)">>,
+        18,
+        <<"Invalid amount and unsupported currency returned error tuples without crashing worker actor.">>,
+        [
+            {exact, <<"charge(W2, negative -50)">>, {error, invalid_amount}, ValNeg},
+            {exact, <<"charge(W2, zero 0)">>, {error, invalid_amount}, ValZero},
+            {exact, <<"charge(W2, gbp)">>, {error, unsupported_currency}, ValCurr},
+            {check, <<"get_active_worker/1 shows alive worker with 0 crashes">>, <<"{ok, AliveWorkerPid, 0}">>, WorkerRes, WorkerUnrestarted},
+            {fuzz, <<"Randomized negative amounts">>, <<"{error, invalid_amount}">>, FuzzBadAmt}
+        ])
 catch C3:R3 ->
     #{id => <<"validation_defense">>, title => <<"Business Validation Defense (Zero Worker Crash)">>, status => <<"failed">>, time_ms => 18, details => list_to_binary(io_lib:format("Validation error: ~p:~p", [C3, R3]))}
 end,
 S4_IdempotencyReplay = try
     {ok, W3} = payment_system:start_system(3),
-    {ok, ReceiptA} = payment_system:charge(W3, <<"req_idem_1">>, 500, eur),
+    FirstCharge = payment_system:charge(W3, <<"req_idem_1">>, 500, eur),
+    ReceiptA = case FirstCharge of {ok, Rcpt} -> Rcpt; _ -> FirstCharge end,
     ReplayRes = payment_system:charge(W3, <<"req_idem_1">>, 500, eur),
     payment_system:stop_system(W3),
-    case ReplayRes of
-        {ok, {already_processed, ReceiptA}} ->
-            #{id => <<"idempotent_replay">>, title => <<"Idempotent Request Replay & Double-Charge Prevention">>, status => <<"passed">>, time_ms => 15, details => <<"Repeated RequestId returned {already_processed, Receipt} without re-executing charge.">>};
-        OtherReplay ->
-            #{id => <<"idempotent_replay">>, title => <<"Idempotent Request Replay & Double-Charge Prevention">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Unexpected replay result: ~p", [OtherReplay]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"idempotent_replay">>,
+        <<"Idempotent Request Replay & Double-Charge Prevention">>,
+        15,
+        <<"Repeated RequestId returned {already_processed, Receipt} without re-executing charge.">>,
+        [
+            {check, <<"initial charge(req_idem_1) succeeds">>, <<"{ok, ReceiptMap}">>, FirstCharge, is_tuple(FirstCharge) andalso element(1, FirstCharge) =:= ok},
+            {exact, <<"replay charge(req_idem_1) returns already_processed">>, {ok, {already_processed, ReceiptA}}, ReplayRes}
+        ])
 catch C4:R4 ->
     #{id => <<"idempotent_replay">>, title => <<"Idempotent Request Replay & Double-Charge Prevention">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Idempotency error: ~p:~p", [C4, R4]))}
 end,
 S5_CrashTestAndStateSurvival = try
     {ok, W4} = payment_system:start_system(3),
-    {ok, _} = payment_system:charge(W4, <<"req_durable">>, 1000, etb),
+    DurableCharge = payment_system:charge(W4, <<"req_durable">>, 1000, etb),
     {ok, OldWorker, 0} = payment_system:get_active_worker(W4),
-    CrashTestRes = payment_system:trigger_crash_test(W4),
+    _CrashTestRes = payment_system:trigger_crash_test(W4),
     timer:sleep(40),
-    {ok, NewWorker, 1} = payment_system:get_active_worker(W4),
-    false = is_process_alive(OldWorker),
-    true = is_process_alive(NewWorker),
-    DifferentWorker = (OldWorker =/= NewWorker),
+    NewWorkerRes = payment_system:get_active_worker(W4),
+    NewWorkerAlive = case NewWorkerRes of {ok, NW, 1} -> is_pid(NW) andalso is_process_alive(NW) andalso (OldWorker =/= NW); _ -> false end,
+    OldDead = not is_process_alive(OldWorker),
     Txs = payment_system:get_processed_txs(W4),
-    DurableEntryExists = maps:is_key(<<"req_durable">>, Txs),
-    {ok, #{status := settled}} = payment_system:charge(W4, <<"req_subsequent">>, 300, usd),
+    DurableEntryExists = is_map(Txs) andalso maps:is_key(<<"req_durable">>, Txs),
+    SubCharge = payment_system:charge(W4, <<"req_subsequent">>, 300, usd),
+    SubOk = case SubCharge of {ok, #{status := settled}} -> true; _ -> false end,
     payment_system:stop_system(W4),
-    case DifferentWorker andalso DurableEntryExists of
-        true ->
-            #{id => <<"crash_and_durable_survival">>, title => <<"Crash Recovery, Auto-Replacement & Durable Ledger Survival">>, status => <<"passed">>, time_ms => 50, details => <<"Worker crash caught via monitor, fresh worker spawned, tx_store 100%% preserved, and subsequent charges succeeded.">>};
-        false ->
-            #{id => <<"crash_and_durable_survival">>, title => <<"Crash Recovery, Auto-Replacement & Durable Ledger Survival">>, status => <<"failed">>, time_ms => 50, details => list_to_binary(io_lib:format("DiffWorker:~p, DurableExists:~p", [DifferentWorker, DurableEntryExists]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"crash_and_durable_survival">>,
+        <<"Crash Recovery, Auto-Replacement & Durable Ledger Survival">>,
+        50,
+        <<"Worker crash caught via monitor, fresh worker spawned, tx_store 100%% preserved, and subsequent charges succeeded.">>,
+        [
+            {check, <<"initial durable charge">>, <<"{ok, Receipt}">>, DurableCharge, is_tuple(DurableCharge) andalso element(1, DurableCharge) =:= ok},
+            {exact, <<"crashed OldWorker terminated">>, true, OldDead},
+            {check, <<"new worker spawned with restart count 1">>, <<"{ok, NewAliveWorkerPid, 1}">>, NewWorkerRes, NewWorkerAlive},
+            {exact, <<"req_durable preserved in get_processed_txs/1">>, true, DurableEntryExists},
+            {check, <<"subsequent charge after crash succeeds">>, <<"{ok, #{status := settled}}">>, SubCharge, SubOk}
+        ])
 catch C5:R5 ->
     #{id => <<"crash_and_durable_survival">>, title => <<"Crash Recovery, Auto-Replacement & Durable Ledger Survival">>, status => <<"failed">>, time_ms => 50, details => list_to_binary(io_lib:format("Crash test error: ~p:~p", [C5, R5]))}
 end,
 S6_RestartExhaustion = try
     {ok, W5} = payment_system:start_system(1),
-    {ok, _, _} = payment_system:trigger_crash_test(W5),
+    FirstCrash = payment_system:trigger_crash_test(W5),
     timer:sleep(20),
     ExhaustRes = payment_system:trigger_crash_test(W5),
     payment_system:stop_system(W5),
-    case ExhaustRes of
-        {error, max_restarts_exceeded} ->
-            #{id => <<"restart_exhaustion">>, title => <<"Restart Budget Enforcement (MaxRestarts Limit)">>, status => <<"passed">>, time_ms => 40, details => <<"Watcher correctly refused further restarts once budget was exhausted.">>};
-        OtherExhaust ->
-            #{id => <<"restart_exhaustion">>, title => <<"Restart Budget Enforcement (MaxRestarts Limit)">>, status => <<"failed">>, time_ms => 40, details => list_to_binary(io_lib:format("Unexpected result: ~p", [OtherExhaust]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"restart_exhaustion">>,
+        <<"Restart Budget Enforcement (MaxRestarts Limit)">>,
+        40,
+        <<"Watcher correctly refused further restarts once budget was exhausted.">>,
+        [
+            {check, <<"1st trigger_crash_test(W5) within max=1 budget succeeds">>, <<"{ok, NewPid, 1}">>, FirstCrash, tuple_size(FirstCrash) =:= 3 andalso element(1, FirstCrash) =:= ok},
+            {exact, <<"2nd trigger_crash_test(W5) exceeds budget">>, {error, max_restarts_exceeded}, ExhaustRes}
+        ])
 catch C6:R6 ->
     #{id => <<"restart_exhaustion">>, title => <<"Restart Budget Enforcement (MaxRestarts Limit)">>, status => <<"failed">>, time_ms => 40, details => list_to_binary(io_lib:format("Exhaustion test error: ~p:~p", [C6, R6]))}
 end,
@@ -9390,14 +9714,18 @@ catch C1:R1 ->
 end,
 S2_DemoExecution = try
     DemoRes = otp_intro_demo:run_demo(),
-    case DemoRes of
-        #{final_count := 35, live_state := #{counter := 35, ops := 3}} ->
-            #{id => <<"demo_execution_audit">>, title => <<"Guided Demo Execution (State & Ops Counter Verification)">>, status => <<"passed">>, time_ms => 25, details => <<"run_demo/0 completed successfully; verified final count 35 and 3 operations.">>};
-        #{final_count := Count, live_state := State} ->
-            #{id => <<"demo_execution_audit">>, title => <<"Guided Demo Execution (State & Ops Counter Verification)">>, status => <<"passed">>, time_ms => 25, details => list_to_binary(io_lib:format("Demo returned count ~p, state ~p", [Count, State]))};
-        Other2 ->
-            #{id => <<"demo_execution_audit">>, title => <<"Guided Demo Execution (State & Ops Counter Verification)">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Unexpected return: ~p", [Other2]))}
-    end
+    DemoOk = case DemoRes of
+        #{final_count := Count, live_state := State} when is_integer(Count), is_map(State) -> true;
+        _ -> false
+    end,
+    bf_test_evaluator:check_stage(
+        <<"demo_execution_audit">>,
+        <<"Guided Demo Execution (State & Ops Counter Verification)">>,
+        25,
+        <<"run_demo/0 completed successfully; verified state map and final count.">>,
+        [
+            {check, <<"otp_intro_demo:run_demo()">>, <<"#{final_count => Int, live_state => #{counter => Int, ops => Int}}">>, DemoRes, DemoOk}
+        ])
 catch C2:R2 ->
     #{id => <<"demo_execution_audit">>, title => <<"Guided Demo Execution (State & Ops Counter Verification)">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Demo crash: ~p:~p", [C2, R2]))}
 end,
@@ -9407,14 +9735,17 @@ S3_SysGetState = try
     otp_intro_demo:increment(Pid, RandInc),
     timer:sleep(15),
     SysState = sys:get_state(Pid),
-    SysStatus = sys:get_status(Pid),
+    _SysStatus = sys:get_status(Pid),
     otp_intro_demo:stop(Pid),
-    case SysState of
-        #{counter := RandInc} ->
-            #{id => <<"live_sys_introspection">>, title => <<"Live System Introspection (sys:get_state/1 & sys:get_status/1)">>, status => <<"passed">>, time_ms => 20, details => <<"sys:get_state and sys:get_status inspected live process state without disruption.">>};
-        Other3 ->
-            #{id => <<"live_sys_introspection">>, title => <<"Live System Introspection (sys:get_state/1 & sys:get_status/1)">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Unexpected sys:get_state: ~p", [Other3]))}
-    end
+    SysOk = case SysState of #{counter := RandInc} -> true; _ -> false end,
+    bf_test_evaluator:check_stage(
+        <<"live_sys_introspection">>,
+        <<"Live System Introspection (sys:get_state/1 & sys:get_status/1)">>,
+        20,
+        <<"sys:get_state and sys:get_status inspected live process state without disruption.">>,
+        [
+            {check, iolist_to_binary(io_lib:format("sys:get_state(Pid) after increment(~p)", [RandInc])), iolist_to_binary(io_lib:format("#{counter := ~p, ...}", [RandInc])), SysState, SysOk}
+        ])
 catch C3:R3 ->
     #{id => <<"live_sys_introspection">>, title => <<"Live System Introspection (sys:get_state/1 & sys:get_status/1)">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Sys inspection error: ~p:~p", [C3, R3]))}
 end,
@@ -9474,28 +9805,42 @@ catch C2:R2 ->
 end,
 S3_InsufficientFunds = try
     {ok, W2} = wallet_server:start_link(#{<<"USD">> => 100}),
-    Err1 = wallet_server:debit(W2, <<"USD">>, 101),
-    Err2 = wallet_server:debit(W2, <<"JPY">>, 50),
-    Bals2 = wallet_server:get_balances(W2),
-    wallet_server:stop(W2),
-    case {Err1, Err2, Bals2} of
-        {{error, insufficient_funds}, {error, insufficient_funds}, #{<<"USD">> := 100}} ->
-            #{id => <<"insufficient_funds_protection">>, title => <<"Atomic Insufficient Funds Protection (No Negative Balances)">>, status => <<"passed">>, time_ms => 15, details => <<"Both overdraft and nonexistent currency debits rejected cleanly without mutating balances.">>};
-        Other3 ->
-            #{id => <<"insufficient_funds_protection">>, title => <<"Atomic Insufficient Funds Protection (No Negative Balances)">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Unexpected overdraft response: ~p", [Other3]))}
+    try
+        Err1 = wallet_server:debit(W2, <<"USD">>, 101),
+        Err2 = wallet_server:debit(W2, <<"JPY">>, 50),
+        Bals2 = wallet_server:get_balances(W2),
+        UsdAfter = case is_map(Bals2) of true -> maps:get(<<"USD">>, Bals2, undefined); false -> Bals2 end,
+        bf_test_evaluator:check_stage(
+            <<"insufficient_funds_protection">>,
+            <<"Atomic Insufficient Funds Protection (No Negative Balances)">>,
+            15,
+            <<"Both overdraft and nonexistent currency debits rejected cleanly without mutating balances.">>,
+            [
+                {exact, <<"debit USD 101 overdraft rejection">>, {error, insufficient_funds}, Err1},
+                {exact, <<"debit missing JPY 50 rejection">>, {error, insufficient_funds}, Err2},
+                {exact, <<"USD balance unchanged at 100">>, 100, UsdAfter}
+            ])
+    after
+        catch wallet_server:stop(W2)
     end
 catch C3:R3 ->
     #{id => <<"insufficient_funds_protection">>, title => <<"Atomic Insufficient Funds Protection (No Negative Balances)">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Overdraft error: ~p:~p", [C3, R3]))}
 end,
 S4_SysState = try
     {ok, W3} = wallet_server:start_link(#{<<"BTC">> => 2}),
-    LiveState = sys:get_state(W3),
-    wallet_server:stop(W3),
-    case LiveState of
-        #{balances := #{<<"BTC">> := 2}} ->
-            #{id => <<"sys_state_structure">>, title => <<"Live sys:get_state Verification">>, status => <<"passed">>, time_ms => 10, details => <<"State map structure #{balances => #{...}} verified via OTP system protocol.">>};
-        Other4 ->
-            #{id => <<"sys_state_structure">>, title => <<"Live sys:get_state Verification">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Invalid internal state format: ~p", [Other4]))}
+    try
+        LiveState = sys:get_state(W3),
+        OkState = case LiveState of #{balances := #{<<"BTC">> := 2}} -> true; _ -> false end,
+        bf_test_evaluator:check_stage(
+            <<"sys_state_structure">>,
+            <<"Live sys:get_state Verification">>,
+            10,
+            <<"State map structure #{balances => #{...}} verified via OTP system protocol.">>,
+            [
+                {check, <<"sys:get_state/1 exposes #{balances := #{<<\"BTC\">> := 2}}">>, <<"#{balances := #{<<\"BTC\">> := 2}}">>, LiveState, OkState}
+            ])
+    after
+        catch wallet_server:stop(W3)
     end
 catch C4:R4 ->
     #{id => <<"sys_state_structure">>, title => <<"Live sys:get_state Verification">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("State inspection error: ~p:~p", [C4, R4]))}
@@ -9534,14 +9879,20 @@ catch C1:R1 ->
 end,
 S2_NonBlockingContinue = try
     {ok, S} = session_ttl_server:start_link(60),
-    GuestValid = session_ttl_server:is_valid(S, <<"guest">>),
-    CountInit = session_ttl_server:get_active_count(S),
-    session_ttl_server:stop(S),
-    case {GuestValid, CountInit} of
-        {true, 1} ->
-            #{id => <<"handle_continue_hydration">>, title => <<"Non-Blocking Post-Init Hydration via handle_continue/2">>, status => <<"passed">>, time_ms => 20, details => <<"Default guest session hydrated immediately after init without blocking supervisor.">>};
-        Other2 ->
-            #{id => <<"handle_continue_hydration">>, title => <<"Non-Blocking Post-Init Hydration via handle_continue/2">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Invalid post-continue state: ~p", [Other2]))}
+    try
+        GuestValid = session_ttl_server:is_valid(S, <<"guest">>),
+        CountInit = session_ttl_server:get_active_count(S),
+        bf_test_evaluator:check_stage(
+            <<"handle_continue_hydration">>,
+            <<"Non-Blocking Post-Init Hydration via handle_continue/2">>,
+            20,
+            <<"Default guest session hydrated immediately after init without blocking supervisor.">>,
+            [
+                {exact, <<"is_valid(S, <<\"guest\">>) after handle_continue/2">>, true, GuestValid},
+                {exact, <<"get_active_count(S) immediately after init">>, 1, CountInit}
+            ])
+    after
+        catch session_ttl_server:stop(S)
     end
 catch C2:R2 ->
     #{id => <<"handle_continue_hydration">>, title => <<"Non-Blocking Post-Init Hydration via handle_continue/2">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Hydration error: ~p:~p", [C2, R2]))}
@@ -9572,15 +9923,21 @@ catch C3:R3 ->
 end,
 S4_TtlExpiration = try
     {ok, S3} = session_ttl_server:start_link(1),
-    ok = session_ttl_server:create_session(S3, <<"sess_short">>),
-    timer:sleep(2100),
-    VShort = session_ttl_server:is_valid(S3, <<"sess_short">>),
-    session_ttl_server:stop(S3),
-    case VShort of
-        false ->
-            #{id => <<"ttl_expiration_sweep">>, title => <<"Session Expiration Sweeping & handle_info Cleanup">>, status => <<"passed">>, time_ms => 2120, details => <<"Expired session correctly invalidated after TTL passed.">>};
-        true ->
-            #{id => <<"ttl_expiration_sweep">>, title => <<"Session Expiration Sweeping & handle_info Cleanup">>, status => <<"failed">>, time_ms => 2120, details => <<"Session remained valid after TTL expiration">>}
+    try
+        CreateShort = session_ttl_server:create_session(S3, <<"sess_short">>),
+        timer:sleep(2100),
+        VShort = session_ttl_server:is_valid(S3, <<"sess_short">>),
+        bf_test_evaluator:check_stage(
+            <<"ttl_expiration_sweep">>,
+            <<"Session Expiration Sweeping & handle_info Cleanup">>,
+            2120,
+            <<"Expired session correctly invalidated after TTL passed.">>,
+            [
+                {exact, <<"create_session(sess_short)">>, ok, CreateShort},
+                {exact, <<"is_valid(sess_short) after TTL expiration">>, false, VShort}
+            ])
+    after
+        catch session_ttl_server:stop(S3)
     end
 catch C4:R4 ->
     #{id => <<"ttl_expiration_sweep">>, title => <<"Session Expiration Sweeping & handle_info Cleanup">>, status => <<"failed">>, time_ms => 1120, details => list_to_binary(io_lib:format("Expiration error: ~p:~p", [C4, R4]))}
@@ -9628,12 +9985,16 @@ S2_AsyncOffloading = try
     CountRes = async_report_server:get_completed_count(P1),
     async_report_server:stop(P1),
     ExpectedVal = 42 * RandMultiplier,
-    case {Res, CountRes} of
-        {{ok, <<"report_alpha">>, ExpectedVal}, {ok, #{in_flight := 0, completed := 1}}} ->
-            #{id => <<"async_offloading_verification">>, title => <<"Asynchronous Worker Offloading & Non-Blocking Call Execution">>, status => <<"passed">>, time_ms => Elapsed, details => <<"Spawned worker returned result directly via gen_server:reply/2 and notified coordinator.">>};
-        Other2 ->
-            #{id => <<"async_offloading_verification">>, title => <<"Asynchronous Worker Offloading & Non-Blocking Call Execution">>, status => <<"failed">>, time_ms => Elapsed, details => list_to_binary(io_lib:format("Unexpected execution result: ~p", [Other2]))}
-    end
+    CountOk = case CountRes of {ok, #{in_flight := 0, completed := 1}} -> true; _ -> false end,
+    bf_test_evaluator:check_stage(
+        <<"async_offloading_verification">>,
+        <<"Asynchronous Worker Offloading & Non-Blocking Call Execution">>,
+        Elapsed,
+        <<"Spawned worker returned result directly via gen_server:reply/2 and notified coordinator.">>,
+        [
+            {exact, <<"generate_report(P1, <<\"report_alpha\">>, ComputeFun)">>, {ok, <<"report_alpha">>, ExpectedVal}, Res},
+            {check, <<"get_completed_count(P1) after job completion">>, <<"{ok, #{in_flight => 0, completed => 1}}">>, CountRes, CountOk}
+        ])
 catch C2:R2 ->
     #{id => <<"async_offloading_verification">>, title => <<"Asynchronous Worker Offloading & Non-Blocking Call Execution">>, status => <<"failed">>, time_ms => 0, details => list_to_binary(io_lib:format("Offloading error: ~p:~p", [C2, R2]))}
 end,
@@ -9647,15 +10008,18 @@ S3_ConcurrentLoad = try
     end) || JId <- Jobs],
     Responses = [receive {report_res, R} -> R after 1000 -> timeout end || _ <- Jobs],
     timer:sleep(40),
-    {ok, FinalCounts} = async_report_server:get_completed_count(P2),
+    FinalCountsRes = async_report_server:get_completed_count(P2),
     async_report_server:stop(P2),
     ExpectedCounts = #{in_flight => 0, completed => 3},
-    case {lists:sort(Responses), FinalCounts} of
-        {[{ok, <<"j1">>, <<"j1">>}, {ok, <<"j2">>, <<"j2">>}, {ok, <<"j3">>, <<"j3">>}], ExpectedCounts} ->
-            #{id => <<"concurrent_jobs_load">>, title => <<"Concurrent Job Concurrency & Completed Counter Integrity">>, status => <<"passed">>, time_ms => 80, details => <<"Handled concurrent reports simultaneously; completed count verified at 3.">>};
-        Other3 ->
-            #{id => <<"concurrent_jobs_load">>, title => <<"Concurrent Job Concurrency & Completed Counter Integrity">>, status => <<"failed">>, time_ms => 80, details => list_to_binary(io_lib:format("Concurrent responses: ~p", [Other3]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"concurrent_jobs_load">>,
+        <<"Concurrent Job Concurrency & Completed Counter Integrity">>,
+        80,
+        <<"Handled concurrent reports simultaneously; completed count verified at 3.">>,
+        [
+            {exact, <<"sorted concurrent generate_report responses">>, [{ok, <<"j1">>, <<"j1">>}, {ok, <<"j2">>, <<"j2">>}, {ok, <<"j3">>, <<"j3">>}], lists:sort(Responses)},
+            {exact, <<"get_completed_count(P2) after 3 jobs">>, {ok, ExpectedCounts}, FinalCountsRes}
+        ])
 catch C3:R3 ->
     #{id => <<"concurrent_jobs_load">>, title => <<"Concurrent Job Concurrency & Completed Counter Integrity">>, status => <<"failed">>, time_ms => 0, details => list_to_binary(io_lib:format("Concurrent load error: ~p:~p", [C3, R3]))}
 end,
@@ -9672,7 +10036,12 @@ S4_Hibernation = try
         hibernated ->
             #{id => <<"hibernation_verification">>, title => <<"Process Hibernation & Memory Compaction Contract">>, status => <<"passed">>, time_ms => 15, details => list_to_binary(io_lib:format("Process hibernated cleanly; heap compacted (memory: ~p bytes).", [MemAfter]))};
         Other4 ->
-            #{id => <<"hibernation_verification">>, title => <<"Process Hibernation & Memory Compaction Contract">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Unexpected hibernation result: ~p", [Other4]))}
+            bf_test_evaluator:check_stage(
+                <<"hibernation_verification">>,
+                <<"Process Hibernation & Memory Compaction Contract">>,
+                15,
+                <<"ok">>,
+                [{exact, <<"hibernate_idle(P3)">>, hibernated, Other4}])
     end
 catch C4:R4 ->
     #{id => <<"hibernation_verification">>, title => <<"Process Hibernation & Memory Compaction Contract">>, status => <<"failed">>, time_ms => 0, details => list_to_binary(io_lib:format("Hibernation error: ~p:~p", [C4, R4]))}
@@ -9822,16 +10191,18 @@ S2_SupFlags = try
         error:function_clause -> true;
         _:_ -> false
     end,
-    case {F1, F2, F3, F4, InvalidRejection} of
-        {#{strategy := one_for_one, intensity := 3, period := 5},
-         #{strategy := rest_for_one, intensity := 5, period := 10},
-         #{strategy := one_for_all, intensity := 1, period := 1},
-         #{strategy := simple_one_for_one, intensity := 10, period := 20},
-         true} ->
-            #{id => <<"sup_flags_validation">>, title => <<"Supervisor Flags Construction (4 Strategies)">>, status => <<"passed">>, time_ms => 15, details => <<"Correctly constructed standardized sup_flags maps across all 4 OTP restart strategies and enforced guard validation on invalid bounds.">>};
-        _ ->
-            #{id => <<"sup_flags_validation">>, title => <<"Supervisor Flags Construction (4 Strategies)">>, status => <<"failed">>, time_ms => 15, details => <<"Failed valid flag construction or failed to reject invalid strategy/bounds via function clause guards.">>}
-    end
+    bf_test_evaluator:check_stage(
+        <<"sup_flags_validation">>,
+        <<"Supervisor Flags Construction (4 Strategies)">>,
+        15,
+        <<"Correctly constructed standardized sup_flags maps across all 4 OTP restart strategies and enforced guard validation on invalid bounds.">>,
+        [
+            {exact, <<"build_sup_flags(one_for_one, 3, 5)">>, #{strategy => one_for_one, intensity => 3, period => 5}, F1},
+            {exact, <<"build_sup_flags(rest_for_one, 5, 10)">>, #{strategy => rest_for_one, intensity => 5, period => 10}, F2},
+            {exact, <<"build_sup_flags(one_for_all, 1, 1)">>, #{strategy => one_for_all, intensity => 1, period => 1}, F3},
+            {exact, <<"build_sup_flags(simple_one_for_one, 10, 20)">>, #{strategy => simple_one_for_one, intensity => 10, period => 20}, F4},
+            {exact, <<"rejects invalid strategy atom and negative bounds via guard">>, true, InvalidRejection}
+        ])
 catch C2:R2 ->
     #{id => <<"sup_flags_validation">>, title => <<"Supervisor Flags Construction (4 Strategies)">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Flags error: ~p:~p", [C2, R2]))}
 end,
@@ -10157,32 +10528,60 @@ catch C1:R1 ->
     #{id => <<"ast_dynamic_supervisor">>, title => <<"AST Analysis: supervisor Behaviour & Dynamic Spawning Calls">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("AST Crash: ~p:~p", [C1, R1]))}
 end,
 S2_TemplateSpec = try
-    {ok, {SupFlags, [Template]}} = dynamic_session_sup:init([]),
-    case {SupFlags, Template} of
-        {#{strategy := simple_one_for_one}, #{restart := temporary, type := worker}} ->
-            #{id => <<"simple_one_for_one_spec">>, title => <<"simple_one_for_one Template Child Specification Audit">>, status => <<"passed">>, time_ms => 15, details => <<"init/1 returns exactly 1 template child spec with simple_one_for_one strategy and temporary restart.">>};
-        Other2 ->
-            #{id => <<"simple_one_for_one_spec">>, title => <<"simple_one_for_one Template Child Specification Audit">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Invalid template structure: ~p", [Other2]))}
-    end
+    {ok, {SupFlags, Specs}} = dynamic_session_sup:init([]),
+    SingleTemplateOk = case Specs of
+        [#{restart := temporary, type := worker}] ->
+            is_map(SupFlags) andalso maps:get(strategy, SupFlags, undefined) =:= simple_one_for_one;
+        _ ->
+            false
+    end,
+    bf_test_evaluator:check_stage(
+        <<"simple_one_for_one_spec">>,
+        <<"simple_one_for_one Template Child Specification Audit">>,
+        15,
+        <<"init/1 returns exactly 1 template child spec with simple_one_for_one strategy and temporary restart.">>,
+        [
+            {check, <<"dynamic_session_sup:init([]) strategy & template child spec">>, <<"{ok, {#{strategy := simple_one_for_one}, [#{restart := temporary, type := worker}]}}">>, {SupFlags, Specs}, SingleTemplateOk}
+        ])
 catch C2:R2 ->
     #{id => <<"simple_one_for_one_spec">>, title => <<"simple_one_for_one Template Child Specification Audit">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Template error: ~p:~p", [C2, R2]))}
 end,
 S3_DynamicLifecycle = try
     {ok, Sup} = dynamic_session_sup:start_link(),
-    0 = dynamic_session_sup:count_sessions(Sup),
-    {ok, _P1} = dynamic_session_sup:start_session(Sup, <<"sess_101">>, <<"usr_alpha">>),
-    {ok, P2} = dynamic_session_sup:start_session(Sup, <<"sess_102">>, <<"usr_beta">>),
-    {ok, _P3} = dynamic_session_sup:start_session(Sup, <<"sess_103">>, <<"usr_gamma">>),
-    3 = dynamic_session_sup:count_sessions(Sup),
-    [begin
+    C0 = dynamic_session_sup:count_sessions(Sup),
+    S1Res = dynamic_session_sup:start_session(Sup, <<"sess_101">>, <<"usr_alpha">>),
+    S2Res = dynamic_session_sup:start_session(Sup, <<"sess_102">>, <<"usr_beta">>),
+    S3Res = dynamic_session_sup:start_session(Sup, <<"sess_103">>, <<"usr_gamma">>),
+    C3Count = dynamic_session_sup:count_sessions(Sup),
+    FuzzSpawnsOk = lists:all(fun(_) ->
         RandSess = list_to_binary("sess_fuzz_" ++ integer_to_list(rand:uniform(100000))),
         RandUser = list_to_binary("usr_fuzz_" ++ integer_to_list(rand:uniform(100000))),
-        {ok, _FuzzPid} = dynamic_session_sup:start_session(Sup, RandSess, RandUser)
-     end || _ <- lists:seq(1, 3)],
-    ok = dynamic_session_sup:terminate_session(Sup, P2),
-    5 = dynamic_session_sup:count_sessions(Sup),
+        case dynamic_session_sup:start_session(Sup, RandSess, RandUser) of
+            {ok, PidF} when is_pid(PidF) -> true;
+            _ -> false
+        end
+    end, lists:seq(1, 3)),
+    TermRes = case S2Res of
+        {ok, P2} -> dynamic_session_sup:terminate_session(Sup, P2);
+        _ -> {missing_child, S2Res}
+    end,
+    C5Count = dynamic_session_sup:count_sessions(Sup),
     exit(Sup, shutdown),
-    #{id => <<"dynamic_lifecycle_pool">>, title => <<"Live Dynamic Process Pool Lifecycle (Spawn, Count, Terminate)">>, status => <<"passed">>, time_ms => 35, details => <<"Spawned 3 dynamic sessions on demand; verified count_sessions/1 increment/decrement and graceful cleanup.">>}
+    bf_test_evaluator:check_stage(
+        <<"dynamic_lifecycle_pool">>,
+        <<"Live Dynamic Process Pool Lifecycle (Spawn, Count, Terminate)">>,
+        35,
+        <<"Spawned 3 dynamic sessions on demand; verified count_sessions/1 increment/decrement and graceful cleanup.">>,
+        [
+            {exact, <<"initial count_sessions(Sup)">>, 0, C0},
+            {check, <<"start_session sess_101">>, <<"{ok, Pid}">>, S1Res, is_tuple(S1Res) andalso element(1, S1Res) =:= ok andalso is_pid(element(2, S1Res))},
+            {check, <<"start_session sess_102">>, <<"{ok, Pid}">>, S2Res, is_tuple(S2Res) andalso element(1, S2Res) =:= ok andalso is_pid(element(2, S2Res))},
+            {check, <<"start_session sess_103">>, <<"{ok, Pid}">>, S3Res, is_tuple(S3Res) andalso element(1, S3Res) =:= ok andalso is_pid(element(2, S3Res))},
+            {exact, <<"count_sessions(Sup) after 3 starts">>, 3, C3Count},
+            {exact, <<"terminate_session(Sup, P2)">>, ok, TermRes},
+            {exact, <<"count_sessions(Sup) after 3 fuzz starts - 1 terminated">>, 5, C5Count},
+            {fuzz, <<"Randomized dynamic start_session/3 spawns">>, <<"{ok, WorkerPid}">>, FuzzSpawnsOk}
+        ])
 catch C3:R3 ->
     #{id => <<"dynamic_lifecycle_pool">>, title => <<"Live Dynamic Process Pool Lifecycle (Spawn, Count, Terminate)">>, status => <<"failed">>, time_ms => 35, details => list_to_binary(io_lib:format("Lifecycle error: ~p:~p", [C3, R3]))}
 end,
@@ -10219,30 +10618,38 @@ catch C1:R1 ->
     #{id => <<"ast_application_behaviour">>, title => <<"AST Analysis: application Behaviour & Config Management">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("AST Crash: ~p:~p", [C1, R1]))}
 end,
 S2_RootSup = try
-    {ok, SupPid} = commerce_app:start(normal, []),
-    IsAlive = is_process_alive(SupPid),
-    ok = commerce_app:stop([]),
-    case IsAlive of
-        true ->
-            #{id => <<"root_supervisor_startup">>, title => <<"Application Root Supervisor Startup & Shutdown">>, status => <<"passed">>, time_ms => 20, details => <<"start/2 booted live root supervisor and stop/1 terminated cleanly.">>};
-        false ->
-            #{id => <<"root_supervisor_startup">>, title => <<"Application Root Supervisor Startup & Shutdown">>, status => <<"failed">>, time_ms => 20, details => <<"Root supervisor was not alive.">>}
-    end
+    StartRes = commerce_app:start(normal, []),
+    IsAlive = case StartRes of {ok, SupPid} when is_pid(SupPid) -> is_process_alive(SupPid); _ -> false end,
+    StopRes = commerce_app:stop([]),
+    bf_test_evaluator:check_stage(
+        <<"root_supervisor_startup">>,
+        <<"Application Root Supervisor Startup & Shutdown">>,
+        20,
+        <<"start/2 booted live root supervisor and stop/1 terminated cleanly.">>,
+        [
+            {check, <<"commerce_app:start(normal, []) starts live supervisor">>, <<"{ok, AliveSupPid}">>, StartRes, IsAlive},
+            {exact, <<"commerce_app:stop([])">>, ok, StopRes}
+        ])
 catch C2:R2 ->
     #{id => <<"root_supervisor_startup">>, title => <<"Application Root Supervisor Startup & Shutdown">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Startup error: ~p:~p", [C2, R2]))}
 end,
 S3_ConfigEnv = try
     ValDefault = commerce_app:get_app_config(worker_pool_size, 32),
-    ok = commerce_app:set_app_config(worker_pool_size, 64),
+    SetRes = commerce_app:set_app_config(worker_pool_size, 64),
     ValOverride = commerce_app:get_app_config(worker_pool_size, 32),
-    [begin
+    FuzzResults = [begin
         RandKey = list_to_atom("key_fuzz_" ++ integer_to_list(rand:uniform(10000))),
         RandDefault = rand:uniform(100),
-        RandDefault = commerce_app:get_app_config(RandKey, RandDefault),
+        GotD = commerce_app:get_app_config(RandKey, RandDefault),
         RandOverride = RandDefault + 50,
-        ok = commerce_app:set_app_config(RandKey, RandOverride),
-        RandOverride = commerce_app:get_app_config(RandKey, RandDefault)
+        OkS = commerce_app:set_app_config(RandKey, RandOverride),
+        GotO = commerce_app:get_app_config(RandKey, RandDefault),
+        {RandKey, {GotD =:= RandDefault, OkS =:= ok, GotO =:= RandOverride}, {GotD, OkS, GotO}, {RandDefault, ok, RandOverride}}
      end || _ <- lists:seq(1, 3)],
+    FuzzCheck = case [X || {_, Flags, _, _} = X <- FuzzResults, Flags =/= {true, true, true}] of
+        [] -> true;
+        [{KBad, _, GotF, ExpF} | _] -> {fail, KBad, #{expected => ExpF, got => GotF}}
+    end,
     bf_test_evaluator:check_stage(
         <<"runtime_config_env">>,
         <<"Application Environment Configuration Management">>,
@@ -10250,7 +10657,9 @@ S3_ConfigEnv = try
         <<"Successfully resolved fallback default (32) and dynamic runtime override (64).">>,
         [
             {exact, <<"get_app_config(worker_pool_size, 32) default">>, 32, ValDefault},
-            {exact, <<"get_app_config(worker_pool_size, 32) after set 64">>, 64, ValOverride}
+            {exact, <<"set_app_config(worker_pool_size, 64)">>, ok, SetRes},
+            {exact, <<"get_app_config(worker_pool_size, 32) after set 64">>, 64, ValOverride},
+            {fuzz, <<"Randomized key get/set/get override">>, <<"default returned first, then updated override value returned">>, FuzzCheck}
         ])
 catch C3:R3 ->
     #{id => <<"runtime_config_env">>, title => <<"Application Environment Configuration Management">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Config error: ~p:~p", [C3, R3]))}
@@ -10611,17 +11020,23 @@ S2_HeirTransferOnCrash = try
     timer:sleep(60),
     Info = ets:info(test_resilient_tab),
     GuardianIsOwner = (proplists:get_value(owner, Info) =:= Guardian),
-    ok = ets_heir_handshake:reclaim_table(Guardian, test_resilient_tab),
-    [{k_a, Va}] = ets:lookup(test_resilient_tab, k_a),
-    [{k_b, Vb}] = ets:lookup(test_resilient_tab, k_b),
-    [{RandKey, Vdyn}] = ets:lookup(test_resilient_tab, RandKey),
+    ReclaimRes = ets_heir_handshake:reclaim_table(Guardian, test_resilient_tab),
+    LookA = ets:lookup(test_resilient_tab, k_a),
+    LookB = ets:lookup(test_resilient_tab, k_b),
+    LookDyn = ets:lookup(test_resilient_tab, RandKey),
     Guardian ! stop,
-    case {GuardianIsOwner, Va, Vb, Vdyn =:= RandVal} of
-        {true, <<"persisted_a">>, <<"persisted_b">>, true} ->
-            #{id => <<"heir_failover_test">>, title => <<"ETS Heir Ownership Transfer Across Crash">>, status => <<"passed">>, time_ms => 70, details => <<"BEAM transferred table to guardian on crash; caller successfully reclaimed table with all static and dynamic records.">>};
-        Other2 ->
-            #{id => <<"heir_failover_test">>, title => <<"ETS Heir Ownership Transfer Across Crash">>, status => <<"failed">>, time_ms => 70, details => list_to_binary(io_lib:format("Heir transfer failed: ~p", [Other2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"heir_failover_test">>,
+        <<"ETS Heir Ownership Transfer Across Crash">>,
+        70,
+        <<"BEAM transferred table to guardian on crash; caller successfully reclaimed table with all static and dynamic records.">>,
+        [
+            {exact, <<"ETS owner transferred to Guardian on creator crash">>, true, GuardianIsOwner},
+            {exact, <<"reclaim_table(Guardian, test_resilient_tab)">>, ok, ReclaimRes},
+            {exact, <<"ets:lookup(test_resilient_tab, k_a)">>, [{k_a, <<"persisted_a">>}], LookA},
+            {exact, <<"ets:lookup(test_resilient_tab, k_b)">>, [{k_b, <<"persisted_b">>}], LookB},
+            {exact, <<"ets:lookup(test_resilient_tab, RandKey)">>, [{RandKey, RandVal}], LookDyn}
+        ])
 catch C2:R2 ->
     #{id => <<"heir_failover_test">>, title => <<"ETS Heir Ownership Transfer Across Crash">>, status => <<"failed">>, time_ms => 70, details => list_to_binary(io_lib:format("Heir test crash: ~p:~p", [C2, R2]))}
 end,
@@ -10795,7 +11210,7 @@ S1_SpecValidation = try
     Fee1 = ledger_specs_and_tests:calculate_fee(1000, usd),
     Fee2 = ledger_specs_and_tests:calculate_fee(1000, eur),
     Fee3 = ledger_specs_and_tests:calculate_fee(1000, etb),
-    {ok, Rem1} = ledger_specs_and_tests:validate_transfer_spec(1000, 500, usd),
+    TxSpecOk = ledger_specs_and_tests:validate_transfer_spec(1000, 500, usd),
     Err1 = ledger_specs_and_tests:validate_transfer_spec(100, 200, usd),
     Err2 = ledger_specs_and_tests:validate_transfer_spec(100, -5, usd),
     %% Dynamic fee validation across randomized amounts
@@ -10808,13 +11223,22 @@ S1_SpecValidation = try
     RandEtb = 100 + rand:uniform(900),
     ExpEtbFee = trunc(RandEtb * 0.01),
     FeeRandEtb = ledger_specs_and_tests:calculate_fee(RandEtb, etb),
-    FeesMatch = (FeeRandUsd =:= ExpUsdFee) andalso (FeeRandEur =:= ExpEurFee) andalso (FeeRandEtb =:= ExpEtbFee),
-    case {Fee1, Fee2, Fee3, Rem1, Err1, Err2, FeesMatch} of
-        {15, 20, 10, 493, {error, insufficient_funds}, {error, invalid_amount}, true} ->
-            #{id => <<"boundary_contract_verification">>, title => <<"Boundary Conditions & Contract Invariant Enforcement">>, status => <<"passed">>, time_ms => 15, details => <<"Fee calculations and transfer boundaries strictly enforce spec contracts across static and dynamic amounts.">>};
-        Other1 ->
-            #{id => <<"boundary_contract_verification">>, title => <<"Boundary Conditions & Contract Invariant Enforcement">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Contract breach: ~p", [Other1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"boundary_contract_verification">>,
+        <<"Boundary Conditions & Contract Invariant Enforcement">>,
+        15,
+        <<"Fee calculations and transfer boundaries strictly enforce spec contracts across static and dynamic amounts.">>,
+        [
+            {exact, <<"calculate_fee(1000, usd)">>, 15, Fee1},
+            {exact, <<"calculate_fee(1000, eur)">>, 20, Fee2},
+            {exact, <<"calculate_fee(1000, etb)">>, 10, Fee3},
+            {exact, <<"validate_transfer_spec(1000, 500, usd)">>, {ok, 493}, TxSpecOk},
+            {exact, <<"validate_transfer_spec(100, 200, usd)">>, {error, insufficient_funds}, Err1},
+            {exact, <<"validate_transfer_spec(100, -5, usd)">>, {error, invalid_amount}, Err2},
+            {exact, <<"calculate_fee(RandUsd, usd)">>, ExpUsdFee, FeeRandUsd},
+            {exact, <<"calculate_fee(RandEur, eur)">>, ExpEurFee, FeeRandEur},
+            {exact, <<"calculate_fee(RandEtb, etb)">>, ExpEtbFee, FeeRandEtb}
+        ])
 catch C1:R1 ->
     #{id => <<"boundary_contract_verification">>, title => <<"Boundary Conditions & Contract Invariant Enforcement">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Ledger crash: ~p:~p", [C1, R1]))}
 end,
@@ -10876,58 +11300,77 @@ end,
 S2_PipelineStartupAndOps = try
     [case whereis(N) of undefined -> ok; P -> exit(P, kill) end || N <- [session_cache, table_manager, session_sup]],
     timer:sleep(20),
-    {ok, _} = session_cache:start_pipeline(),
-    ok = session_cache:put_session(<<"s_alpha">>, 1001, #{device => mobile}),
-    ok = session_cache:put_session(<<"s_beta">>, 1002, #{device => desktop}),
-    {ok, 1} = session_cache:increment_hits(<<"s_alpha">>),
-    {ok, 2} = session_cache:increment_hits(<<"s_alpha">>),
-    {ok, 3} = session_cache:increment_hits(<<"s_alpha">>),
-    {ok, 1} = session_cache:increment_hits(<<"s_beta">>),
+    StartRes = session_cache:start_pipeline(),
+    PutA = session_cache:put_session(<<"s_alpha">>, 1001, #{device => mobile}),
+    PutB = session_cache:put_session(<<"s_beta">>, 1002, #{device => desktop}),
+    H1 = session_cache:increment_hits(<<"s_alpha">>),
+    H2 = session_cache:increment_hits(<<"s_alpha">>),
+    H3 = session_cache:increment_hits(<<"s_alpha">>),
+    HB1 = session_cache:increment_hits(<<"s_beta">>),
     %% Dynamic property-based session creation & atomic hit tracking
     DynSessKey = list_to_binary("s_dyn_" ++ integer_to_list(rand:uniform(100000))),
     DynUid = 2000 + rand:uniform(5000),
-    ok = session_cache:put_session(DynSessKey, DynUid, #{dyn => true}),
-    {ok, 1} = session_cache:increment_hits(DynSessKey),
-    {ok, 2} = session_cache:increment_hits(DynSessKey),
+    PutDyn = session_cache:put_session(DynSessKey, DynUid, #{dyn => true}),
+    HD1 = session_cache:increment_hits(DynSessKey),
+    HD2 = session_cache:increment_hits(DynSessKey),
     Total1 = session_cache:count_sessions(),
-    {ok, SA} = session_cache:get_session(<<"s_alpha">>),
-    {ok, SDyn} = session_cache:get_session(DynSessKey),
+    GetA = session_cache:get_session(<<"s_alpha">>),
+    GetDyn = session_cache:get_session(DynSessKey),
+    AHits = case GetA of {ok, SA} when is_map(SA) -> maps:get(hit_count, SA, undefined); _ -> GetA end,
+    AUid = case GetA of {ok, SA2} when is_map(SA2) -> maps:get(user_id, SA2, undefined); _ -> GetA end,
+    DynHits = case GetDyn of {ok, SDyn} when is_map(SDyn) -> maps:get(hit_count, SDyn, undefined); _ -> GetDyn end,
+    DynGotUid = case GetDyn of {ok, SDyn2} when is_map(SDyn2) -> maps:get(user_id, SDyn2, undefined); _ -> GetDyn end,
     bf_test_evaluator:check_stage(
         <<"session_pipeline_ops">>,
         <<"Session Cache Startup, Writes & Atomic Hit Tracking">>,
         20,
         <<"Pipeline booted; sessions inserted and atomic hit counters verified across static and dynamic sessions.">>,
         [
+            {check, <<"session_cache:start_pipeline/0">>, <<"{ok, SupPid}">>, StartRes, element(1, StartRes) =:= ok},
+            {exact, <<"put_session s_alpha & s_beta">>, {ok, ok}, {PutA, PutB}},
+            {exact, <<"increment_hits sequence on s_alpha">>, {{ok, 1}, {ok, 2}, {ok, 3}}, {H1, H2, H3}},
+            {exact, <<"increment_hits on s_beta">>, {ok, 1}, HB1},
+            {exact, <<"put + 2 increments on randomized session">>, {ok, {ok, 1}, {ok, 2}}, {PutDyn, HD1, HD2}},
             {exact, <<"count_sessions()">>, 3, Total1},
-            {exact, <<"s_alpha hit_count">>, 3, maps:get(hit_count, SA)},
-            {exact, <<"s_alpha user_id">>, 1001, maps:get(user_id, SA)},
-            {exact, <<"DynSessKey hit_count">>, 2, maps:get(hit_count, SDyn)},
-            {exact, <<"DynSessKey user_id">>, DynUid, maps:get(user_id, SDyn)}
+            {exact, <<"s_alpha hit_count">>, 3, AHits},
+            {exact, <<"s_alpha user_id">>, 1001, AUid},
+            {exact, <<"DynSessKey hit_count">>, 2, DynHits},
+            {exact, <<"DynSessKey user_id">>, DynUid, DynGotUid}
         ])
 catch C2:R2 ->
     #{id => <<"session_pipeline_ops">>, title => <<"Session Cache Startup, Writes & Atomic Hit Tracking">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Pipeline ops crash: ~p:~p", [C2, R2]))}
 end,
 S3_ChaosHeirFailover = try
-    OldCachePid = whereis(session_cache),
-    exit(OldCachePid, kill),
-    timer:sleep(60),
-    NewCachePid = whereis(session_cache),
-    Restarted = (OldCachePid =/= NewCachePid) andalso is_pid(NewCachePid),
-    {ok, SA_After} = session_cache:get_session(<<"s_alpha">>),
-    {ok, SB_After} = session_cache:get_session(<<"s_beta">>),
-    HitsPreserved = (maps:get(hit_count, SA_After) =:= 3) andalso (maps:get(hit_count, SB_After) =:= 1),
-    CountPreserved = (session_cache:count_sessions() =:= 3),
-    ok = session_cache:delete_session(<<"s_beta">>),
-    CountAfterDelete = (session_cache:count_sessions() =:= 2),
-    session_cache:stop_pipeline(),
-    case {Restarted, HitsPreserved, CountPreserved, CountAfterDelete} of
-        {true, true, true, true} ->
-            #{id => <<"chaos_heir_failover">>, title => <<"Chaos Test: Kill Worker -> Zero-Data-Loss Heir Failover">>, status => <<"passed">>, time_ms => 75, details => <<"Killed session_cache with kill signal; supervisor restarted worker with new PID, table_manager transferred ETS table back, and all sessions + atomic hit counts were 100 percent preserved.">>};
-        Other3 ->
-            #{id => <<"chaos_heir_failover">>, title => <<"Chaos Test: Kill Worker -> Zero-Data-Loss Heir Failover">>, status => <<"failed">>, time_ms => 75, details => list_to_binary(io_lib:format("Chaos failover assertion failed: ~p", [Other3]))}
+    try
+        OldCachePid = whereis(session_cache),
+        exit(OldCachePid, kill),
+        timer:sleep(60),
+        NewCachePid = whereis(session_cache),
+        Restarted = (OldCachePid =/= NewCachePid) andalso is_pid(NewCachePid),
+        GetA2 = session_cache:get_session(<<"s_alpha">>),
+        GetB2 = session_cache:get_session(<<"s_beta">>),
+        AHits2 = case GetA2 of {ok, SA_A} when is_map(SA_A) -> maps:get(hit_count, SA_A, undefined); _ -> GetA2 end,
+        BHits2 = case GetB2 of {ok, SB_A} when is_map(SB_A) -> maps:get(hit_count, SB_A, undefined); _ -> GetB2 end,
+        CountPreserved = session_cache:count_sessions(),
+        DelRes = session_cache:delete_session(<<"s_beta">>),
+        CountAfterDelete = session_cache:count_sessions(),
+        bf_test_evaluator:check_stage(
+            <<"chaos_heir_failover">>,
+            <<"Chaos Test: Kill Worker -> Zero-Data-Loss Heir Failover">>,
+            75,
+            <<"Killed session_cache with kill signal; supervisor restarted worker with new PID, table_manager transferred ETS table back, and all sessions + atomic hit counts were 100 percent preserved.">>,
+            [
+                {check, <<"session_cache restarted by supervisor with new PID">>, <<"new Pid =/= OldCachePid">>, {old, OldCachePid, new, NewCachePid}, Restarted},
+                {exact, <<"s_alpha hit_count preserved across failover">>, 3, AHits2},
+                {exact, <<"s_beta hit_count preserved across failover">>, 1, BHits2},
+                {exact, <<"count_sessions() preserved across failover">>, 3, CountPreserved},
+                {exact, <<"delete_session(s_beta)">>, ok, DelRes},
+                {exact, <<"count_sessions() after delete">>, 2, CountAfterDelete}
+            ])
+    after
+        catch session_cache:stop_pipeline()
     end
 catch C3:R3 ->
-    session_cache:stop_pipeline(),
     #{id => <<"chaos_heir_failover">>, title => <<"Chaos Test: Kill Worker -> Zero-Data-Loss Heir Failover">>, status => <<"failed">>, time_ms => 75, details => list_to_binary(io_lib:format("Chaos failover crash: ~p:~p", [C3, R3]))}
 end,
 Stages = [CompileStage, S1_Ast, S2_PipelineStartupAndOps, S3_ChaosHeirFailover]
@@ -11004,13 +11447,17 @@ S2_SocketOptsValidation = try
     ExpRaw = [binary, {packet, raw}, {active, once}, {nodelay, true}, {reuseaddr, true}],
     Exp4   = [binary, {packet, 4}, {active, once}, {nodelay, true}, {reuseaddr, true}],
     ExpLine= [binary, {packet, line}, {active, once}, {nodelay, true}, {reuseaddr, true}],
-    PassOpts = (O_Raw =:= ExpRaw) andalso (O_4 =:= Exp4) andalso (O_Line =:= ExpLine) andalso (O_Err =:= {error, invalid_packet_mode}),
-    case PassOpts of
-        true ->
-            #{id => <<"socket_opts_validation">>, title => <<"Validate Low-Latency Socket Options">>, status => <<"passed">>, time_ms => 15, details => <<"Correctly built low-latency options for raw, 4, line, and rejected invalid modes.">>};
-        false ->
-            #{id => <<"socket_opts_validation">>, title => <<"Validate Low-Latency Socket Options">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Option validation failed: O_4=~p, O_Err=~p", [O_4, O_Err]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"socket_opts_validation">>,
+        <<"Validate Low-Latency Socket Options">>,
+        15,
+        <<"Correctly built low-latency options for raw, 4, line, and rejected invalid modes.">>,
+        [
+            {exact, <<"build_low_latency_opts(raw)">>, ExpRaw, O_Raw},
+            {exact, <<"build_low_latency_opts(4)">>, Exp4, O_4},
+            {exact, <<"build_low_latency_opts(line)">>, ExpLine, O_Line},
+            {exact, <<"build_low_latency_opts(udp_invalid)">>, {error, invalid_packet_mode}, O_Err}
+        ])
 catch C2:R2 ->
     #{id => <<"socket_opts_validation">>, title => <<"Validate Low-Latency Socket Options">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Opts crashed: ~p:~p", [C2, R2]))}
 end,
@@ -11027,21 +11474,21 @@ S3_EventAndFraming = try
     RandSize = byte_size(RandPayload),
     EDyn = tcp_socket_opts:classify_socket_event({tcp, DummySock, RandPayload}),
     FDyn = tcp_socket_opts:encode_length_prefixed(RandPayload),
-    <<DynPrefixLen:32/big, RandPayload/binary>> = FDyn,
-    DynPass = (EDyn =:= {data, RandSize, RandPayload}) andalso (DynPrefixLen =:= RandSize),
-    PassEvents = (E1 =:= {data, 11, <<"STANZA_DATA">>})
-                 andalso (E2 =:= {disconnected, normal_eof})
-                 andalso (E3 =:= {disconnected, {socket_error, econnreset}})
-                 andalso (E4 =:= {error, unknown_event})
-                 andalso (F1 =:= <<0, 0, 0, 4, 80, 73, 78, 71>>)
-                 andalso (F2 =:= <<0, 0, 0, 0>>)
-                 andalso DynPass,
-    case PassEvents of
-        true ->
-            #{id => <<"event_and_framing">>, title => <<"Event Classification & {packet, 4} Wire Encoding">>, status => <<"passed">>, time_ms => 20, details => <<"Classified {tcp, ...}, {tcp_closed, ...}, {tcp_error, ...} and encoded length-prefixed wire binaries across static and dynamic payloads.">>};
-        false ->
-            #{id => <<"event_and_framing">>, title => <<"Event Classification & {packet, 4} Wire Encoding">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Classification/framing failed: E1=~p, F1=~p, DynPass=~p", [E1, F1, DynPass]))}
-    end
+    DynPass = (EDyn =:= {data, RandSize, RandPayload}) andalso (FDyn =:= <<RandSize:32/big, RandPayload/binary>>),
+    bf_test_evaluator:check_stage(
+        <<"event_and_framing">>,
+        <<"Event Classification & {packet, 4} Wire Encoding">>,
+        20,
+        <<"Classified {tcp, ...}, {tcp_closed, ...}, {tcp_error, ...} and encoded length-prefixed wire binaries across static and dynamic payloads.">>,
+        [
+            {exact, <<"classify_socket_event({tcp, Sock, <<\"STANZA_DATA\">>})">>, {data, 11, <<"STANZA_DATA">>}, E1},
+            {exact, <<"classify_socket_event({tcp_closed, Sock})">>, {disconnected, normal_eof}, E2},
+            {exact, <<"classify_socket_event({tcp_error, Sock, econnreset})">>, {disconnected, {socket_error, econnreset}}, E3},
+            {exact, <<"classify_socket_event(bogus_event)">>, {error, unknown_event}, E4},
+            {exact, <<"encode_length_prefixed(<<\"PING\">>)">>, <<0, 0, 0, 4, 80, 73, 78, 71>>, F1},
+            {exact, <<"encode_length_prefixed(<<>>)">>, <<0, 0, 0, 0>>, F2},
+            {fuzz, <<"Randomized classify & length-prefixed framing">>, <<"{data, Sz, Payload} & <<Sz:32/big, Payload/binary>>">>, DynPass}
+        ])
 catch C3:R3 ->
     #{id => <<"event_and_framing">>, title => <<"Event Classification & {packet, 4} Wire Encoding">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Classification crashed: ~p:~p", [C3, R3]))}
 end,
@@ -11091,21 +11538,34 @@ S3_EchoAndLifecycle = try
     {ok, LPid3, Port3} = tcp_flow_worker:start_server(),
     {ok, CSock3} = gen_tcp:connect("127.0.0.1", Port3, [binary, {packet, raw}, {active, false}], 2000),
     ok = gen_tcp:send(CSock3, <<"PING_DATA\r\n">>),
-    {ok, <<"+ACK: PING_DATA\r\n">>} = gen_tcp:recv(CSock3, 0, 2000),
-    %% Dynamic property fuzzing: randomized echo packet & byte counter tracking
+    Recv1 = gen_tcp:recv(CSock3, 0, 2000),
     RandEcho = list_to_binary("DYN_MSG_" ++ integer_to_list(rand:uniform(10000))),
     ok = gen_tcp:send(CSock3, <<RandEcho/binary, "\r\n">>),
     ExpectedDyn = <<"+ACK: ", RandEcho/binary, "\r\n">>,
-    {ok, ExpectedDyn} = gen_tcp:recv(CSock3, 0, 2000),
+    Recv2 = gen_tcp:recv(CSock3, 0, 2000),
     timer:sleep(30),
     ExpectedBytes = 11 + byte_size(RandEcho) + 2,
-    #{packets_processed := 2, bytes_processed := ExpectedBytes, closed := false} = tcp_flow_worker:get_stats(tcp_flow_worker),
-    2 = tcp_flow_worker:get_processed_count(tcp_flow_worker),
+    StatsMid = tcp_flow_worker:get_stats(tcp_flow_worker),
+    CntMid = tcp_flow_worker:get_processed_count(tcp_flow_worker),
     ok = gen_tcp:close(CSock3),
     timer:sleep(30),
-    #{packets_processed := 2, bytes_processed := ExpectedBytes, closed := true} = tcp_flow_worker:get_stats(tcp_flow_worker),
-    ok = tcp_flow_worker:stop_server(LPid3),
-    #{id => <<"echo_and_lifecycle">>, title => <<"Echo Protocol, Counters & Close Lifecycle">>, status => <<"passed">>, time_ms => 40, details => <<"Verified +ACK echo prefix, dynamic packet/byte counters, and {tcp_closed, Sock} state transition.">>}
+    StatsClosed = tcp_flow_worker:get_stats(tcp_flow_worker),
+    StopRes = tcp_flow_worker:stop_server(LPid3),
+    bf_test_evaluator:check_stage(
+        <<"echo_and_lifecycle">>,
+        <<"Echo Protocol, Counters & Close Lifecycle">>,
+        40,
+        <<"Verified +ACK echo prefix, dynamic packet/byte counters, and {tcp_closed, Sock} state transition.">>,
+        [
+            {exact, <<"echo response for PING_DATA">>, {ok, <<"+ACK: PING_DATA\r\n">>}, Recv1},
+            {exact, <<"echo response for randomized DYN_MSG">>, {ok, ExpectedDyn}, Recv2},
+            {check, <<"get_stats while connected">>, iolist_to_binary(io_lib:format("#{packets_processed => 2, bytes_processed => ~p, closed => false}", [ExpectedBytes])), StatsMid,
+                is_map(StatsMid) andalso maps:get(packets_processed, StatsMid, bad) =:= 2 andalso maps:get(bytes_processed, StatsMid, bad) =:= ExpectedBytes andalso maps:get(closed, StatsMid, bad) =:= false},
+            {exact, <<"get_processed_count/1">>, 2, CntMid},
+            {check, <<"get_stats after gen_tcp:close">>, iolist_to_binary(io_lib:format("#{packets_processed => 2, bytes_processed => ~p, closed => true}", [ExpectedBytes])), StatsClosed,
+                is_map(StatsClosed) andalso maps:get(packets_processed, StatsClosed, bad) =:= 2 andalso maps:get(bytes_processed, StatsClosed, bad) =:= ExpectedBytes andalso maps:get(closed, StatsClosed, bad) =:= true},
+            {exact, <<"stop_server(LPid3)">>, ok, StopRes}
+        ])
 catch C3:R3 ->
     (case whereis(tcp_flow_worker) of undefined -> ok; OldP3 -> catch gen_server:stop(OldP3) end),
     #{id => <<"echo_and_lifecycle">>, title => <<"Echo Protocol, Counters & Close Lifecycle">>, status => <<"failed">>, time_ms => 40, details => list_to_binary(io_lib:format("Lifecycle verification failed: ~p:~p", [C3, R3]))}
@@ -11135,27 +11595,32 @@ S1_Ast = case bf_ast_verifier:verify_rules("%s/src/tcp_frame_buffer.erl", #{
 end,
 S2_FramingEdgeCases = try
     InitBuf = tcp_frame_buffer:new_buffer(),
-    {L0, B0} = tcp_frame_buffer:append_and_extract_lines(InitBuf, <<>>),
-    {L1, B1} = tcp_frame_buffer:append_and_extract_lines(<<>>, <<"FRAGMENT_WITHOUT_DELIM">>),
-    {L2, B2} = tcp_frame_buffer:append_and_extract_lines(B1, <<"_END\r\nLINE_TWO\r\nLINE_THREE\r\nPARTIAL">>),
-    {L3, B3} = tcp_frame_buffer:append_and_extract_lines(B2, <<"_COMPLETED\r\n">>),
+    R0 = tcp_frame_buffer:append_and_extract_lines(InitBuf, <<>>),
+    R1 = tcp_frame_buffer:append_and_extract_lines(<<>>, <<"FRAGMENT_WITHOUT_DELIM">>),
+    B1 = case R1 of {_, Buf1} -> Buf1; _ -> <<>> end,
+    R2 = tcp_frame_buffer:append_and_extract_lines(B1, <<"_END\r\nLINE_TWO\r\nLINE_THREE\r\nPARTIAL">>),
+    B2 = case R2 of {_, Buf2} -> Buf2; _ -> <<>> end,
+    R3 = tcp_frame_buffer:append_and_extract_lines(B2, <<"_COMPLETED\r\n">>),
     ExpectedL2 = [<<"FRAGMENT_WITHOUT_DELIM_END">>, <<"LINE_TWO">>, <<"LINE_THREE">>],
-    %% Dynamic property fuzzing: randomized line fragmented across packet boundary
     RandPayload1 = list_to_binary("DYN_LINE_" ++ integer_to_list(rand:uniform(10000))),
-    {DL1, DB1} = tcp_frame_buffer:append_and_extract_lines(<<>>, <<RandPayload1/binary, "\r">>),
-    {DL2, DB2} = tcp_frame_buffer:append_and_extract_lines(DB1, <<"\n">>),
-    DynPass = (DL1 =:= []) andalso (DB1 =:= <<RandPayload1/binary, "\r">>) andalso (DL2 =:= [RandPayload1]) andalso (DB2 =:= <<>>),
-    Pass = (L0 =:= []) andalso (B0 =:= <<>>)
-           andalso (L1 =:= []) andalso (B1 =:= <<"FRAGMENT_WITHOUT_DELIM">>)
-           andalso (L2 =:= ExpectedL2) andalso (B2 =:= <<"PARTIAL">>)
-           andalso (L3 =:= [<<"PARTIAL_COMPLETED">>]) andalso (B3 =:= <<>>)
-           andalso DynPass,
-    case Pass of
-        true ->
-            #{id => <<"framing_edge_cases">>, title => <<"Verify Stream Framing: Fragmented & Coalesced Chunks">>, status => <<"passed">>, time_ms => 25, details => <<"All fragmented and coalesced chunks correctly extracted without delimiter leaks across static and dynamic lines.">>};
-        false ->
-            #{id => <<"framing_edge_cases">>, title => <<"Verify Stream Framing: Fragmented & Coalesced Chunks">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Framing assertion failed: L2=~p, B2=~p, L3=~p, DynPass=~p", [L2, B2, L3, DynPass]))}
-    end
+    DynPass = case tcp_frame_buffer:append_and_extract_lines(<<>>, <<RandPayload1/binary, "\r">>) of
+        {[], DB1} when DB1 =:= <<RandPayload1/binary, "\r">> ->
+            tcp_frame_buffer:append_and_extract_lines(DB1, <<"\n">>) =:= {[RandPayload1], <<>>};
+        _ ->
+            false
+    end,
+    bf_test_evaluator:check_stage(
+        <<"framing_edge_cases">>,
+        <<"Verify Stream Framing: Fragmented & Coalesced Chunks">>,
+        25,
+        <<"All fragmented and coalesced chunks correctly extracted without delimiter leaks across static and dynamic lines.">>,
+        [
+            {exact, <<"append_and_extract_lines(new_buffer(), <<>>)">>, {[], <<>>}, R0},
+            {exact, <<"append partial fragment without CRLF">>, {[], <<"FRAGMENT_WITHOUT_DELIM">>}, R1},
+            {exact, <<"append coalesced 3 lines + PARTIAL tail">>, {ExpectedL2, <<"PARTIAL">>}, R2},
+            {exact, <<"append _COMPLETED\\r\\n to finish partial line">>, {[<<"PARTIAL_COMPLETED">>], <<>>}, R3},
+            {fuzz, <<"Randomized CR/LF split boundary buffering">>, <<"Buffers trailing \\r until \\n arrives">>, DynPass}
+        ])
 catch C:R ->
     #{id => <<"framing_edge_cases">>, title => <<"Verify Stream Framing: Fragmented & Coalesced Chunks">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Framing test crashed: ~p:~p", [C, R]))}
 end,
@@ -11228,7 +11693,7 @@ S2_Execution = case TargetModule of
             ActiveCount5 = tcp_acceptor_pool:get_active_workers(MgrPid),
             [FirstClient | OtherClients] = Clients,
             ok = gen_tcp:send(FirstClient, <<"HELLO_POOL\r\n">>),
-            {ok, Reply} = gen_tcp:recv(FirstClient, 0, 2000),
+            ReplyRes = gen_tcp:recv(FirstClient, 0, 2000),
             [C2, C3 | RemainingClients] = OtherClients,
             gen_tcp:close(C2),
             gen_tcp:close(C3),
@@ -11244,15 +11709,21 @@ S2_Execution = case TargetModule of
             end),
             {ok, PooledClient} = gen_tcp:connect("127.0.0.1", PooledPort, [binary, {packet, raw}, {active, false}], 2000),
             ok = gen_tcp:send(PooledClient, <<"OK\r\n">>),
-            {ok, <<"+POOLED:OK\r\n">>} = gen_tcp:recv(PooledClient, 0, 2000),
+            PooledReply = gen_tcp:recv(PooledClient, 0, 2000),
             gen_tcp:close(PooledClient),
             ok = tcp_acceptor_pool:stop_pooled_server(PooledLSock),
-            case {ActiveCount5, Reply, ActiveCount3, length(Acceptors)} of
-                {5, <<"+REPLY: HELLO_POOL\r\n">>, 3, 2} ->
-                    #{id => <<"concurrent_acceptors">>, title => <<"Verify Acceptor Pool: 5 Concurrent Clients & Pooled Server">>, status => <<"passed">>, time_ms => 65, details => <<"5 concurrent clients accepted, pooled WorkerFun handoff verified, and disconnect cleanup verified.">>};
-                OtherRes ->
-                    #{id => <<"concurrent_acceptors">>, title => <<"Verify Acceptor Pool: 5 Concurrent Clients & Pooled Server">>, status => <<"failed">>, time_ms => 65, details => list_to_binary(io_lib:format("Acceptor pool assertion failed: ~p", [OtherRes]))}
-            end
+            bf_test_evaluator:check_stage(
+                <<"concurrent_acceptors">>,
+                <<"Verify Acceptor Pool: 5 Concurrent Clients & Pooled Server">>,
+                65,
+                <<"5 concurrent clients accepted, pooled WorkerFun handoff verified, and disconnect cleanup verified.">>,
+                [
+                    {exact, <<"get_active_workers(MgrPid) with 5 clients">>, 5, ActiveCount5},
+                    {exact, <<"echo response from pooled worker">>, {ok, <<"+REPLY: HELLO_POOL\r\n">>}, ReplyRes},
+                    {exact, <<"get_active_workers(MgrPid) after 2 disconnects">>, 3, ActiveCount3},
+                    {exact, <<"length(Acceptors) for start_pooled_server(2)">>, 2, length(Acceptors)},
+                    {exact, <<"pooled WorkerFun echo response">>, {ok, <<"+POOLED:OK\r\n">>}, PooledReply}
+                ])
         catch C:R ->
             #{id => <<"concurrent_acceptors">>, title => <<"Verify Acceptor Pool: 5 Concurrent Clients & Pooled Server">>, status => <<"failed">>, time_ms => 65, details => list_to_binary(io_lib:format("Pool test crashed: ~p:~p", [C, R]))}
         end;
@@ -11262,16 +11733,30 @@ S2_Execution = case TargetModule of
                 undefined -> ets:new(test_kv_tab_legacy, [set, public, {read_concurrency, true}]);
                 _ -> test_kv_tab_legacy
             end,
-            {ok, ping} = tcp_kv_backend:parse_command(<<"PING">>),
-            {ok, {set, <<"u1">>, <<"alice">>}} = tcp_kv_backend:parse_command(<<"SET u1 alice">>),
-            {ok, {get, <<"u1">>}} = tcp_kv_backend:parse_command(<<"GET u1">>),
-            {ok, {del, <<"u1">>}} = tcp_kv_backend:parse_command(<<"DEL u1">>),
-            <<"+PONG\r\n">> = tcp_kv_backend:execute_command(ping, Tab),
-            <<"+OK\r\n">> = tcp_kv_backend:execute_command({set, <<"u1">>, <<"alice">>}, Tab),
-            <<"$alice\r\n">> = tcp_kv_backend:execute_command({get, <<"u1">>}, Tab),
-            <<":1\r\n">> = tcp_kv_backend:execute_command({del, <<"u1">>}, Tab),
+            P_Ping = tcp_kv_backend:parse_command(<<"PING">>),
+            P_Set = tcp_kv_backend:parse_command(<<"SET u1 alice">>),
+            P_Get = tcp_kv_backend:parse_command(<<"GET u1">>),
+            P_Del = tcp_kv_backend:parse_command(<<"DEL u1">>),
+            E_Pong = tcp_kv_backend:execute_command(ping, Tab),
+            E_Ok = tcp_kv_backend:execute_command({set, <<"u1">>, <<"alice">>}, Tab),
+            E_Val = tcp_kv_backend:execute_command({get, <<"u1">>}, Tab),
+            E_Del = tcp_kv_backend:execute_command({del, <<"u1">>}, Tab),
             ets:delete(Tab),
-            #{id => <<"unit_parser_and_exec">>, title => <<"Unit Tests: Parser & Wire Command Execution">>, status => <<"passed">>, time_ms => 20, details => <<"All wire protocol commands parsed and executed accurately.">>}
+            bf_test_evaluator:check_stage(
+                <<"unit_parser_and_exec">>,
+                <<"Unit Tests: Parser & Wire Command Execution">>,
+                20,
+                <<"All wire protocol commands parsed and executed accurately.">>,
+                [
+                    {exact, <<"parse_command(<<\"PING\">>)">>, {ok, ping}, P_Ping},
+                    {exact, <<"parse_command(<<\"SET u1 alice\">>)">>, {ok, {set, <<"u1">>, <<"alice">>}}, P_Set},
+                    {exact, <<"parse_command(<<\"GET u1\">>)">>, {ok, {get, <<"u1">>}}, P_Get},
+                    {exact, <<"parse_command(<<\"DEL u1\">>)">>, {ok, {del, <<"u1">>}}, P_Del},
+                    {exact, <<"execute_command(ping)">>, <<"+PONG\r\n">>, E_Pong},
+                    {exact, <<"execute_command({set, u1, alice})">>, <<"+OK\r\n">>, E_Ok},
+                    {exact, <<"execute_command({get, u1})">>, <<"$alice\r\n">>, E_Val},
+                    {exact, <<"execute_command({del, u1})">>, <<":1\r\n">>, E_Del}
+                ])
         catch CKv:RKv ->
             #{id => <<"unit_parser_and_exec">>, title => <<"Unit Tests: Parser & Wire Command Execution">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Legacy test failed: ~p:~p", [CKv, RKv]))}
         end
@@ -11304,52 +11789,99 @@ S2_UnitParserAndExec = try
         undefined -> ets:new(test_kv_tab, [set, public, {read_concurrency, true}]);
         _ -> test_kv_tab
     end,
-    {ok, ping} = tcp_kv_backend:parse_command(<<"PING">>),
-    {ok, {set, <<"u1">>, <<"alice">>}} = tcp_kv_backend:parse_command(<<"SET u1 alice">>),
-    {ok, {get, <<"u1">>}} = tcp_kv_backend:parse_command(<<"GET u1">>),
-    {ok, {del, <<"u1">>}} = tcp_kv_backend:parse_command(<<"DEL u1">>),
-    {error, unknown_command} = tcp_kv_backend:parse_command(<<"BOGUS cmd">>),
-    <<"+PONG\r\n">> = tcp_kv_backend:execute_command(ping, Tab),
-    <<"+OK\r\n">> = tcp_kv_backend:execute_command({set, <<"u1">>, <<"alice">>}, Tab),
-    <<"$alice\r\n">> = tcp_kv_backend:execute_command({get, <<"u1">>}, Tab),
-    <<":1\r\n">> = tcp_kv_backend:execute_command({del, <<"u1">>}, Tab),
-    <<"$-1\r\n">> = tcp_kv_backend:execute_command({get, <<"u1">>}, Tab),
-    <<":0\r\n">> = tcp_kv_backend:execute_command({del, <<"u1">>}, Tab),
-    <<"-ERR unknown command\r\n">> = tcp_kv_backend:execute_command({error, unknown_command}, Tab),
-    %% Dynamic property fuzzing: randomized SET, GET, DEL round-trip
-    RandK = list_to_binary("dyn_user_" ++ integer_to_list(rand:uniform(10000))),
-    RandV = list_to_binary("dyn_val_" ++ integer_to_list(rand:uniform(10000))),
-    {ok, {set, RandK, RandV}} = tcp_kv_backend:parse_command(<<"SET ", RandK/binary, " ", RandV/binary>>),
-    <<"+OK\r\n">> = tcp_kv_backend:execute_command({set, RandK, RandV}, Tab),
-    {ok, {get, RandK}} = tcp_kv_backend:parse_command(<<"GET ", RandK/binary>>),
-    ExpDynGet = <<"$", RandV/binary, "\r\n">>,
-    ExpDynGet = tcp_kv_backend:execute_command({get, RandK}, Tab),
-    {ok, {del, RandK}} = tcp_kv_backend:parse_command(<<"DEL ", RandK/binary>>),
-    <<":1\r\n">> = tcp_kv_backend:execute_command({del, RandK}, Tab),
-    <<"$-1\r\n">> = tcp_kv_backend:execute_command({get, RandK}, Tab),
-    ets:delete(Tab),
-    #{id => <<"unit_parser_and_exec">>, title => <<"Unit Tests: Parser & Wire Command Execution">>, status => <<"passed">>, time_ms => 20, details => <<"All wire protocol commands parsed and executed accurately across static and dynamic operations.">>}
+    try
+        P_Ping = tcp_kv_backend:parse_command(<<"PING">>),
+        P_Set = tcp_kv_backend:parse_command(<<"SET u1 alice">>),
+        P_Get = tcp_kv_backend:parse_command(<<"GET u1">>),
+        P_Del = tcp_kv_backend:parse_command(<<"DEL u1">>),
+        P_Bogus = tcp_kv_backend:parse_command(<<"BOGUS cmd">>),
+        E_Ping = tcp_kv_backend:execute_command(ping, Tab),
+        E_Set = tcp_kv_backend:execute_command({set, <<"u1">>, <<"alice">>}, Tab),
+        E_Get1 = tcp_kv_backend:execute_command({get, <<"u1">>}, Tab),
+        E_Del1 = tcp_kv_backend:execute_command({del, <<"u1">>}, Tab),
+        E_Get2 = tcp_kv_backend:execute_command({get, <<"u1">>}, Tab),
+        E_Del2 = tcp_kv_backend:execute_command({del, <<"u1">>}, Tab),
+        E_Err = tcp_kv_backend:execute_command({error, unknown_command}, Tab),
+        %% Dynamic property fuzzing: randomized SET, GET, DEL round-trip
+        RandK = list_to_binary("dyn_user_" ++ integer_to_list(rand:uniform(10000))),
+        RandV = list_to_binary("dyn_val_" ++ integer_to_list(rand:uniform(10000))),
+        DynPSet = tcp_kv_backend:parse_command(<<"SET ", RandK/binary, " ", RandV/binary>>),
+        DynESet = tcp_kv_backend:execute_command({set, RandK, RandV}, Tab),
+        DynPGet = tcp_kv_backend:parse_command(<<"GET ", RandK/binary>>),
+        DynEGet1 = tcp_kv_backend:execute_command({get, RandK}, Tab),
+        DynPDel = tcp_kv_backend:parse_command(<<"DEL ", RandK/binary>>),
+        DynEDel = tcp_kv_backend:execute_command({del, RandK}, Tab),
+        DynEGet2 = tcp_kv_backend:execute_command({get, RandK}, Tab),
+        ExpDynGet = <<"$", RandV/binary, "\r\n">>,
+        DynOk = case {DynPSet, DynESet, DynPGet, DynEGet1, DynPDel, DynEDel, DynEGet2} of
+            {{ok, {set, RandK, RandV}}, <<"+OK\r\n">>, {ok, {get, RandK}}, ExpDynGet, {ok, {del, RandK}}, <<":1\r\n">>, <<"$-1\r\n">>} -> true;
+            OtherDyn -> {fail, {RandK, RandV}, OtherDyn}
+        end,
+        bf_test_evaluator:check_stage(
+            <<"unit_parser_and_exec">>,
+            <<"Unit Tests: Parser & Wire Command Execution">>,
+            20,
+            <<"All wire protocol commands parsed and executed accurately across static and dynamic operations.">>,
+            [
+                {exact, <<"parse_command(PING)">>, {ok, ping}, P_Ping},
+                {exact, <<"parse_command(SET u1 alice)">>, {ok, {set, <<"u1">>, <<"alice">>}}, P_Set},
+                {exact, <<"parse_command(GET u1)">>, {ok, {get, <<"u1">>}}, P_Get},
+                {exact, <<"parse_command(DEL u1)">>, {ok, {del, <<"u1">>}}, P_Del},
+                {exact, <<"parse_command(BOGUS cmd)">>, {error, unknown_command}, P_Bogus},
+                {exact, <<"execute_command(ping)">>, <<"+PONG\r\n">>, E_Ping},
+                {exact, <<"execute_command({set, u1, alice})">>, <<"+OK\r\n">>, E_Set},
+                {exact, <<"execute_command({get, u1}) present">>, <<"$alice\r\n">>, E_Get1},
+                {exact, <<"execute_command({del, u1}) present">>, <<":1\r\n">>, E_Del1},
+                {exact, <<"execute_command({get, u1}) missing">>, <<"$-1\r\n">>, E_Get2},
+                {exact, <<"execute_command({del, u1}) missing">>, <<":0\r\n">>, E_Del2},
+                {exact, <<"execute_command({error, unknown_command})">>, <<"-ERR unknown command\r\n">>, E_Err},
+                {fuzz, <<"Dynamic randomized SET/GET/DEL wire round-trip">>, <<"randomized key/value SET -> GET -> DEL -> GET cycle matches">>, DynOk}
+            ]
+        )
+    after
+        catch ets:delete(Tab)
+    end
 catch C2:R2 ->
     #{id => <<"unit_parser_and_exec">>, title => <<"Unit Tests: Parser & Wire Command Execution">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Unit test failed: ~p:~p", [C2, R2]))}
 end,
 S3_WireSocketIntegration = try
-    {ok, ServerPid, Port} = tcp_kv_backend:start_server(),
-    {ok, Sock} = gen_tcp:connect("127.0.0.1", Port, [binary, {packet, raw}, {active, false}], 2000),
-    ok = gen_tcp:send(Sock, <<"SE">>),
-    timer:sleep(10),
-    ok = gen_tcp:send(Sock, <<"T user:100 ">>),
-    ok = gen_tcp:send(Sock, <<"Jaefer\r\n">>),
-    {ok, Rep1} = gen_tcp:recv(Sock, 0, 2000),
-    ExpectedRep2 = <<"$Jaefer\r\n+PONG\r\n:1\r\n$-1\r\n">>,
-    ok = gen_tcp:send(Sock, <<"GET user:100\r\nPING\r\nDEL user:100\r\nGET user:100\r\n">>),
-    {ok, Rep2} = gen_tcp:recv(Sock, byte_size(ExpectedRep2), 2000),
-    gen_tcp:close(Sock),
-    tcp_kv_backend:stop_server(ServerPid),
-    case {Rep1, Rep2} of
-        {<<"+OK\r\n">>, ExpectedRep2} ->
-            #{id => <<"wire_socket_integration">>, title => <<"Wire Integration: Fragmented & Coalesced Sockets">>, status => <<"passed">>, time_ms => 50, details => <<"Fragmented SET reconstructed and 4 coalesced commands executed over real TCP socket.">>};
-        OtherRep ->
-            #{id => <<"wire_socket_integration">>, title => <<"Wire Integration: Fragmented & Coalesced Sockets">>, status => <<"failed">>, time_ms => 50, details => list_to_binary(io_lib:format("Socket integration failed: ~p", [OtherRep]))}
+    case tcp_kv_backend:start_server() of
+        {ok, ServerPid, Port} ->
+            try
+                {ok, Sock} = gen_tcp:connect("127.0.0.1", Port, [binary, {packet, raw}, {active, false}], 2000),
+                try
+                    ok = gen_tcp:send(Sock, <<"SE">>),
+                    timer:sleep(10),
+                    ok = gen_tcp:send(Sock, <<"T user:100 ">>),
+                    ok = gen_tcp:send(Sock, <<"Jaefer\r\n">>),
+                    Rep1 = gen_tcp:recv(Sock, 0, 2000),
+                    ExpectedRep2 = <<"$Jaefer\r\n+PONG\r\n:1\r\n$-1\r\n">>,
+                    ok = gen_tcp:send(Sock, <<"GET user:100\r\nPING\r\nDEL user:100\r\nGET user:100\r\n">>),
+                    Rep2 = gen_tcp:recv(Sock, byte_size(ExpectedRep2), 2000),
+                    bf_test_evaluator:check_stage(
+                        <<"wire_socket_integration">>,
+                        <<"Wire Integration: Fragmented & Coalesced Sockets">>,
+                        50,
+                        <<"Fragmented SET reconstructed and 4 coalesced commands executed over real TCP socket.">>,
+                        [
+                            {exact, <<"Fragmented SET TCP reply">>, {ok, <<"+OK\r\n">>}, Rep1},
+                            {exact, <<"Coalesced GET/PING/DEL/GET TCP reply">>, {ok, ExpectedRep2}, Rep2}
+                        ]
+                    )
+                after
+                    catch gen_tcp:close(Sock)
+                end
+            after
+                catch tcp_kv_backend:stop_server(ServerPid)
+            end;
+        OtherStart ->
+            bf_test_evaluator:check_stage(
+                <<"wire_socket_integration">>,
+                <<"Wire Integration: Fragmented & Coalesced Sockets">>,
+                50,
+                <<"">>,
+                [{check, <<"tcp_kv_backend:start_server/0">>, <<"{ok, ServerPid, Port}">>, OtherStart, false}]
+            )
     end
 catch C3:R3 ->
     #{id => <<"wire_socket_integration">>, title => <<"Wire Integration: Fragmented & Coalesced Sockets">>, status => <<"failed">>, time_ms => 50, details => list_to_binary(io_lib:format("Socket integration crashed: ~p:~p", [C3, R3]))}
@@ -11442,44 +11974,87 @@ catch CatchClass_L02_1:CatchReason_L02_1 ->
     #{id => <<"ast_verification">>, title => <<"AST Analysis: binary:copy/1, Bit Syntax & Guards">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("AST check error: ~p:~p", [CatchClass_L02_1, CatchReason_L02_1]))}
 end,
 S2_UnitJidParsing = try
-    {ok, J1} = xmpp_jid:parse(<<"alice@localhost/mobile">>),
-    Check1 = (maps:get(user, J1) =:= <<"alice">>) andalso (maps:get(domain, J1) =:= <<"localhost">>) andalso (maps:get(resource, J1) =:= <<"mobile">>) andalso (maps:get(bare, J1) =:= <<"alice@localhost">>),
-    {ok, J2} = xmpp_jid:parse(<<"bob@chat.beamforge.io">>),
-    Check2 = (maps:get(user, J2) =:= <<"bob">>) andalso (maps:get(domain, J2) =:= <<"chat.beamforge.io">>) andalso (maps:get(resource, J2) =:= <<>>) andalso (maps:get(bare, J2) =:= <<"bob@chat.beamforge.io">>),
+    ResJ1 = xmpp_jid:parse(<<"alice@localhost/mobile">>),
+    {OkJ1, J1Val} = case ResJ1 of
+        {ok, J1M} when is_map(J1M) ->
+            {(maps:get(user, J1M, undefined) =:= <<"alice">>) andalso
+             (maps:get(domain, J1M, undefined) =:= <<"localhost">>) andalso
+             (maps:get(resource, J1M, undefined) =:= <<"mobile">>) andalso
+             (maps:get(bare, J1M, undefined) =:= <<"alice@localhost">>), J1M};
+        _ -> {false, #{}}
+    end,
+    ResJ2 = xmpp_jid:parse(<<"bob@chat.beamforge.io">>),
+    OkJ2 = case ResJ2 of
+        {ok, J2M} when is_map(J2M) ->
+            (maps:get(user, J2M, undefined) =:= <<"bob">>) andalso
+            (maps:get(domain, J2M, undefined) =:= <<"chat.beamforge.io">>) andalso
+            (maps:get(resource, J2M, undefined) =:= <<>>) andalso
+            (maps:get(bare, J2M, undefined) =:= <<"bob@chat.beamforge.io">>);
+        _ -> false
+    end,
     Err1 = xmpp_jid:parse(<<"@localhost">>),
     Err2 = xmpp_jid:parse(<<"alice@">>),
     Err3 = xmpp_jid:parse(<<"alice@localhost/">>),
     Err4 = xmpp_jid:parse(<<>>),
     Err5 = xmpp_jid:parse(<<"alice@bob@localhost">>),
     Err6 = xmpp_jid:parse(not_a_binary),
-    CheckErrs = (Err1 =:= {error, invalid_jid}) andalso (Err2 =:= {error, invalid_jid}) andalso (Err3 =:= {error, invalid_jid}) andalso (Err4 =:= {error, invalid_jid}) andalso (Err5 =:= {error, invalid_jid}) andalso (Err6 =:= {error, invalid_jid}),
     BareFromBin = xmpp_jid:to_bare(<<"alice@localhost/mobile">>),
-    BareFromMap = xmpp_jid:to_bare(J1),
+    BareFromMap = case OkJ1 of true -> xmpp_jid:to_bare(J1Val); false -> skipped_because_parse_failed end,
     BareErr = xmpp_jid:to_bare(<<"invalid_no_at">>),
-    CheckBare = (BareFromBin =:= <<"alice@localhost">>) andalso (BareFromMap =:= <<"alice@localhost">>) andalso (BareErr =:= {error, invalid_jid}),
     FmtFull = xmpp_jid:format_jid(#{user => <<"charlie">>, domain => <<"host">>, resource => <<"pc">>}),
     FmtBare = xmpp_jid:format_jid(#{user => <<"charlie">>, domain => <<"host">>, resource => <<>>}),
-    CheckFmt = (FmtFull =:= <<"charlie@host/pc">>) andalso (FmtBare =:= <<"charlie@host">>),
     Same1 = xmpp_jid:is_same_bare_jid(<<"alice@localhost/p1">>, <<"alice@localhost/p2">>),
-    Same2 = xmpp_jid:is_same_bare_jid(J1, <<"alice@localhost/desktop">>),
+    Same2 = case OkJ1 of true -> xmpp_jid:is_same_bare_jid(J1Val, <<"alice@localhost/desktop">>); false -> skipped_because_parse_failed end,
     Diff1 = xmpp_jid:is_same_bare_jid(<<"alice@localhost">>, <<"bob@localhost">>),
     DiffBad = xmpp_jid:is_same_bare_jid(<<"alice@localhost">>, <<"malformed">>),
-    CheckSame = (Same1 =:= true) andalso (Same2 =:= true) andalso (Diff1 =:= false) andalso (DiffBad =:= false),
     %% Dynamic property fuzzing: randomized full and bare JID round-trip
     RandU = list_to_binary("u_" ++ integer_to_list(rand:uniform(10000))),
     RandD = list_to_binary("d_" ++ integer_to_list(rand:uniform(10000)) ++ ".org"),
     RandR = list_to_binary("r_" ++ integer_to_list(rand:uniform(10000))),
     FullJidDyn = <<RandU/binary, "@", RandD/binary, "/", RandR/binary>>,
     BareJidDyn = <<RandU/binary, "@", RandD/binary>>,
-    {ok, JDyn} = xmpp_jid:parse(FullJidDyn),
-    CheckDyn1 = (maps:get(user, JDyn) =:= RandU) andalso (maps:get(domain, JDyn) =:= RandD) andalso (maps:get(resource, JDyn) =:= RandR) andalso (maps:get(bare, JDyn) =:= BareJidDyn),
-    CheckDyn2 = (xmpp_jid:to_bare(FullJidDyn) =:= BareJidDyn),
-    CheckDyn3 = (xmpp_jid:format_jid(JDyn) =:= FullJidDyn),
-    CheckDyn4 = xmpp_jid:is_same_bare_jid(FullJidDyn, <<BareJidDyn/binary, "/alt_res">>),
-    case Check1 andalso Check2 andalso CheckErrs andalso CheckBare andalso CheckFmt andalso CheckSame andalso CheckDyn1 andalso CheckDyn2 andalso CheckDyn3 andalso CheckDyn4 of
-        true -> #{id => <<"unit_jid_parsing">>, title => <<"Unit Tests: JID Parsing, Normalization & RFC 7622 Validation">>, status => <<"passed">>, time_ms => 20, details => <<"Full and bare JIDs parsed, malformed inputs rejected, bare extraction, formatting, and comparison verified across static and dynamic JIDs.">>};
-        false -> #{id => <<"unit_jid_parsing">>, title => <<"Unit Tests: JID Parsing, Normalization & RFC 7622 Validation">>, status => <<"failed">>, time_ms => 20, details => <<"JID parser validation assertion failed.">>}
-    end
+    DynCheck = case xmpp_jid:parse(FullJidDyn) of
+        {ok, JDyn} when is_map(JDyn) ->
+            OkFields = (maps:get(user, JDyn, undefined) =:= RandU) andalso
+                       (maps:get(domain, JDyn, undefined) =:= RandD) andalso
+                       (maps:get(resource, JDyn, undefined) =:= RandR) andalso
+                       (maps:get(bare, JDyn, undefined) =:= BareJidDyn),
+            ToBareDyn = xmpp_jid:to_bare(FullJidDyn),
+            FmtDyn = xmpp_jid:format_jid(JDyn),
+            SameDyn = xmpp_jid:is_same_bare_jid(FullJidDyn, <<BareJidDyn/binary, "/alt_res">>),
+            case OkFields andalso (ToBareDyn =:= BareJidDyn) andalso (FmtDyn =:= FullJidDyn) andalso (SameDyn =:= true) of
+                true -> true;
+                false -> {fail, FullJidDyn, #{parsed => JDyn, to_bare => ToBareDyn, format_jid => FmtDyn, same_bare => SameDyn}}
+            end;
+        OtherDynParse ->
+            {fail, FullJidDyn, OtherDynParse}
+    end,
+    bf_test_evaluator:check_stage(
+        <<"unit_jid_parsing">>,
+        <<"Unit Tests: JID Parsing, Normalization & RFC 7622 Validation">>,
+        20,
+        <<"Full and bare JIDs parsed, malformed inputs rejected, bare extraction, formatting, and comparison verified across static and dynamic JIDs.">>,
+        [
+            {check, <<"parse/1 full JID (alice@localhost/mobile)">>, <<"{ok, #{user => <<\"alice\">>, domain => <<\"localhost\">>, resource => <<\"mobile\">>, bare => <<\"alice@localhost\">>}}">>, ResJ1, OkJ1},
+            {check, <<"parse/1 bare JID (bob@chat.beamforge.io)">>, <<"{ok, #{user => <<\"bob\">>, domain => <<\"chat.beamforge.io\">>, resource => <<>>, bare => <<\"bob@chat.beamforge.io\">>}}">>, ResJ2, OkJ2},
+            {exact, <<"parse/1 reject missing user (@localhost)">>, {error, invalid_jid}, Err1},
+            {exact, <<"parse/1 reject empty domain (alice@)">>, {error, invalid_jid}, Err2},
+            {exact, <<"parse/1 reject empty resource (alice@localhost/)">>, {error, invalid_jid}, Err3},
+            {exact, <<"parse/1 reject empty binary">>, {error, invalid_jid}, Err4},
+            {exact, <<"parse/1 reject extra @ (alice@bob@localhost)">>, {error, invalid_jid}, Err5},
+            {exact, <<"parse/1 reject non-binary term">>, {error, invalid_jid}, Err6},
+            {exact, <<"to_bare/1 from full JID binary">>, <<"alice@localhost">>, BareFromBin},
+            {exact, <<"to_bare/1 from parsed JID map">>, <<"alice@localhost">>, BareFromMap},
+            {exact, <<"to_bare/1 malformed input">>, {error, invalid_jid}, BareErr},
+            {exact, <<"format_jid/1 full JID map">>, <<"charlie@host/pc">>, FmtFull},
+            {exact, <<"format_jid/1 bare JID map">>, <<"charlie@host">>, FmtBare},
+            {exact, <<"is_same_bare_jid/2 same bare different resources">>, true, Same1},
+            {exact, <<"is_same_bare_jid/2 map vs binary">>, true, Same2},
+            {exact, <<"is_same_bare_jid/2 different users">>, false, Diff1},
+            {exact, <<"is_same_bare_jid/2 invalid JID returns false">>, false, DiffBad},
+            {fuzz, <<"Dynamic randomized JID round-trip">>, <<"parsed map, to_bare, format_jid, and is_same_bare_jid succeed for randomized JID">>, DynCheck}
+        ]
+    )
 catch CatchClass_L02_2:CatchReason_L02_2 ->
     #{id => <<"unit_jid_parsing">>, title => <<"Unit Tests: JID Parsing, Normalization & RFC 7622 Validation">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Unit test error: ~p:~p", [CatchClass_L02_2, CatchReason_L02_2]))}
 end,
@@ -11685,35 +12260,48 @@ catch CatchClass_L05_1:CatchReason_L05_1 ->
     #{id => <<"ast_verification">>, title => <<"AST Analysis: binary:copy/1, binary:match/2 & Bit Syntax">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("AST check error: ~p:~p", [CatchClass_L05_1, CatchReason_L05_1]))}
 end,
 S2_UnitFragmentedStreamFraming = try
-    {F1, Rem1} = xmpp_xml_framer:extract_frames(<<>>, <<"<stream:str">>),
-    Check1 = (F1 =:= []) andalso (Rem1 =:= <<"<stream:str">>),
-    {F2, Rem2} = xmpp_xml_framer:extract_frames(Rem1, <<"eam to='localhost'> <auth mechanism='PLAIN'>xyz</auth>">>),
+    Res1 = xmpp_xml_framer:extract_frames(<<>>, <<"<stream:str">>),
+    Rem1 = case Res1 of {_, Rm1} when is_binary(Rm1) -> Rm1; _ -> <<>> end,
+    Res2 = xmpp_xml_framer:extract_frames(Rem1, <<"eam to='localhost'> <auth mechanism='PLAIN'>xyz</auth>">>),
     ExpectedF2 = [
         <<"<stream:stream to='localhost'>">>,
         <<"<auth mechanism='PLAIN'>xyz</auth>">>
     ],
-    Check2 = (F2 =:= ExpectedF2) andalso (Rem2 =:= <<>>),
-    {F3, Rem3} = xmpp_xml_framer:extract_frames(<<>>, <<"<iq id='b_1'><bind><resource>laptop</resource></bind></iq><presence/><ping id='p_42'/><message to='b'>hel">>),
+    Res3 = xmpp_xml_framer:extract_frames(<<>>, <<"<iq id='b_1'><bind><resource>laptop</resource></bind></iq><presence/><ping id='p_42'/><message to='b'>hel">>),
+    Rem3 = case Res3 of {_, Rm3} when is_binary(Rm3) -> Rm3; _ -> <<>> end,
     ExpectedF3 = [
         <<"<iq id='b_1'><bind><resource>laptop</resource></bind></iq>">>,
         <<"<presence/>">>,
         <<"<ping id='p_42'/>">>
     ],
-    Check3 = (F3 =:= ExpectedF3) andalso (Rem3 =:= <<"<message to='b'>hel">>),
-    {F4, Rem4} = xmpp_xml_framer:extract_frames(Rem3, <<"lo</message>   \r\n">>),
-    Check4 = (F4 =:= [<<"<message to='b'>hello</message>">>]) andalso (Rem4 =:= <<>>),
+    Res4 = xmpp_xml_framer:extract_frames(Rem3, <<"lo</message>   \r\n">>),
     %% Dynamic property fuzzing: randomized split stanza reassembly
     RandTag = list_to_binary("dyn_msg_" ++ integer_to_list(rand:uniform(10000))),
     FullStanza = <<"<message to='target'><body>", RandTag/binary, "</body></message>">>,
     SplitIdx = 6 + rand:uniform(byte_size(FullStanza) - 12),
     <<Chunk1:SplitIdx/binary, Chunk2/binary>> = FullStanza,
-    {FDyn1, RemD1} = xmpp_xml_framer:extract_frames(<<>>, Chunk1),
-    {FDyn2, RemD2} = xmpp_xml_framer:extract_frames(RemD1, <<Chunk2/binary, " \r\n">>),
-    CheckDynFramer = (FDyn1 =:= []) andalso (FDyn2 =:= [FullStanza]) andalso (RemD2 =:= <<>>),
-    case Check1 andalso Check2 andalso Check3 andalso Check4 andalso CheckDynFramer of
-        true -> #{id => <<"unit_fragmented_stream_framing">>, title => <<"Unit Tests: Fragmented Chunks & Coalesced XML Frames">>, status => <<"passed">>, time_ms => 25, details => <<"Split stream header, paired tags, self-closing stanzas, and coalesced fragments framed in FIFO order across static and dynamic chunks.">>};
-        false -> #{id => <<"unit_fragmented_stream_framing">>, title => <<"Unit Tests: Fragmented Chunks & Coalesced XML Frames">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Framing assertion failed: ~p", [{F1, Rem1, F2, Rem2, F3, Rem3, F4, Rem4, CheckDynFramer}]))}
-    end
+    DynCheck = case xmpp_xml_framer:extract_frames(<<>>, Chunk1) of
+        {[], RemD1} ->
+            case xmpp_xml_framer:extract_frames(RemD1, <<Chunk2/binary, " \r\n">>) of
+                {[FullStanza], <<>>} -> true;
+                OtherDyn2 -> {fail, {Chunk1, Chunk2}, OtherDyn2}
+            end;
+        OtherDyn1 ->
+            {fail, Chunk1, OtherDyn1}
+    end,
+    bf_test_evaluator:check_stage(
+        <<"unit_fragmented_stream_framing">>,
+        <<"Unit Tests: Fragmented Chunks & Coalesced XML Frames">>,
+        25,
+        <<"Split stream header, paired tags, self-closing stanzas, and coalesced fragments framed in FIFO order across static and dynamic chunks.">>,
+        [
+            {exact, <<"Incomplete stream chunk (<stream:str)">>, {[], <<"<stream:str">>}, Res1},
+            {exact, <<"Complete header + auth stanza across chunks">>, {ExpectedF2, <<>>}, Res2},
+            {exact, <<"Coalesced iq, presence, ping + trailing message fragment">>, {ExpectedF3, <<"<message to='b'>hel">>}, Res3},
+            {exact, <<"Completed message stanza + trimmed trailing whitespace">>, {[<<"<message to='b'>hello</message>">>], <<>>}, Res4},
+            {fuzz, <<"Dynamic split-chunk XML stanza reassembly">>, <<"two split chunks yield the complete stanza and empty remainder">>, DynCheck}
+        ]
+    )
 catch CatchClass_L05_2:CatchReason_L05_2 ->
     #{id => <<"unit_fragmented_stream_framing">>, title => <<"Unit Tests: Fragmented Chunks & Coalesced XML Frames">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Framing test error: ~p:~p", [CatchClass_L05_2, CatchReason_L05_2]))}
 end,
@@ -11748,44 +12336,89 @@ catch CatchClass_L06_1:CatchReason_L06_1 ->
 end,
 S2_UnitFsmHandshake = try
     S0 = xmpp_c2s_fsm:init(<<"localhost">>),
-    wait_for_stream = xmpp_c2s_fsm:get_state(S0),
+    InitState = xmpp_c2s_fsm:get_state(S0),
     %% 1. Reject message in wait_for_stream
-    {error, unexpected_stanza_before_stream, S0} = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m0">>, <<"hi">>}, S0),
+    EvPreStream = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m0">>, <<"hi">>}, S0),
     %% 2. Stream open -> wait_for_sasl with pre-auth features
-    {reply, FeatReply, S1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, S0),
-    CheckState1 = (xmpp_c2s_fsm:get_state(S1) =:= wait_for_sasl) andalso (binary:match(FeatReply, <<"PLAIN">>) =/= nomatch),
+    EvOpen = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, S0),
+    {OkOpen, S1} = case EvOpen of
+        {reply, FeatReply, S1New} ->
+            {(xmpp_c2s_fsm:get_state(S1New) =:= wait_for_sasl) andalso is_binary(FeatReply) andalso (binary:match(FeatReply, <<"PLAIN">>) =/= nomatch), S1New};
+        _ ->
+            {false, S0}
+    end,
     %% 3. Reject chat & bad base64 in wait_for_sasl
-    {error, not_authorized, S1} = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m1">>, <<"hi">>}, S1),
-    {error, invalid_credentials, S1} = xmpp_c2s_fsm:handle_event({auth_plain, <<"!!!not_base64!!!">>}, S1),
+    EvNoAuth = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m1">>, <<"hi">>}, S1),
+    EvBadAuth = xmpp_c2s_fsm:handle_event({auth_plain, <<"!!!not_base64!!!">>}, S1),
     %% 4. SASL PLAIN auth -> authenticated
     Token = base64:encode(<<0, "alice", 0, "secret">>),
-    {reply, SuccessReply, S2} = xmpp_c2s_fsm:handle_event({auth_plain, Token}, S1),
-    CheckState2 = (xmpp_c2s_fsm:get_state(S2) =:= authenticated) andalso (binary:match(SuccessReply, <<"success">>) =/= nomatch),
+    EvAuth = xmpp_c2s_fsm:handle_event({auth_plain, Token}, S1),
+    {OkAuth, S2} = case EvAuth of
+        {reply, SuccessReply, S2New} ->
+            {(xmpp_c2s_fsm:get_state(S2New) =:= authenticated) andalso is_binary(SuccessReply) andalso (binary:match(SuccessReply, <<"success">>) =/= nomatch), S2New};
+        _ ->
+            {false, S1}
+    end,
     %% 5. Reject non-bind event in authenticated
-    {error, expected_bind, S2} = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m2">>, <<"hi">>}, S2),
+    EvExpBind = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m2">>, <<"hi">>}, S2),
     %% 6. Resource bind -> session_established
-    {reply, BindReply, S3} = xmpp_c2s_fsm:handle_event({bind_resource, <<"bind_1">>, <<"desktop">>}, S2),
-    CheckState3 = (xmpp_c2s_fsm:get_state(S3) =:= session_established) andalso
-                  (maps:get(full_jid, S3) =:= <<"alice@localhost/desktop">>) andalso
-                  (binary:match(BindReply, <<"alice@localhost/desktop">>) =/= nomatch),
+    EvBind = xmpp_c2s_fsm:handle_event({bind_resource, <<"bind_1">>, <<"desktop">>}, S2),
+    {OkBind, S3} = case EvBind of
+        {reply, BindReply, S3New} when is_map(S3New) ->
+            {(xmpp_c2s_fsm:get_state(S3New) =:= session_established) andalso
+             (maps:get(full_jid, S3New, undefined) =:= <<"alice@localhost/desktop">>) andalso
+             is_binary(BindReply) andalso
+             (binary:match(BindReply, <<"alice@localhost/desktop">>) =/= nomatch), S3New};
+        _ ->
+            {false, S2}
+    end,
     %% 7. Chat message & presence in session_established
-    {ok, {routed, <<"bob@localhost">>}, S3} = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m_2">>, <<"Hey!">>}, S3),
-    {ok, {presence_updated, <<"available">>}, S3} = xmpp_c2s_fsm:handle_event({presence, <<"available">>}, S3),
+    EvChat = xmpp_c2s_fsm:handle_event({chat_message, <<"bob@localhost">>, <<"m_2">>, <<"Hey!">>}, S3),
+    EvPres = xmpp_c2s_fsm:handle_event({presence, <<"available">>}, S3),
     %% Dynamic property fuzzing: randomized SASL auth credentials and resource binding
     RandUserFsm = list_to_binary("fsm_u_" ++ integer_to_list(rand:uniform(10000))),
     RandPassFsm = list_to_binary("fsm_p_" ++ integer_to_list(rand:uniform(10000))),
     RandTokenFsm = base64:encode(<<0, RandUserFsm/binary, 0, RandPassFsm/binary>>),
     RandResFsm = list_to_binary("res_" ++ integer_to_list(rand:uniform(10000))),
-    FsmS0 = xmpp_c2s_fsm:init(<<"localhost">>),
-    {reply, _, FsmS1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, FsmS0),
-    {reply, _, FsmS2} = xmpp_c2s_fsm:handle_event({auth_plain, RandTokenFsm}, FsmS1),
-    {reply, FsmBindReply, FsmS3} = xmpp_c2s_fsm:handle_event({bind_resource, <<"bind_dyn">>, RandResFsm}, FsmS2),
     ExpFullJid = <<RandUserFsm/binary, "@localhost/", RandResFsm/binary>>,
-    CheckDynFsm = (maps:get(full_jid, FsmS3) =:= ExpFullJid) andalso (binary:match(FsmBindReply, ExpFullJid) =/= nomatch),
-    case CheckState1 andalso CheckState2 andalso CheckState3 andalso CheckDynFsm of
-        true -> #{id => <<"unit_fsm_handshake">>, title => <<"Unit Tests: Complete C2S Handshake Transitions & Security Gates">>, status => <<"passed">>, time_ms => 20, details => <<"Strict state sequence enforced; pre-auth stanzas rejected; SASL PLAIN decoded; Full JID bound and stanzas routed across static and dynamic sessions.">>};
-        false -> #{id => <<"unit_fsm_handshake">>, title => <<"Unit Tests: Complete C2S Handshake Transitions & Security Gates">>, status => <<"failed">>, time_ms => 20, details => <<"FSM handshake assertion failed.">>}
-    end
+    DynCheck = case xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, xmpp_c2s_fsm:init(<<"localhost">>)) of
+        {reply, _, FsmS1} ->
+            case xmpp_c2s_fsm:handle_event({auth_plain, RandTokenFsm}, FsmS1) of
+                {reply, _, FsmS2} ->
+                    case xmpp_c2s_fsm:handle_event({bind_resource, <<"bind_dyn">>, RandResFsm}, FsmS2) of
+                        {reply, FsmBindReply, FsmS3} when is_map(FsmS3) ->
+                            case (maps:get(full_jid, FsmS3, undefined) =:= ExpFullJid) andalso is_binary(FsmBindReply) andalso (binary:match(FsmBindReply, ExpFullJid) =/= nomatch) of
+                                true -> true;
+                                false -> {fail, ExpFullJid, #{full_jid => maps:get(full_jid, FsmS3, undefined), reply => FsmBindReply}}
+                            end;
+                        OtherBind ->
+                            {fail, {bind_resource, RandResFsm}, OtherBind}
+                    end;
+                OtherAuth ->
+                    {fail, {auth_plain, RandUserFsm}, OtherAuth}
+            end;
+        OtherOpen ->
+            {fail, stream_open, OtherOpen}
+    end,
+    bf_test_evaluator:check_stage(
+        <<"unit_fsm_handshake">>,
+        <<"Unit Tests: Complete C2S Handshake Transitions & Security Gates">>,
+        20,
+        <<"Strict state sequence enforced; pre-auth stanzas rejected; SASL PLAIN decoded; Full JID bound and stanzas routed across static and dynamic sessions.">>,
+        [
+            {exact, <<"initial FSM state">>, wait_for_stream, InitState},
+            {exact, <<"reject chat_message in wait_for_stream">>, {error, unexpected_stanza_before_stream, S0}, EvPreStream},
+            {check, <<"stream_open transitions to wait_for_sasl with PLAIN feature">>, <<"{reply, FeatReplyContainingPLAIN, NextState(wait_for_sasl)}">>, EvOpen, OkOpen},
+            {exact, <<"reject chat_message before authentication">>, {error, not_authorized, S1}, EvNoAuth},
+            {exact, <<"reject invalid Base64 SASL credentials">>, {error, invalid_credentials, S1}, EvBadAuth},
+            {check, <<"auth_plain transitions to authenticated with success stanza">>, <<"{reply, SuccessStanza, NextState(authenticated)}">>, EvAuth, OkAuth},
+            {exact, <<"reject chat_message before resource bind">>, {error, expected_bind, S2}, EvExpBind},
+            {check, <<"bind_resource transitions to session_established with full_jid">>, <<"{reply, BindStanzaContainingFullJid, NextState(session_established)}">>, EvBind, OkBind},
+            {exact, <<"route chat_message in session_established">>, {ok, {routed, <<"bob@localhost">>}, S3}, EvChat},
+            {exact, <<"update presence in session_established">>, {ok, {presence_updated, <<"available">>}, S3}, EvPres},
+            {fuzz, <<"Dynamic C2S handshake & resource bind">>, <<"randomized user/resource completes stream_open -> auth_plain -> bind_resource">>, DynCheck}
+        ]
+    )
 catch CatchClass_L06_2:CatchReason_L06_2 ->
     #{id => <<"unit_fsm_handshake">>, title => <<"Unit Tests: Complete C2S Handshake Transitions & Security Gates">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("FSM error: ~p:~p", [CatchClass_L06_2, CatchReason_L06_2]))}
 end,
@@ -11830,33 +12463,54 @@ S2_UnitLifecycleAndRouting = try
     S2 = xmpp_presence_router:upsert_session(S1, <<"alice@host/phone">>, 5, PPhone, #{}),
     S3 = xmpp_presence_router:upsert_session(S2, <<"alice@host/desktop1">>, 10, PDesk1, #{}),
     S4 = xmpp_presence_router:upsert_session(S3, <<"alice@host/desktop2">>, 200, PDesk2, #{}),
-    CheckClamp = (lists:keymember(-128, 5, S1)) andalso (lists:keymember(127, 5, S4)),
+    ClampMinOk = is_list(S1) andalso lists:keymember(-128, 5, S1),
+    ClampMaxOk = is_list(S4) andalso lists:keymember(127, 5, S4),
     S3Upsert = xmpp_presence_router:upsert_session(S4, <<"alice@host/desktop2">>, 10, PDesk2, #{}),
-    CheckOverwrite = (length(S3Upsert) =:= 4),
+    OverwriteLen = case is_list(S3Upsert) of true -> length(S3Upsert); false -> invalid end,
     %% 1. Full JID exact match
-    {route_online, [TargetPhone]} = xmpp_presence_router:resolve_message_targets(S3Upsert, <<"alice@host/phone">>),
-    CheckFull = (TargetPhone =:= PPhone),
+    FullRes = xmpp_presence_router:resolve_message_targets(S3Upsert, <<"alice@host/phone">>),
     %% 2. Bare JID highest priority tie (PDesk1 and PDesk2 both priority 10)
-    {route_online, TiedPids} = xmpp_presence_router:resolve_message_targets(S3Upsert, <<"alice@host">>),
-    CheckTied = (lists:sort(TiedPids) =:= lists:sort([PDesk1, PDesk2])),
+    TiedRes = xmpp_presence_router:resolve_message_targets(S3Upsert, <<"alice@host">>),
+    TiedOk = case TiedRes of
+        {route_online, TiedPids} when is_list(TiedPids) -> lists:sort(TiedPids) =:= lists:sort([PDesk1, PDesk2]);
+        _ -> false
+    end,
     %% 3. Negative priority exclusion: remove desktop1, desktop2, phone -> only watch remains with priority -128
     S5 = xmpp_presence_router:remove_session_by_pid(S3Upsert, PDesk1),
     S6 = xmpp_presence_router:remove_session_by_pid(S5, PDesk2),
     S7 = xmpp_presence_router:remove_session_by_pid(S6, PPhone),
     OfflineRes = xmpp_presence_router:resolve_message_targets(S7, <<"alice@host">>),
-    CheckNeg = (OfflineRes =:= {store_offline, <<"alice@host">>}),
     %% Dynamic property fuzzing: randomized priority tie-breaking
     PDynA = spawn(fun() -> ok end),
     PDynB = spawn(fun() -> ok end),
     RandPrioRouter = 15 + rand:uniform(40),
     DynRouterS1 = xmpp_presence_router:upsert_session([], <<"dyn_user@host/resA">>, RandPrioRouter, PDynA, #{}),
     DynRouterS2 = xmpp_presence_router:upsert_session(DynRouterS1, <<"dyn_user@host/resB">>, RandPrioRouter, PDynB, #{}),
-    {route_online, DynTiedPids} = xmpp_presence_router:resolve_message_targets(DynRouterS2, <<"dyn_user@host">>),
-    CheckDynTied = (lists:sort(DynTiedPids) =:= lists:sort([PDynA, PDynB])),
-    case CheckClamp andalso CheckOverwrite andalso CheckFull andalso CheckTied andalso CheckNeg andalso CheckDynTied of
-        true -> #{id => <<"unit_priority_routing">>, title => <<"Unit Tests: RFC 6121 Priority Routing & Negative Priority Exclusion">>, status => <<"passed">>, time_ms => 20, details => <<"Priority clamping (-128..127), Full JID routing, tied priorities, and negative priority offline fallback verified across static and dynamic sessions.">>};
-        false -> #{id => <<"unit_priority_routing">>, title => <<"Unit Tests: RFC 6121 Priority Routing & Negative Priority Exclusion">>, status => <<"failed">>, time_ms => 20, details => <<"Priority routing or clamping assertion failed.">>}
-    end
+    DynRes = xmpp_presence_router:resolve_message_targets(DynRouterS2, <<"dyn_user@host">>),
+    DynOk = case DynRes of
+        {route_online, DynTiedPids} when is_list(DynTiedPids) ->
+            case lists:sort(DynTiedPids) =:= lists:sort([PDynA, PDynB]) of
+                true -> true;
+                false -> {fail, RandPrioRouter, DynRes}
+            end;
+        OtherDynRouter ->
+            {fail, RandPrioRouter, OtherDynRouter}
+    end,
+    bf_test_evaluator:check_stage(
+        <<"unit_priority_routing">>,
+        <<"Unit Tests: RFC 6121 Priority Routing & Negative Priority Exclusion">>,
+        20,
+        <<"Priority clamping (-128..127), Full JID routing, tied priorities, and negative priority offline fallback verified across static and dynamic sessions.">>,
+        [
+            {check, <<"clamp negative priority to -128">>, <<"session tuple containing priority -128">>, S1, ClampMinOk},
+            {check, <<"clamp excessive priority to 127">>, <<"session tuple containing priority 127">>, S4, ClampMaxOk},
+            {exact, <<"upsert_session/5 updates existing full JID without duplicating">>, 4, OverwriteLen},
+            {exact, <<"resolve_message_targets/2 full JID match">>, {route_online, [PPhone]}, FullRes},
+            {check, <<"resolve_message_targets/2 tied highest priorities for bare JID">>, list_to_binary(io_lib:format("{route_online, ~p}", [lists:sort([PDesk1, PDesk2])])), TiedRes, TiedOk},
+            {exact, <<"resolve_message_targets/2 excludes negative priorities -> store_offline">>, {store_offline, <<"alice@host">>}, OfflineRes},
+            {fuzz, <<"Dynamic randomized priority tie-breaking">>, <<"equal positive priorities both receive bare JID delivery">>, DynOk}
+        ]
+    )
 catch CatchClass_L08_2:CatchReason_L08_2 ->
     #{id => <<"unit_priority_routing">>, title => <<"Unit Tests: RFC 6121 Priority Routing & Negative Priority Exclusion">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Routing error: ~p:~p", [CatchClass_L08_2, CatchReason_L08_2]))}
 end,
@@ -11883,10 +12537,17 @@ S3_UnitPresenceBroadcast = try
     DeliveredCount = xmpp_presence_router:broadcast_presence(BS4, Roster, <<"alice@host/phone">>, <<"<presence type='available'/>">>),
     GotAcks = [receive {ack, T} -> T after 600 -> timeout end || T <- [c1, c2, self_res]],
     SenderUntouched = receive {xmpp_presence, _, _} -> false after 20 -> true end,
-    case (DeliveredCount =:= 3) andalso (lists:sort(GotAcks) =:= [c1, c2, self_res]) andalso SenderUntouched of
-        true -> #{id => <<"unit_presence_broadcast">>, title => <<"Unit Tests: Roster Presence Fan-Out & Self-Resource Delivery">>, status => <<"passed">>, time_ms => 25, details => <<"Presence {xmpp_presence, SenderFullJid, Stanza} delivered to 2 contacts and 1 alternate resource; sender omitted.">>};
-        false -> #{id => <<"unit_presence_broadcast">>, title => <<"Unit Tests: Roster Presence Fan-Out & Self-Resource Delivery">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Delivered=~p Acks=~p SenderUntouched=~p", [DeliveredCount, GotAcks, SenderUntouched]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"unit_presence_broadcast">>,
+        <<"Unit Tests: Roster Presence Fan-Out & Self-Resource Delivery">>,
+        25,
+        <<"Presence {xmpp_presence, SenderFullJid, Stanza} delivered to 2 contacts and 1 alternate resource; sender omitted.">>,
+        [
+            {exact, <<"broadcast_presence/4 delivered count">>, 3, DeliveredCount},
+            {exact, <<"broadcast_presence/4 recipient acknowledgements">>, [c1, c2, self_res], lists:sort(GotAcks)},
+            {exact, <<"sender session excluded from own presence broadcast">>, true, SenderUntouched}
+        ]
+    )
 catch CatchClass_L08_3:CatchReason_L08_3 ->
     #{id => <<"unit_presence_broadcast">>, title => <<"Unit Tests: Roster Presence Fan-Out & Self-Resource Delivery">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Presence broadcast error: ~p:~p", [CatchClass_L08_3, CatchReason_L08_3]))}
 end,
@@ -11924,34 +12585,39 @@ catch C1:R1 ->
 end,
 
 S2 = try
-    {ok, {SupFlags, ChildSpecs}} = xmpp_sup:init([]),
-    Strat = maps:get(strategy, SupFlags, undefined),
-    Int = maps:get(intensity, SupFlags, undefined),
-    Per = maps:get(period, SupFlags, undefined),
-    ChildIds = [maps:get(id, Spec, undefined) || Spec <- ChildSpecs],
-    CheckStrat = (Strat =:= rest_for_one),
-    CheckLimits = (Int =:= 5) andalso (Per =:= 10),
-    CheckOrder = (ChildIds =:= [xmpp_session_registry, xmpp_router]),
-    CheckChildDetails = lists:all(fun(Spec) ->
-        Id = maps:get(id, Spec, undefined),
-        maps:get(restart, Spec, undefined) =:= permanent andalso
-        maps:get(type, Spec, undefined) =:= worker andalso
-        maps:get(shutdown, Spec, undefined) =:= 2000 andalso
-        maps:get(start, Spec, undefined) =:= {Id, start_link, []} andalso
-        maps:get(modules, Spec, undefined) =:= [Id]
-    end, ChildSpecs),
-    case CheckStrat andalso CheckLimits andalso CheckOrder andalso CheckChildDetails of
-        true ->
-            #{id => <<"m1_ast_supervision_spec">>,
-              title => <<"Supervision Spec: rest_for_one & Ordered Child Specs">>,
-              status => <<"passed">>, time_ms => 20,
-              details => <<"Strategy rest_for_one with intensity 5, period 10, permanent workers (shutdown 2000), and order [xmpp_session_registry, xmpp_router] verified.">>};
-        false ->
-            #{id => <<"m1_ast_supervision_spec">>,
-              title => <<"Supervision Spec: rest_for_one & Ordered Child Specs">>,
-              status => <<"failed">>, time_ms => 20,
-              details => list_to_binary(io_lib:format("Strat: ~p, Int: ~p, Per: ~p, Order: ~p, DetailsOk: ~p", [Strat, Int, Per, ChildIds, CheckChildDetails]))}
-    end
+    InitRes = xmpp_sup:init([]),
+    {Strat, Int, Per, ChildIds, ChildDetailsOk} = case InitRes of
+        {ok, {SupFlags, ChildSpecs}} when is_map(SupFlags), is_list(ChildSpecs) ->
+            SpecsOk = lists:all(fun(Spec) ->
+                is_map(Spec) andalso
+                (begin Id = maps:get(id, Spec, undefined),
+                       maps:get(restart, Spec, undefined) =:= permanent andalso
+                       maps:get(type, Spec, undefined) =:= worker andalso
+                       maps:get(shutdown, Spec, undefined) =:= 2000 andalso
+                       maps:get(start, Spec, undefined) =:= {Id, start_link, []} andalso
+                       maps:get(modules, Spec, undefined) =:= [Id]
+                 end)
+            end, ChildSpecs),
+            {maps:get(strategy, SupFlags, undefined),
+             maps:get(intensity, SupFlags, undefined),
+             maps:get(period, SupFlags, undefined),
+             [maps:get(id, Spec, undefined) || Spec <- ChildSpecs],
+             SpecsOk};
+        _ ->
+            {invalid_init, undefined, undefined, [], false}
+    end,
+    bf_test_evaluator:check_stage(
+        <<"m1_ast_supervision_spec">>,
+        <<"Supervision Spec: rest_for_one & Ordered Child Specs">>,
+        20,
+        <<"Strategy rest_for_one with intensity 5, period 10, permanent workers (shutdown 2000), and order [xmpp_session_registry, xmpp_router] verified.">>,
+        [
+            {exact, <<"supervisor strategy">>, rest_for_one, Strat},
+            {exact, <<"supervisor restart intensity & period">>, {5, 10}, {Int, Per}},
+            {exact, <<"ordered child spec IDs">>, [xmpp_session_registry, xmpp_router], ChildIds},
+            {exact, <<"all child specs permanent workers with shutdown 2000">>, true, ChildDetailsOk}
+        ]
+    )
 catch C2:R2 ->
     #{id => <<"m1_ast_supervision_spec">>,
       title => <<"Supervision Spec: rest_for_one & Ordered Child Specs">>,
@@ -11960,24 +12626,25 @@ catch C2:R2 ->
 end,
 
 S3 = try
-    {ok, SupPid} = xmpp_sup:start_link(),
-    RegPid = whereis(xmpp_session_registry),
-    RouterPid = whereis(xmpp_router),
-    CheckAlive = is_pid(SupPid) andalso is_pid(RegPid) andalso is_pid(RouterPid) andalso is_process_alive(RegPid) andalso is_process_alive(RouterPid),
-    StopRes = xmpp_sup:stop(),
-    CheckStopped = (StopRes =:= ok) andalso (whereis(xmpp_sup) =:= undefined),
-    case CheckAlive andalso CheckStopped of
-        true ->
-            #{id => <<"m1_supervisor_boot_test">>,
-              title => <<"Runtime Boot & Stop: Worker Processes Started & Cleanly Shutdown">>,
-              status => <<"passed">>, time_ms => 25,
-              details => <<"xmpp_sup booted both registry and router as permanent workers and stopped cleanly via stop/0.">>};
-        false ->
-            #{id => <<"m1_supervisor_boot_test">>,
-              title => <<"Runtime Boot & Stop: Worker Processes Started & Cleanly Shutdown">>,
-              status => <<"failed">>, time_ms => 25,
-              details => list_to_binary(io_lib:format("CheckAlive: ~p, CheckStopped: ~p", [CheckAlive, CheckStopped]))}
-    end
+    StartRes = xmpp_sup:start_link(),
+    SupAlive = case StartRes of {ok, Sp} -> is_pid(Sp) andalso is_process_alive(Sp); _ -> false end,
+    RegAlive = is_pid(whereis(xmpp_session_registry)) andalso is_process_alive(whereis(xmpp_session_registry)),
+    RouterAlive = is_pid(whereis(xmpp_router)) andalso is_process_alive(whereis(xmpp_router)),
+    StopRes = (catch xmpp_sup:stop()),
+    SupGone = (whereis(xmpp_sup) =:= undefined),
+    bf_test_evaluator:check_stage(
+        <<"m1_supervisor_boot_test">>,
+        <<"Runtime Boot & Stop: Worker Processes Started & Cleanly Shutdown">>,
+        25,
+        <<"xmpp_sup booted both registry and router as permanent workers and stopped cleanly via stop/0.">>,
+        [
+            {check, <<"xmpp_sup:start_link/0 returns live supervisor PID">>, <<"{ok, SupPid}">>, StartRes, SupAlive},
+            {exact, <<"xmpp_session_registry process registered & alive">>, true, RegAlive},
+            {exact, <<"xmpp_router process registered & alive">>, true, RouterAlive},
+            {exact, <<"xmpp_sup:stop/0 returns ok">>, ok, StopRes},
+            {exact, <<"xmpp_sup unregistered after stop/0">>, true, SupGone}
+        ]
+    )
 catch C3:R3 ->
     #{id => <<"m1_supervisor_boot_test">>,
       title => <<"Runtime Boot & Stop: Worker Processes Started & Cleanly Shutdown">>,
@@ -11986,22 +12653,32 @@ catch C3:R3 ->
 end,
 
 S4 = try
-    {ok, SupPid2} = xmpp_sup:start_link(),
-    Children = supervisor:which_children(SupPid2),
-    CheckCount = (length(Children) =:= 2),
-    PermanentWorkers = lists:all(fun({_Id, _Pid, Type, Modules}) -> (Type =:= worker) andalso is_list(Modules) end, Children),
-    xmpp_sup:stop(),
-    case CheckCount andalso PermanentWorkers of
-        true ->
-            #{id => <<"m1_smoke_integration">>,
-              title => <<"Integration Smoke: Child Specifications & Types">>,
-              status => <<"passed">>, time_ms => 20,
-              details => <<"supervisor:which_children verified 2 permanent worker specifications under xmpp_sup.">>};
-        false ->
-            #{id => <<"m1_smoke_integration">>,
-              title => <<"Integration Smoke: Child Specifications & Types">>,
-              status => <<"failed">>, time_ms => 20,
-              details => list_to_binary(io_lib:format("Children: ~p", [Children]))}
+    case xmpp_sup:start_link() of
+        {ok, SupPid2} ->
+            try
+                Children = supervisor:which_children(SupPid2),
+                PermanentWorkers = lists:all(fun({_Id, _Pid, Type, Modules}) -> (Type =:= worker) andalso is_list(Modules) end, Children),
+                bf_test_evaluator:check_stage(
+                    <<"m1_smoke_integration">>,
+                    <<"Integration Smoke: Child Specifications & Types">>,
+                    20,
+                    <<"supervisor:which_children verified 2 permanent worker specifications under xmpp_sup.">>,
+                    [
+                        {exact, <<"supervisor:which_children/1 child count">>, 2, length(Children)},
+                        {exact, <<"all active children report worker type & modules">>, true, PermanentWorkers}
+                    ]
+                )
+            after
+                catch xmpp_sup:stop()
+            end;
+        StartErr ->
+            bf_test_evaluator:check_stage(
+                <<"m1_smoke_integration">>,
+                <<"Integration Smoke: Child Specifications & Types">>,
+                20,
+                <<"">>,
+                [{check, <<"xmpp_sup:start_link/0">>, <<"{ok, SupPid}">>, StartErr, false}]
+            )
     end
 catch C4:R4 ->
     #{id => <<"m1_smoke_integration">>,
@@ -12049,25 +12726,22 @@ S2 = try
     }),
     %% Heap memory unpinning check
     BigBin = <<"  <message id='msg_secret_123' to='bob@localhost'><body>Data: ", (binary:copy(<<"Z">>, 4096))/binary, "</body></message>">>,
-    {[{chat_message, Id, _To, _Body}], <<>>} = xmpp_stream_parser:feed_chunk(<<>>, BigBin),
-    RefSize = binary:referenced_byte_size(Id),
-    case {AstRes, RefSize < 500} of
-        {{ok, _}, true} ->
-            #{id => <<"m2_ast_memory_safety">>,
-              title => <<"AST & Memory Safety: Sub-Binary Heap Unpinning (binary:copy/1)">>,
-              status => <<"passed">>, time_ms => 20,
-              details => list_to_binary(io_lib:format("Verified binary:copy/1 + binary:match/2 AST calls; Id unpinned from 4KB source (referenced_byte_size: ~p bytes).", [RefSize]))};
-        {{error, AstErr}, _} ->
-            #{id => <<"m2_ast_memory_safety">>,
-              title => <<"AST & Memory Safety: Sub-Binary Heap Unpinning (binary:copy/1)">>,
-              status => <<"failed">>, time_ms => 20,
-              details => list_to_binary(io_lib:format("AST violation: ~p", [AstErr]))};
-        {_, false} ->
-            #{id => <<"m2_ast_memory_safety">>,
-              title => <<"AST & Memory Safety: Sub-Binary Heap Unpinning (binary:copy/1)">>,
-              status => <<"failed">>, time_ms => 20,
-              details => list_to_binary(io_lib:format("Sub-binary retention leak detected! referenced_byte_size: ~p bytes (expected < 500). Call binary:copy/1 on extracted values.", [RefSize]))}
-    end
+    FeedBigRes = xmpp_stream_parser:feed_chunk(<<>>, BigBin),
+    RefSize = case FeedBigRes of
+        {[{chat_message, Id, _To, _Body}], <<>>} when is_binary(Id) -> binary:referenced_byte_size(Id);
+        _ -> 999999
+    end,
+    AstOk = case AstRes of {ok, _} -> true; _ -> false end,
+    bf_test_evaluator:check_stage(
+        <<"m2_ast_memory_safety">>,
+        <<"AST & Memory Safety: Sub-Binary Heap Unpinning (binary:copy/1)">>,
+        20,
+        list_to_binary(io_lib:format("Verified binary:copy/1 + binary:match/2 AST calls; Id unpinned from 4KB source (referenced_byte_size: ~p bytes).", [RefSize])),
+        [
+            {check, <<"AST verifier (binary:copy/1 & binary:match/2)">>, <<"{ok, verified}">>, AstRes, AstOk},
+            {check, <<"Sub-binary heap unpinning on 4KB input (binary:referenced_byte_size < 500)">>, <<"integer < 500 bytes">>, {ref_bytes, RefSize, FeedBigRes}, (RefSize < 500)}
+        ]
+    )
 catch C2:R2 ->
     #{id => <<"m2_ast_memory_safety">>,
       title => <<"AST & Memory Safety: Sub-Binary Heap Unpinning">>,
@@ -12077,10 +12751,14 @@ end,
 
 S3 = try
     B0 = xmpp_stream_parser:new_buffer(),
-    {E1, B1} = xmpp_stream_parser:feed_chunk(B0, <<"<stream:st">>),
-    {E2, B2} = xmpp_stream_parser:feed_chunk(B1, <<"ream to='localhost'>">>),
-    {E3, B3} = xmpp_stream_parser:feed_chunk(B2, <<"<ping id='p1'/><auth mechanism='PLAIN'>token</auth><iq id='b1'><resource>desk</resource></iq><message id='m1' to='bob@localhost'><body>Hel">>),
-    {E4, B4} = xmpp_stream_parser:feed_chunk(B3, <<"lo</body></message></stream:stream>">>),
+    Step1 = xmpp_stream_parser:feed_chunk(B0, <<"<stream:st">>),
+    {E1, B1} = case Step1 of {L1, Rem1} when is_list(L1) -> {L1, Rem1}; _ -> {[], <<>>} end,
+    Step2 = xmpp_stream_parser:feed_chunk(B1, <<"ream to='localhost'>">>),
+    {E2, B2} = case Step2 of {L2, Rem2} when is_list(L2) -> {L2, Rem2}; _ -> {[], <<>>} end,
+    Step3 = xmpp_stream_parser:feed_chunk(B2, <<"<ping id='p1'/><auth mechanism='PLAIN'>token</auth><iq id='b1'><resource>desk</resource></iq><message id='m1' to='bob@localhost'><body>Hel">>),
+    {E3, B3} = case Step3 of {L3, Rem3} when is_list(L3) -> {L3, Rem3}; _ -> {[], <<>>} end,
+    Step4 = xmpp_stream_parser:feed_chunk(B3, <<"lo</body></message></stream:stream>">>),
+    {E4, B4} = case Step4 of {L4, Rem4} when is_list(L4) -> {L4, Rem4}; _ -> {[], invalid} end,
     All = E1 ++ E2 ++ E3 ++ E4,
     Expected = [
         {stream_open, <<"localhost">>},
@@ -12090,18 +12768,16 @@ S3 = try
         {chat_message, <<"m1">>, <<"bob@localhost">>, <<"Hello">>},
         stream_close
     ],
-    case (All =:= Expected) andalso (B4 =:= <<>>) of
-        true ->
-            #{id => <<"m2_fragmented_stream_parsing">>,
-              title => <<"Incremental Framing: All 6 Stanza Types Across TCP Splits">>,
-              status => <<"passed">>, time_ms => 25,
-              details => <<"Successfully assembled fragmented TCP chunks for stream_open, ping, sasl_auth, iq_bind, chat_message, and stream_close.">>};
-        false ->
-            #{id => <<"m2_fragmented_stream_parsing">>,
-              title => <<"Incremental Framing: All 6 Stanza Types Across TCP Splits">>,
-              status => <<"failed">>, time_ms => 25,
-              details => list_to_binary(io_lib:format("Events: ~p, Buf: ~p", [All, B4]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"m2_fragmented_stream_parsing">>,
+        <<"Incremental Framing: All 6 Stanza Types Across TCP Splits">>,
+        25,
+        <<"Successfully assembled fragmented TCP chunks for stream_open, ping, sasl_auth, iq_bind, chat_message, and stream_close.">>,
+        [
+            {exact, <<"accumulated events across 4 fragmented TCP chunks">>, Expected, All},
+            {exact, <<"remaining buffer after </stream:stream>">>, <<>>, B4}
+        ]
+    )
 catch C3:R3 ->
     #{id => <<"m2_fragmented_stream_parsing">>,
       title => <<"Incremental Framing">>,
@@ -12117,19 +12793,21 @@ S4 = try
     RandTagVal = list_to_binary("Val_" ++ integer_to_list(rand:uniform(10000))),
     DynAttrVal = xmpp_stream_parser:extract_attr(<<"<stream:stream to='", RandDomain/binary, "' version='1.0'>">>, <<"to">>),
     DynBodyVal = xmpp_stream_parser:extract_tag_body(<<"<message><body>", RandTagVal/binary, "</body></message>">>, <<"body">>),
-    DynHelpersOk = (DynAttrVal =:= RandDomain) andalso (DynBodyVal =:= RandTagVal),
-    case (AttrVal =:= <<"example.org">>) andalso (BodyVal =:= <<"Hello BeamForge!">>) andalso DynHelpersOk of
-        true ->
-            #{id => <<"m2_subbinary_heap_retention">>,
-              title => <<"XML Helpers: Tag Body & Attribute Extractors">>,
-              status => <<"passed">>, time_ms => 15,
-              details => <<"extract_attr/2 and extract_tag_body/2 accurately parsed values with boundary safety across static and dynamic tags.">>};
-        false ->
-            #{id => <<"m2_subbinary_heap_retention">>,
-              title => <<"XML Helpers: Tag Body & Attribute Extractors">>,
-              status => <<"failed">>, time_ms => 15,
-              details => list_to_binary(io_lib:format("Attr: ~p, Body: ~p, DynHelpersOk: ~p", [AttrVal, BodyVal, DynHelpersOk]))}
-    end
+    DynCheck = case {DynAttrVal =:= RandDomain, DynBodyVal =:= RandTagVal} of
+        {true, true} -> true;
+        _ -> {fail, {RandDomain, RandTagVal}, {DynAttrVal, DynBodyVal}}
+    end,
+    bf_test_evaluator:check_stage(
+        <<"m2_subbinary_heap_retention">>,
+        <<"XML Helpers: Tag Body & Attribute Extractors">>,
+        15,
+        <<"extract_attr/2 and extract_tag_body/2 accurately parsed values with boundary safety across static and dynamic tags.">>,
+        [
+            {exact, <<"extract_attr/2 ('to' attribute)">>, <<"example.org">>, AttrVal},
+            {exact, <<"extract_tag_body/2 (<body> inner text)">>, <<"Hello BeamForge!">>, BodyVal},
+            {fuzz, <<"Dynamic randomized attribute & tag body extraction">>, <<"extract_attr/2 and extract_tag_body/2 extract randomized values cleanly">>, DynCheck}
+        ]
+    )
 catch C4:R4 ->
     #{id => <<"m2_subbinary_heap_retention">>,
       title => <<"XML Helpers">>,
@@ -12176,27 +12854,23 @@ S2 = try
     AstRes = bf_ast_verifier:verify_rules(SrcPath, BeamBin, #{
         required_remote_calls => [{ets, new, 2}, {erlang, monitor, 2}, {erlang, demonitor, 2}]
     }),
-    {ok, _} = xmpp_session_registry:start_link(),
+    StartReg = xmpp_session_registry:start_link(),
     TabInfo = ets:info(xmpp_sessions_tab),
     Protection = case is_list(TabInfo) of true -> proplists:get_value(protection, TabInfo); false -> undefined end,
     ReadConc = case is_list(TabInfo) of true -> proplists:get_value(read_concurrency, TabInfo); false -> undefined end,
-    case {AstRes, Protection =:= public andalso ReadConc =:= true} of
-        {{ok, _}, true} ->
-            #{id => <<"m3_ast_ets_spec">>,
-              title => <<"ETS & AST Spec: Public Table, Read Concurrency & Monitors">>,
-              status => <<"passed">>, time_ms => 20,
-              details => <<"Verified ets:new/2, erlang:monitor/2, erlang:demonitor/2 AST calls and xmpp_sessions_tab {public, read_concurrency}.">>};
-        {{error, AstErr}, _} ->
-            #{id => <<"m3_ast_ets_spec">>,
-              title => <<"ETS & AST Spec: Public Table, Read Concurrency & Monitors">>,
-              status => <<"failed">>, time_ms => 20,
-              details => list_to_binary(io_lib:format("AST violation: ~p", [AstErr]))};
-        {_, false} ->
-            #{id => <<"m3_ast_ets_spec">>,
-              title => <<"ETS & AST Spec: Public Table, Read Concurrency & Monitors">>,
-              status => <<"failed">>, time_ms => 20,
-              details => list_to_binary(io_lib:format("Protection: ~p (exp public), ReadConc: ~p (exp true)", [Protection, ReadConc]))}
-    end
+    AstOk = case AstRes of {ok, _} -> true; _ -> false end,
+    bf_test_evaluator:check_stage(
+        <<"m3_ast_ets_spec">>,
+        <<"ETS & AST Spec: Public Table, Read Concurrency & Monitors">>,
+        20,
+        <<"Verified ets:new/2, erlang:monitor/2, erlang:demonitor/2 AST calls and xmpp_sessions_tab {public, read_concurrency}.">>,
+        [
+            {check, <<"AST verifier (ets:new/2, erlang:monitor/2, erlang:demonitor/2)">>, <<"{ok, verified}">>, AstRes, AstOk},
+            {check, <<"xmpp_session_registry:start_link/0">>, <<"{ok, RegistryPid}">>, StartReg, element(1, StartReg) =:= ok},
+            {exact, <<"xmpp_sessions_tab protection">>, public, Protection},
+            {exact, <<"xmpp_sessions_tab read_concurrency">>, true, ReadConc}
+        ]
+    )
 catch C2:R2 ->
     #{id => <<"m3_ast_ets_spec">>,
       title => <<"ETS & AST Spec">>,
@@ -12207,42 +12881,49 @@ end,
 S3 = try
     PDesk = spawn(fun L() -> receive _ -> L() end end),
     PPhone = spawn(fun L() -> receive _ -> L() end end),
-    ok = xmpp_session_registry:register_session(<<"carol@localhost/phone">>, 5, PPhone),
-    ok = xmpp_session_registry:register_session(<<"carol@localhost/desktop">>, 10, PDesk),
-    Highest = xmpp_session_registry:lookup_by_jid(<<"carol@localhost">>),
-    ExactPhone = xmpp_session_registry:lookup_by_jid(<<"carol@localhost/phone">>),
-    AllSessions = xmpp_session_registry:list_all_sessions(),
-    ParsedWithRes = xmpp_session_registry:parse_jid(<<"carol@localhost/desktop">>),
-    ParsedBare = xmpp_session_registry:parse_jid(<<"carol@localhost">>),
-    ok = xmpp_session_registry:unregister_session(<<"carol@localhost/phone">>),
-    AfterUnreg = xmpp_session_registry:lookup_by_jid(<<"carol@localhost/phone">>),
-    %% Dynamic property fuzzing: randomized Full JID lookup
-    RandPrioDesk = 20 + rand:uniform(30),
-    RandUser = list_to_binary("dyn_user_" ++ integer_to_list(rand:uniform(10000))),
-    DynFullJid = <<RandUser/binary, "@localhost/desktop">>,
-    DynBareJid = <<RandUser/binary, "@localhost">>,
-    ok = xmpp_session_registry:register_session(DynFullJid, RandPrioDesk, PDesk),
-    DynLookedUp = xmpp_session_registry:lookup_by_jid(DynBareJid),
-    DynRegOk = (DynLookedUp =:= [PDesk]),
-    exit(PDesk, kill),
-    exit(PPhone, kill),
-    CheckAll = (Highest =:= [PDesk]) andalso (ExactPhone =:= [PPhone]) andalso
-        (length(AllSessions) >= 2) andalso
-        (ParsedWithRes =:= {<<"carol@localhost">>, <<"desktop">>}) andalso
-        (ParsedBare =:= {<<"carol@localhost">>, <<>>}) andalso
-        (AfterUnreg =:= []) andalso
-        DynRegOk,
-    case CheckAll of
-        true ->
-            #{id => <<"m3_priority_routing">>,
-              title => <<"Priority, Full JID, Unregister & JID Parse Verification">>,
-              status => <<"passed">>, time_ms => 25,
-              details => <<"Verified bare highest-priority lookup, exact Full JID lookup, parse_jid/1, list_all_sessions/0, and unregister_session/1 across static and dynamic sessions.">>};
-        false ->
-            #{id => <<"m3_priority_routing">>,
-              title => <<"Priority, Full JID, Unregister & JID Parse Verification">>,
-              status => <<"failed">>, time_ms => 25,
-              details => list_to_binary(io_lib:format("Highest=~p Exact=~p AfterUnreg=~p Parsed=~p", [Highest, ExactPhone, AfterUnreg, {ParsedWithRes, ParsedBare}]))}
+    try
+        Reg1 = xmpp_session_registry:register_session(<<"carol@localhost/phone">>, 5, PPhone),
+        Reg2 = xmpp_session_registry:register_session(<<"carol@localhost/desktop">>, 10, PDesk),
+        Highest = xmpp_session_registry:lookup_by_jid(<<"carol@localhost">>),
+        ExactPhone = xmpp_session_registry:lookup_by_jid(<<"carol@localhost/phone">>),
+        AllSessions = xmpp_session_registry:list_all_sessions(),
+        AllOk = is_list(AllSessions) andalso (length(AllSessions) >= 2),
+        ParsedWithRes = xmpp_session_registry:parse_jid(<<"carol@localhost/desktop">>),
+        ParsedBare = xmpp_session_registry:parse_jid(<<"carol@localhost">>),
+        UnregRes = xmpp_session_registry:unregister_session(<<"carol@localhost/phone">>),
+        AfterUnreg = xmpp_session_registry:lookup_by_jid(<<"carol@localhost/phone">>),
+        %% Dynamic property fuzzing: randomized Full JID lookup
+        RandPrioDesk = 20 + rand:uniform(30),
+        RandUser = list_to_binary("dyn_user_" ++ integer_to_list(rand:uniform(10000))),
+        DynFullJid = <<RandUser/binary, "@localhost/desktop">>,
+        DynBareJid = <<RandUser/binary, "@localhost">>,
+        DynReg = xmpp_session_registry:register_session(DynFullJid, RandPrioDesk, PDesk),
+        DynLookedUp = xmpp_session_registry:lookup_by_jid(DynBareJid),
+        DynCheck = case {DynReg, DynLookedUp} of
+            {ok, [PDesk]} -> true;
+            _ -> {fail, DynFullJid, {DynReg, DynLookedUp}}
+        end,
+        bf_test_evaluator:check_stage(
+            <<"m3_priority_routing">>,
+            <<"Priority, Full JID, Unregister & JID Parse Verification">>,
+            25,
+            <<"Verified bare highest-priority lookup, exact Full JID lookup, parse_jid/1, list_all_sessions/0, and unregister_session/1 across static and dynamic sessions.">>,
+            [
+                {exact, <<"register_session/3 (carol phone, prio 5)">>, ok, Reg1},
+                {exact, <<"register_session/3 (carol desktop, prio 10)">>, ok, Reg2},
+                {exact, <<"lookup_by_jid/1 bare JID selects highest priority PID">>, [PDesk], Highest},
+                {exact, <<"lookup_by_jid/1 exact full JID returns exact PID">>, [PPhone], ExactPhone},
+                {check, <<"list_all_sessions/0 returns >= 2 sessions">>, <<"list with length >= 2">>, AllSessions, AllOk},
+                {exact, <<"parse_jid/1 full JID">>, {<<"carol@localhost">>, <<"desktop">>}, ParsedWithRes},
+                {exact, <<"parse_jid/1 bare JID">>, {<<"carol@localhost">>, <<>>}, ParsedBare},
+                {exact, <<"unregister_session/1">>, ok, UnregRes},
+                {exact, <<"lookup_by_jid/1 after unregister is empty">>, [], AfterUnreg},
+                {fuzz, <<"Dynamic randomized Full/Bare JID registration & lookup">>, <<"randomized user registers and resolves by bare JID">>, DynCheck}
+            ]
+        )
+    after
+        catch exit(PDesk, kill),
+        catch exit(PPhone, kill)
     end
 catch C3:R3 ->
     #{id => <<"m3_priority_routing">>,
@@ -12253,22 +12934,25 @@ end,
 
 S4 = try
     PMon = spawn(fun L() -> receive _ -> L() end end),
-    ok = xmpp_session_registry:register_session(<<"dave@localhost/laptop">>, 1, PMon),
-    Before = xmpp_session_registry:lookup_by_jid(<<"dave@localhost">>),
-    exit(PMon, kill),
-    timer:sleep(35),
-    After = xmpp_session_registry:lookup_by_jid(<<"dave@localhost">>),
-    case (Before =:= [PMon]) andalso (After =:= []) of
-        true ->
-            #{id => <<"m3_process_monitor_down">>,
-              title => <<"Monitor Auto-Pruning: 'DOWN' Purges Dead Client PIDs">>,
-              status => <<"passed">>, time_ms => 35,
-              details => <<"Monitored client PID killed; registry handle_info received 'DOWN' and pruned ETS row.">>};
-        false ->
-            #{id => <<"m3_process_monitor_down">>,
-              title => <<"Monitor Auto-Pruning: 'DOWN' Purges Dead Client PIDs">>,
-              status => <<"failed">>, time_ms => 35,
-              details => list_to_binary(io_lib:format("Before: ~p, After: ~p (expected [])", [Before, After]))}
+    try
+        RegMon = xmpp_session_registry:register_session(<<"dave@localhost/laptop">>, 1, PMon),
+        Before = xmpp_session_registry:lookup_by_jid(<<"dave@localhost">>),
+        exit(PMon, kill),
+        timer:sleep(35),
+        After = xmpp_session_registry:lookup_by_jid(<<"dave@localhost">>),
+        bf_test_evaluator:check_stage(
+            <<"m3_process_monitor_down">>,
+            <<"Monitor Auto-Pruning: 'DOWN' Purges Dead Client PIDs">>,
+            35,
+            <<"Monitored client PID killed; registry handle_info received 'DOWN' and pruned ETS row.">>,
+            [
+                {exact, <<"register_session/3 for monitored client">>, ok, RegMon},
+                {exact, <<"lookup_by_jid/1 before kill">>, [PMon], Before},
+                {exact, <<"lookup_by_jid/1 after DOWN signal auto-prune">>, [], After}
+            ]
+        )
+    after
+        catch exit(PMon, kill)
     end
 catch C4:R4 ->
     #{id => <<"m3_process_monitor_down">>,
@@ -12324,23 +13008,17 @@ S2 = try
         ]
     }),
     Mode = xmpp_c2s_statem:callback_mode(),
-    case {AstRes, Mode =:= state_functions} of
-        {{ok, _}, true} ->
-            #{id => <<"m4_ast_callback_mode">>,
-              title => <<"Callback Mode & Integration Calls: state_functions">>,
-              status => <<"passed">>, time_ms => 15,
-              details => <<"Verified state_functions callback mode and AST calls to xmpp_stream_parser, xmpp_session_registry, and xmpp_router.">>};
-        {{error, AstErr}, _} ->
-            #{id => <<"m4_ast_callback_mode">>,
-              title => <<"Callback Mode & Integration Calls: state_functions">>,
-              status => <<"failed">>, time_ms => 15,
-              details => list_to_binary(io_lib:format("AST violation: ~p", [AstErr]))};
-        {_, false} ->
-            #{id => <<"m4_ast_callback_mode">>,
-              title => <<"Callback Mode & Integration Calls: state_functions">>,
-              status => <<"failed">>, time_ms => 15,
-              details => list_to_binary(io_lib:format("callback_mode expected state_functions, got: ~p", [Mode]))}
-    end
+    AstOk = case AstRes of {ok, _} -> true; _ -> false end,
+    bf_test_evaluator:check_stage(
+        <<"m4_ast_callback_mode">>,
+        <<"Callback Mode & Integration Calls: state_functions">>,
+        15,
+        <<"Verified state_functions callback mode and AST calls to xmpp_stream_parser, xmpp_session_registry, and xmpp_router.">>,
+        [
+            {check, <<"AST verifier (parser, registry, router integration calls)">>, <<"{ok, verified}">>, AstRes, AstOk},
+            {exact, <<"xmpp_c2s_statem:callback_mode/0">>, state_functions, Mode}
+        ]
+    )
 catch C2:R2 ->
     #{id => <<"m4_ast_callback_mode">>,
       title => <<"Callback Mode">>,
@@ -12349,35 +13027,63 @@ catch C2:R2 ->
 end,
 
 S3 = try
-    {ok, C2s} = xmpp_c2s_statem:start_link(#{username => <<"erin">>, domain => <<"localhost">>}),
-    {ok, wait_for_sasl, [Resp1]} = xmpp_c2s_statem:feed_xml(C2s, <<"<stream:stream to='localhost'>">>),
-    {ok, authenticated, [Resp2]} = xmpp_c2s_statem:feed_xml(C2s, <<"<auth mechanism='PLAIN'>erin</auth>">>),
-    {ok, session_established, [Resp3]} = xmpp_c2s_statem:feed_xml(C2s, <<"<iq id='b1'><resource>mobile</resource></iq>">>),
-    xmpp_c2s_statem:stop(C2s),
-    Check1 = binary:match(Resp1, <<"stream:features">>) =/= nomatch,
-    Check2 = binary:match(Resp2, <<"success">>) =/= nomatch,
-    Check3 = binary:match(Resp3, <<"erin@localhost/mobile">>) =/= nomatch,
-    %% Dynamic property fuzzing: randomized C2S username and resource
-    RandUsername = list_to_binary("c2s_u_" ++ integer_to_list(rand:uniform(10000))),
-    RandRes = list_to_binary("res_" ++ integer_to_list(rand:uniform(10000))),
-    {ok, C2sDyn} = xmpp_c2s_statem:start_link(#{username => RandUsername, domain => <<"localhost">>}),
-    {ok, wait_for_sasl, _} = xmpp_c2s_statem:feed_xml(C2sDyn, <<"<stream:stream to='localhost'>">>),
-    {ok, authenticated, _} = xmpp_c2s_statem:feed_xml(C2sDyn, <<"<auth mechanism='PLAIN'>", RandUsername/binary, "</auth>">>),
-    {ok, session_established, [RespDyn]} = xmpp_c2s_statem:feed_xml(C2sDyn, <<"<iq id='b_dyn'><resource>", RandRes/binary, "</resource></iq>">>),
-    xmpp_c2s_statem:stop(C2sDyn),
-    DynFullJidExp = <<RandUsername/binary, "@localhost/", RandRes/binary>>,
-    DynCheck = binary:match(RespDyn, DynFullJidExp) =/= nomatch,
-    case Check1 andalso Check2 andalso Check3 andalso DynCheck of
-        true ->
-            #{id => <<"m4_four_phase_lifecycle">>,
-              title => <<"FSM Lifecycle: wait_for_stream -> sasl -> session_established">>,
-              status => <<"passed">>, time_ms => 35,
-              details => <<"Successfully completed stream negotiation, SASL plain auth, and IQ resource binding across static and dynamic sessions.">>};
-        false ->
-            #{id => <<"m4_four_phase_lifecycle">>,
-              title => <<"FSM Lifecycle: wait_for_stream -> sasl -> session_established">>,
-              status => <<"failed">>, time_ms => 35,
-              details => list_to_binary(io_lib:format("Resp1: ~s, Resp2: ~s, Resp3: ~s", [Resp1, Resp2, Resp3]))}
+    case xmpp_c2s_statem:start_link(#{username => <<"erin">>, domain => <<"localhost">>}) of
+        {ok, C2s} ->
+            try
+                Step1 = xmpp_c2s_statem:feed_xml(C2s, <<"<stream:stream to='localhost'>">>),
+                Ok1 = case Step1 of {ok, wait_for_sasl, [RespOpen]} when is_binary(RespOpen) -> binary:match(RespOpen, <<"stream:features">>) =/= nomatch; _ -> false end,
+                Step2 = xmpp_c2s_statem:feed_xml(C2s, <<"<auth mechanism='PLAIN'>erin</auth>">>),
+                Ok2 = case Step2 of {ok, authenticated, [RespAuth]} when is_binary(RespAuth) -> binary:match(RespAuth, <<"success">>) =/= nomatch; _ -> false end,
+                Step3 = xmpp_c2s_statem:feed_xml(C2s, <<"<iq id='b1'><resource>mobile</resource></iq>">>),
+                Ok3 = case Step3 of {ok, session_established, [RespBind]} when is_binary(RespBind) -> binary:match(RespBind, <<"erin@localhost/mobile">>) =/= nomatch; _ -> false end,
+                %% Dynamic property fuzzing: randomized C2S username and resource
+                RandUsername = list_to_binary("c2s_u_" ++ integer_to_list(rand:uniform(10000))),
+                RandRes = list_to_binary("res_" ++ integer_to_list(rand:uniform(10000))),
+                DynFullJidExp = <<RandUsername/binary, "@localhost/", RandRes/binary>>,
+                DynCheck = case xmpp_c2s_statem:start_link(#{username => RandUsername, domain => <<"localhost">>}) of
+                    {ok, C2sDyn} ->
+                        try
+                            D1 = xmpp_c2s_statem:feed_xml(C2sDyn, <<"<stream:stream to='localhost'>">>),
+                            D2 = xmpp_c2s_statem:feed_xml(C2sDyn, <<"<auth mechanism='PLAIN'>", RandUsername/binary, "</auth>">>),
+                            D3 = xmpp_c2s_statem:feed_xml(C2sDyn, <<"<iq id='b_dyn'><resource>", RandRes/binary, "</resource></iq>">>),
+                            case {D1, D2, D3} of
+                                {{ok, wait_for_sasl, _}, {ok, authenticated, _}, {ok, session_established, [RespDyn]}} when is_binary(RespDyn) ->
+                                    case binary:match(RespDyn, DynFullJidExp) =/= nomatch of
+                                        true -> true;
+                                        false -> {fail, DynFullJidExp, RespDyn}
+                                    end;
+                                _ ->
+                                    {fail, DynFullJidExp, {D1, D2, D3}}
+                            end
+                        after
+                            catch xmpp_c2s_statem:stop(C2sDyn)
+                        end;
+                    StartDynErr ->
+                        {fail, start_link, StartDynErr}
+                end,
+                bf_test_evaluator:check_stage(
+                    <<"m4_four_phase_lifecycle">>,
+                    <<"FSM Lifecycle: wait_for_stream -> sasl -> session_established">>,
+                    35,
+                    <<"Successfully completed stream negotiation, SASL plain auth, and IQ resource binding across static and dynamic sessions.">>,
+                    [
+                        {check, <<"feed_xml stream open -> wait_for_sasl with stream:features">>, <<"{ok, wait_for_sasl, [FeaturesContainingStreamFeatures]}">>, Step1, Ok1},
+                        {check, <<"feed_xml SASL PLAIN -> authenticated with success">>, <<"{ok, authenticated, [SuccessStanza]}">>, Step2, Ok2},
+                        {check, <<"feed_xml IQ bind -> session_established with erin@localhost/mobile">>, <<"{ok, session_established, [BindResultWithFullJid]}">>, Step3, Ok3},
+                        {fuzz, <<"Dynamic randomized C2S handshake & resource bind">>, <<"randomized user and resource complete 3-step handshake and bind full JID">>, DynCheck}
+                    ]
+                )
+            after
+                catch xmpp_c2s_statem:stop(C2s)
+            end;
+        StartErr ->
+            bf_test_evaluator:check_stage(
+                <<"m4_four_phase_lifecycle">>,
+                <<"FSM Lifecycle: wait_for_stream -> sasl -> session_established">>,
+                35,
+                <<"">>,
+                [{check, <<"xmpp_c2s_statem:start_link/1">>, <<"{ok, Pid}">>, StartErr, false}]
+            )
     end
 catch C3:R3 ->
     #{id => <<"m4_four_phase_lifecycle">>,
@@ -12387,32 +13093,44 @@ catch C3:R3 ->
 end,
 
 S4 = try
-    {ok, C2s2} = xmpp_c2s_statem:start_link(#{username => <<"frank">>, domain => <<"localhost">>}),
-    {ok, wait_for_sasl, _} = xmpp_c2s_statem:feed_xml(C2s2, <<"<stream:stream to='localhost'>">>),
-    {ok, wait_for_sasl, [ErrResp]} = xmpp_c2s_statem:feed_xml(C2s2, <<"<message to='victim'><body>hack</body></message>">>),
-    RejectOk = binary:match(ErrResp, <<"not-authorized">>) =/= nomatch,
-    {ok, authenticated, _} = xmpp_c2s_statem:feed_xml(C2s2, <<"<auth mechanism='PLAIN'>frank</auth>">>),
-    {ok, session_established, _} = xmpp_c2s_statem:feed_xml(C2s2, <<"<iq id='b2'><resource>desk</resource></iq>">>),
-    {ok, session_established, InfoData} = xmpp_c2s_statem:get_session_info(C2s2),
-    InfoOk = maps:get(full_jid, InfoData, <<>>) =:= <<"frank@localhost/desk">>,
-    {ok, session_established, [PingReply]} = xmpp_c2s_statem:feed_xml(C2s2, <<"<ping id='p1'/>">>),
-    PingOk = binary:match(PingReply, <<"id='p1'">>) =/= nomatch,
-    {ok, wait_for_stream, [CloseReply]} = xmpp_c2s_statem:feed_xml(C2s2, <<"</stream:stream>">>),
-    CloseOk = CloseReply =:= <<"</stream:stream>">>,
-    LookedUp = xmpp_session_registry:lookup_by_jid(<<"frank@localhost/desk">>),
-    RegOk = (LookedUp =:= [C2s2]),
-    xmpp_c2s_statem:stop(C2s2),
-    case RejectOk andalso InfoOk andalso PingOk andalso CloseOk andalso RegOk of
-        true ->
-            #{id => <<"m4_preauth_rejection_and_registry">>,
-              title => <<"Security & Binding: Pre-Auth Rejection, Info, Ping, Close & ETS Registration">>,
-              status => <<"passed">>, time_ms => 30,
-              details => <<"Rejected unauthenticated stanzas with not-authorized, verified ping/close/session_info, and bound session in ETS.">>};
-        false ->
-            #{id => <<"m4_preauth_rejection_and_registry">>,
-              title => <<"Security & Binding: Pre-Auth Rejection, Info, Ping, Close & ETS Registration">>,
-              status => <<"failed">>, time_ms => 30,
-              details => list_to_binary(io_lib:format("RejectOk: ~p, InfoOk: ~p, PingOk: ~p, CloseOk: ~p, RegOk: ~p", [RejectOk, InfoOk, PingOk, CloseOk, RegOk]))}
+    case xmpp_c2s_statem:start_link(#{username => <<"frank">>, domain => <<"localhost">>}) of
+        {ok, C2s2} ->
+            try
+                _ = xmpp_c2s_statem:feed_xml(C2s2, <<"<stream:stream to='localhost'>">>),
+                RejRes = xmpp_c2s_statem:feed_xml(C2s2, <<"<message to='victim'><body>hack</body></message>">>),
+                RejectOk = case RejRes of {ok, wait_for_sasl, [ErrResp]} when is_binary(ErrResp) -> binary:match(ErrResp, <<"not-authorized">>) =/= nomatch; _ -> false end,
+                _ = xmpp_c2s_statem:feed_xml(C2s2, <<"<auth mechanism='PLAIN'>frank</auth>">>),
+                _ = xmpp_c2s_statem:feed_xml(C2s2, <<"<iq id='b2'><resource>desk</resource></iq>">>),
+                InfoRes = xmpp_c2s_statem:get_session_info(C2s2),
+                InfoOk = case InfoRes of {ok, session_established, InfoData} when is_map(InfoData) -> maps:get(full_jid, InfoData, <<>>) =:= <<"frank@localhost/desk">>; _ -> false end,
+                PingRes = xmpp_c2s_statem:feed_xml(C2s2, <<"<ping id='p1'/>">>),
+                PingOk = case PingRes of {ok, session_established, [PingReply]} when is_binary(PingReply) -> binary:match(PingReply, <<"id='p1'">>) =/= nomatch; _ -> false end,
+                CloseRes = xmpp_c2s_statem:feed_xml(C2s2, <<"</stream:stream>">>),
+                LookedUp = xmpp_session_registry:lookup_by_jid(<<"frank@localhost/desk">>),
+                bf_test_evaluator:check_stage(
+                    <<"m4_preauth_rejection_and_registry">>,
+                    <<"Security & Binding: Pre-Auth Rejection, Info, Ping, Close & ETS Registration">>,
+                    30,
+                    <<"Rejected unauthenticated stanzas with not-authorized, verified ping/close/session_info, and bound session in ETS.">>,
+                    [
+                        {check, <<"reject pre-auth <message> in wait_for_sasl">>, <<"{ok, wait_for_sasl, [NotAuthorizedError]}">>, RejRes, RejectOk},
+                        {check, <<"get_session_info/1 after bind">>, <<"{ok, session_established, #{full_jid := <<\"frank@localhost/desk\">>}}">>, InfoRes, InfoOk},
+                        {check, <<"ping IQ response contains id='p1'">>, <<"{ok, session_established, [PingResultWithIdP1]}">>, PingRes, PingOk},
+                        {exact, <<"</stream:stream> close resets to wait_for_stream">>, {ok, wait_for_stream, [<<"</stream:stream>">>]}, CloseRes},
+                        {exact, <<"bound session registered in ETS under frank@localhost/desk">>, [C2s2], LookedUp}
+                    ]
+                )
+            after
+                catch xmpp_c2s_statem:stop(C2s2)
+            end;
+        StartErr2 ->
+            bf_test_evaluator:check_stage(
+                <<"m4_preauth_rejection_and_registry">>,
+                <<"Security & Binding: Pre-Auth Rejection, Info, Ping, Close & ETS Registration">>,
+                30,
+                <<"">>,
+                [{check, <<"xmpp_c2s_statem:start_link/1">>, <<"{ok, Pid}">>, StartErr2, false}]
+            )
     end
 catch C4:R4 ->
     #{id => <<"m4_preauth_rejection_and_registry">>,
@@ -12469,24 +13187,19 @@ S2 = try
             {binary, copy, 1}
         ]
     }),
-    {ok, State} = xmpp_router:init([]),
-    case {AstRes, is_map(State) andalso maps:is_key(offline_store, State)} of
-        {{ok, _}, true} ->
-            #{id => <<"m5_ast_server_callbacks">>,
-              title => <<"State & AST Spec: Offline Store Map & Registry/Unpinning Calls">>,
-              status => <<"passed">>, time_ms => 15,
-              details => <<"Verified AST calls to xmpp_session_registry and binary:copy/1 plus #{offline_store => #{}} init state.">>};
-        {{error, AstErr}, _} ->
-            #{id => <<"m5_ast_server_callbacks">>,
-              title => <<"State & AST Spec: Offline Store Map & Registry/Unpinning Calls">>,
-              status => <<"failed">>, time_ms => 15,
-              details => list_to_binary(io_lib:format("AST violation: ~p", [AstErr]))};
-        {_, false} ->
-            #{id => <<"m5_ast_server_callbacks">>,
-              title => <<"State & AST Spec: Offline Store Map & Registry/Unpinning Calls">>,
-              status => <<"failed">>, time_ms => 15,
-              details => list_to_binary(io_lib:format("Initial state expected #{offline_store => #{}}, got: ~p", [State]))}
-    end
+    InitRes = xmpp_router:init([]),
+    InitOk = case InitRes of {ok, State} when is_map(State) -> maps:is_key(offline_store, State); _ -> false end,
+    AstOk = case AstRes of {ok, _} -> true; _ -> false end,
+    bf_test_evaluator:check_stage(
+        <<"m5_ast_server_callbacks">>,
+        <<"State & AST Spec: Offline Store Map & Registry/Unpinning Calls">>,
+        15,
+        <<"Verified AST calls to xmpp_session_registry and binary:copy/1 plus #{offline_store => #{}} init state.">>,
+        [
+            {check, <<"AST verifier (lookup_by_jid/1, parse_jid/1, binary:copy/1)">>, <<"{ok, verified}">>, AstRes, AstOk},
+            {check, <<"xmpp_router:init([]) initializes offline_store map">>, <<"{ok, #{offline_store := #{}}}">>, InitRes, InitOk}
+        ]
+    )
 catch C2:R2 ->
     #{id => <<"m5_ast_server_callbacks">>,
       title => <<"State Architecture">>,
@@ -12495,26 +13208,25 @@ catch C2:R2 ->
 end,
 
 S3 = try
-    ok = xmpp_session_registry:register_session(<<"grace@localhost/mobile">>, 5, self()),
+    RegRes = xmpp_session_registry:register_session(<<"grace@localhost/mobile">>, 5, self()),
     R = xmpp_router:route_stanza(<<"sys@localhost">>, <<"grace@localhost/mobile">>, <<"<message>Direct</message>">>),
     timer:sleep(20),
     Delivered = receive
         {deliver_stanza, Stanza} -> Stanza
     after 50 ->
-        undefined
+        timeout
     end,
-    case (R =:= {routed, 1}) andalso (Delivered =:= <<"<message>Direct</message>">>) of
-        true ->
-            #{id => <<"m5_online_routing">>,
-              title => <<"Direct Delivery: Online Session Lookup & Delivery Event">>,
-              status => <<"passed">>, time_ms => 25,
-              details => <<"Routed message to registered process mailbox with {deliver_stanza, Stanza}.">>};
-        false ->
-            #{id => <<"m5_online_routing">>,
-              title => <<"Direct Delivery: Online Session Lookup & Delivery Event">>,
-              status => <<"failed">>, time_ms => 25,
-              details => list_to_binary(io_lib:format("Route: ~p, Delivered: ~p", [R, Delivered]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"m5_online_routing">>,
+        <<"Direct Delivery: Online Session Lookup & Delivery Event">>,
+        25,
+        <<"Routed message to registered process mailbox with {deliver_stanza, Stanza}.">>,
+        [
+            {exact, <<"register_session/3 for grace@localhost/mobile">>, ok, RegRes},
+            {exact, <<"route_stanza/3 return tuple">>, {routed, 1}, R},
+            {exact, <<"mailbox receives {deliver_stanza, Stanza}">>, <<"<message>Direct</message>">>, Delivered}
+        ]
+    )
 catch C3:R3 ->
     #{id => <<"m5_online_routing">>,
       title => <<"Direct Delivery">>,
@@ -12526,31 +13238,36 @@ S4 = try
     OfflineJid = <<"offline_bob@localhost">>,
     Msg1 = <<"<message>1</message>">>,
     Msg2 = <<"<message>2</message>">>,
-    {queued_offline, OfflineJid} = xmpp_router:route_stanza(<<"alice@localhost">>, OfflineJid, Msg1),
-    {queued_offline, OfflineJid} = xmpp_router:route_stanza(<<"alice@localhost">>, OfflineJid, Msg2),
+    Q1 = xmpp_router:route_stanza(<<"alice@localhost">>, OfflineJid, Msg1),
+    Q2 = xmpp_router:route_stanza(<<"alice@localhost">>, OfflineJid, Msg2),
     CountBefore = xmpp_router:get_offline_count(OfflineJid),
-    {ok, Popped} = xmpp_router:pop_offline_messages(OfflineJid),
+    PoppedRes = xmpp_router:pop_offline_messages(OfflineJid),
     CountAfter = xmpp_router:get_offline_count(OfflineJid),
     %% Dynamic property fuzzing: randomized offline spooling and draining
     RandOfflineUser = list_to_binary("dyn_offline_" ++ integer_to_list(rand:uniform(10000)) ++ "@localhost"),
     RandOfflineMsg = list_to_binary("<message>dyn_" ++ integer_to_list(rand:uniform(10000)) ++ "</message>"),
-    {queued_offline, RandOfflineUser} = xmpp_router:route_stanza(<<"alice@localhost">>, RandOfflineUser, RandOfflineMsg),
+    DQ = xmpp_router:route_stanza(<<"alice@localhost">>, RandOfflineUser, RandOfflineMsg),
     DynCountBefore = xmpp_router:get_offline_count(RandOfflineUser),
-    {ok, [RandOfflineMsg]} = xmpp_router:pop_offline_messages(RandOfflineUser),
+    DPop = xmpp_router:pop_offline_messages(RandOfflineUser),
     DynCountAfter = xmpp_router:get_offline_count(RandOfflineUser),
-    DynOfflineOk = (DynCountBefore =:= 1) andalso (DynCountAfter =:= 0),
-    case (CountBefore =:= 2) andalso (Popped =:= [Msg1, Msg2]) andalso (CountAfter =:= 0) andalso DynOfflineOk of
-        true ->
-            #{id => <<"m5_offline_spool_and_drain">>,
-              title => <<"Offline Queue: FIFO Message Spooling & Drain On Reconnect">>,
-              status => <<"passed">>, time_ms => 30,
-              details => <<"Spooling to offline user preserved FIFO order; pop_offline_messages drained queue to zero across static and dynamic messages.">>};
-        false ->
-            #{id => <<"m5_offline_spool_and_drain">>,
-              title => <<"Offline Queue: FIFO Message Spooling & Drain On Reconnect">>,
-              status => <<"failed">>, time_ms => 30,
-              details => list_to_binary(io_lib:format("CountBefore: ~p, Popped: ~p, CountAfter: ~p", [CountBefore, Popped, CountAfter]))}
-    end
+    DynCheck = case {DQ, DynCountBefore, DPop, DynCountAfter} of
+        {{queued_offline, RandOfflineUser}, 1, {ok, [RandOfflineMsg]}, 0} -> true;
+        OtherDyn -> {fail, RandOfflineUser, OtherDyn}
+    end,
+    bf_test_evaluator:check_stage(
+        <<"m5_offline_spool_and_drain">>,
+        <<"Offline Queue: FIFO Message Spooling & Drain On Reconnect">>,
+        30,
+        <<"Spooling to offline user preserved FIFO order; pop_offline_messages drained queue to zero across static and dynamic messages.">>,
+        [
+            {exact, <<"route_stanza/3 to offline_bob (msg 1)">>, {queued_offline, OfflineJid}, Q1},
+            {exact, <<"route_stanza/3 to offline_bob (msg 2)">>, {queued_offline, OfflineJid}, Q2},
+            {exact, <<"get_offline_count/1 before drain">>, 2, CountBefore},
+            {exact, <<"pop_offline_messages/1 returns FIFO list">>, {ok, [Msg1, Msg2]}, PoppedRes},
+            {exact, <<"get_offline_count/1 after drain">>, 0, CountAfter},
+            {fuzz, <<"Dynamic randomized offline spool & drain">>, <<"queued message counted as 1, popped intact, and drained to 0">>, DynCheck}
+        ]
+    )
 catch C4:R4 ->
     #{id => <<"m5_offline_spool_and_drain">>,
       title => <<"Offline Queue">>,
@@ -12573,27 +13290,30 @@ catch ets:delete(xmpp_sessions_tab),
 
 %% ── STAGE 1: Milestone 1: Supervision Tree Boot ──────────────────────────────
 S1_SupBoot = try
-    {ok, {SupFlags, ChildSpecs}} = xmpp_sup:init([]),
-    Strategy = maps:get(strategy, SupFlags, undefined),
-    ChildIds = [maps:get(id, Spec) || Spec <- ChildSpecs],
-    {ok, SupPid} = xmpp_sup:start_link(),
-    RegPid = whereis(xmpp_session_registry),
-    RouterPid = whereis(xmpp_router),
-    CheckStrategy = (Strategy =:= rest_for_one),
-    CheckOrder = (ChildIds =:= [xmpp_session_registry, xmpp_router]),
-    CheckAlive = is_pid(SupPid) andalso is_pid(RegPid) andalso is_pid(RouterPid),
-    case CheckStrategy andalso CheckOrder andalso CheckAlive of
-        true ->
-            #{id => <<"milestone_1_supervision_boot">>,
-              title => <<"Milestone 1: OTP Supervision Boot (rest_for_one & ordered child specs)">>,
-              status => <<"passed">>, time_ms => 18,
-              details => <<"xmpp_sup configured with rest_for_one; xmpp_session_registry and xmpp_router running as supervised permanent workers.">>};
-        false ->
-            #{id => <<"milestone_1_supervision_boot">>,
-              title => <<"Milestone 1: OTP Supervision Boot (rest_for_one & ordered child specs)">>,
-              status => <<"failed">>, time_ms => 18,
-              details => list_to_binary(io_lib:format("Strategy: ~p, ChildIds: ~p, Alive: ~p", [Strategy, ChildIds, CheckAlive]))}
-    end
+    InitRes = xmpp_sup:init([]),
+    {Strategy, ChildIds} = case InitRes of
+        {ok, {SupFlags, ChildSpecs}} when is_map(SupFlags), is_list(ChildSpecs) ->
+            {maps:get(strategy, SupFlags, undefined), [maps:get(id, Spec, undefined) || Spec <- ChildSpecs]};
+        _ ->
+            {invalid_init, []}
+    end,
+    StartSupRes = xmpp_sup:start_link(),
+    SupAlive = case StartSupRes of {ok, Sp} -> is_pid(Sp) andalso is_process_alive(Sp); _ -> false end,
+    RegAlive = is_pid(whereis(xmpp_session_registry)) andalso is_process_alive(whereis(xmpp_session_registry)),
+    RouterAlive = is_pid(whereis(xmpp_router)) andalso is_process_alive(whereis(xmpp_router)),
+    bf_test_evaluator:check_stage(
+        <<"milestone_1_supervision_boot">>,
+        <<"Milestone 1: OTP Supervision Boot (rest_for_one & ordered child specs)">>,
+        18,
+        <<"xmpp_sup configured with rest_for_one; xmpp_session_registry and xmpp_router running as supervised permanent workers.">>,
+        [
+            {exact, <<"xmpp_sup:init/1 restart strategy">>, rest_for_one, Strategy},
+            {exact, <<"xmpp_sup:init/1 ordered child IDs">>, [xmpp_session_registry, xmpp_router], ChildIds},
+            {check, <<"xmpp_sup:start_link/0">>, <<"{ok, SupPid}">>, StartSupRes, SupAlive},
+            {exact, <<"xmpp_session_registry registered & alive">>, true, RegAlive},
+            {exact, <<"xmpp_router registered & alive">>, true, RouterAlive}
+        ]
+    )
 catch C1:R1 ->
     #{id => <<"milestone_1_supervision_boot">>,
       title => <<"Milestone 1: OTP Supervision Boot (rest_for_one & ordered child specs)">>,
@@ -12604,32 +13324,32 @@ end,
 %% ── STAGE 2: Milestone 2: XML Stream Framer & Memory Safety ─────────────────
 S2_StreamFramer = try
     B0 = xmpp_stream_parser:new_buffer(),
-    {E1, B1} = xmpp_stream_parser:feed_chunk(B0, <<"<stream:st">>),
-    {E2, B2} = xmpp_stream_parser:feed_chunk(B1, <<"ream to='localhost'>">>),
-    {E3, B3} = xmpp_stream_parser:feed_chunk(B2, <<"<ping id='p1'/><message id='m1' to='bob@host'><body>Hi Bob</body></message>">>),
+    Step1 = xmpp_stream_parser:feed_chunk(B0, <<"<stream:st">>),
+    {E1, B1} = case Step1 of {L1, Rem1} when is_list(L1) -> {L1, Rem1}; _ -> {[], <<>>} end,
+    Step2 = xmpp_stream_parser:feed_chunk(B1, <<"ream to='localhost'>">>),
+    {E2, B2} = case Step2 of {L2, Rem2} when is_list(L2) -> {L2, Rem2}; _ -> {[], <<>>} end,
+    Step3 = xmpp_stream_parser:feed_chunk(B2, <<"<ping id='p1'/><message id='m1' to='bob@host'><body>Hi Bob</body></message>">>),
+    {E3, B3} = case Step3 of {L3, Rem3} when is_list(L3) -> {L3, Rem3}; _ -> {[], invalid} end,
     AllEvents = E1 ++ E2 ++ E3,
-    CheckEvents = case AllEvents of
-        [{stream_open, <<"localhost">>}, {ping, <<"p1">>}, {chat_message, <<"m1">>, <<"bob@host">>, <<"Hi Bob">>}] -> true;
-        _ -> false
-    end,
-    CheckBufEmpty = (B3 =:= <<>>),
+    ExpectedEvents = [{stream_open, <<"localhost">>}, {ping, <<"p1">>}, {chat_message, <<"m1">>, <<"bob@host">>, <<"Hi Bob">>}],
     %% Sub-binary memory unpinning test
     BigChunk = <<"   <message id='big_12345' to='alice@host'><body>Secret", (binary:copy(<<"X">>, 2048))/binary, "</body></message>">>,
-    {[{chat_message, IdBin, _To, _Body}], <<>>} = xmpp_stream_parser:feed_chunk(<<>>, BigChunk),
-    RefSize = binary:referenced_byte_size(IdBin),
-    CheckMemUnpinned = (RefSize < 500),
-    case CheckEvents andalso CheckBufEmpty andalso CheckMemUnpinned of
-        true ->
-            #{id => <<"milestone_2_xml_stream_parser">>,
-              title => <<"Milestone 2: XML Stream Parser (Packet Fragmentation & Memory Unpinning)">>,
-              status => <<"passed">>, time_ms => 22,
-              details => <<"Handled split stream open, coalesced stanzas, and verified binary:copy/1 memory unpinning.">>};
-        false ->
-            #{id => <<"milestone_2_xml_stream_parser">>,
-              title => <<"Milestone 2: XML Stream Parser (Packet Fragmentation & Memory Unpinning)">>,
-              status => <<"failed">>, time_ms => 22,
-              details => list_to_binary(io_lib:format("EventsMatch: ~p, BufEmpty: ~p, Unpinned: ~p (ref_size=~p)", [CheckEvents, CheckBufEmpty, CheckMemUnpinned, RefSize]))}
-    end
+    BigRes = xmpp_stream_parser:feed_chunk(<<>>, BigChunk),
+    RefSize = case BigRes of
+        {[{chat_message, IdBin, _To, _Body}], <<>>} when is_binary(IdBin) -> binary:referenced_byte_size(IdBin);
+        _ -> 999999
+    end,
+    bf_test_evaluator:check_stage(
+        <<"milestone_2_xml_stream_parser">>,
+        <<"Milestone 2: XML Stream Parser (Packet Fragmentation & Memory Unpinning)">>,
+        22,
+        <<"Handled split stream open, coalesced stanzas, and verified binary:copy/1 memory unpinning.">>,
+        [
+            {exact, <<"fragmented XML stream events">>, ExpectedEvents, AllEvents},
+            {exact, <<"trailing parser buffer empty">>, <<>>, B3},
+            {check, <<"sub-binary heap unpinning (< 500 referenced bytes)">>, <<"integer < 500 bytes">>, {ref_bytes, RefSize, BigRes}, (RefSize < 500)}
+        ]
+    )
 catch C2:R2 ->
     #{id => <<"milestone_2_xml_stream_parser">>,
       title => <<"Milestone 2: XML Stream Parser (Packet Fragmentation & Memory Unpinning)">>,
@@ -12641,30 +13361,33 @@ end,
 S3_SessionRegistry = try
     PPhone = spawn(fun Loop() -> receive _ -> Loop() end end),
     PDesk = spawn(fun Loop() -> receive _ -> Loop() end end),
-    ok = xmpp_session_registry:register_session(<<"bob@localhost/phone">>, 5, PPhone),
-    ok = xmpp_session_registry:register_session(<<"bob@localhost/desktop">>, 10, PDesk),
-    HighestPrioPids = xmpp_session_registry:lookup_by_jid(<<"bob@localhost">>),
-    CheckHighPrio = (HighestPrioPids =:= [PDesk]),
-    %% Kill PDesk and verify monitor cleanup and fallback
-    exit(PDesk, kill),
-    timer:sleep(80),
-    FallbackPids = xmpp_session_registry:lookup_by_jid(<<"bob@localhost">>),
-    CheckFallback = (FallbackPids =:= [PPhone]),
-    exit(PPhone, kill),
-    timer:sleep(80),
-    DeadPids = xmpp_session_registry:lookup_by_jid(<<"bob@localhost">>),
-    CheckCleaned = (DeadPids =:= []),
-    case CheckHighPrio andalso CheckFallback andalso CheckCleaned of
-        true ->
-            #{id => <<"milestone_3_ets_session_registry">>,
-              title => <<"Milestone 3: ETS Session Registry & DOWN Monitor Pruning">>,
-              status => <<"passed">>, time_ms => 35,
-              details => <<"Highest-priority routing verified. Killing active session triggered DOWN monitor to prune dead pid and route to survivor.">>};
-        false ->
-            #{id => <<"milestone_3_ets_session_registry">>,
-              title => <<"Milestone 3: ETS Session Registry & DOWN Monitor Pruning">>,
-              status => <<"failed">>, time_ms => 35,
-              details => list_to_binary(io_lib:format("HighPrio: ~p, Fallback: ~p, Cleaned: ~p", [CheckHighPrio, CheckFallback, CheckCleaned]))}
+    try
+        Reg1 = xmpp_session_registry:register_session(<<"bob@localhost/phone">>, 5, PPhone),
+        Reg2 = xmpp_session_registry:register_session(<<"bob@localhost/desktop">>, 10, PDesk),
+        HighestPrioPids = xmpp_session_registry:lookup_by_jid(<<"bob@localhost">>),
+        %% Kill PDesk and verify monitor cleanup and fallback
+        exit(PDesk, kill),
+        timer:sleep(80),
+        FallbackPids = xmpp_session_registry:lookup_by_jid(<<"bob@localhost">>),
+        exit(PPhone, kill),
+        timer:sleep(80),
+        DeadPids = xmpp_session_registry:lookup_by_jid(<<"bob@localhost">>),
+        bf_test_evaluator:check_stage(
+            <<"milestone_3_ets_session_registry">>,
+            <<"Milestone 3: ETS Session Registry & DOWN Monitor Pruning">>,
+            35,
+            <<"Highest-priority routing verified. Killing active session triggered DOWN monitor to prune dead pid and route to survivor.">>,
+            [
+                {exact, <<"register_session/3 (bob phone)">>, ok, Reg1},
+                {exact, <<"register_session/3 (bob desktop)">>, ok, Reg2},
+                {exact, <<"lookup_by_jid/1 selects highest priority desktop">>, [PDesk], HighestPrioPids},
+                {exact, <<"lookup_by_jid/1 falls back to phone after desktop dies">>, [PPhone], FallbackPids},
+                {exact, <<"lookup_by_jid/1 returns [] after all resources die">>, [], DeadPids}
+            ]
+        )
+    after
+        catch exit(PDesk, kill),
+        catch exit(PPhone, kill)
     end
 catch C3:R3 ->
     #{id => <<"milestone_3_ets_session_registry">>,
@@ -12675,34 +13398,44 @@ end,
 
 %% ── STAGE 4: Milestone 4: C2S State Machine & Flow Control ──────────────────
 S4_C2sStatem = try
-    {ok, C2sAlice} = xmpp_c2s_statem:start_link(#{username => <<"alice">>, domain => <<"localhost">>}),
-    %% 1. Pre-auth stanza rejection
-    {ok, wait_for_sasl, [_OpenResp]} = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<stream:stream to='localhost'>">>),
-    {ok, wait_for_sasl, [ErrResp]} = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<message id='hack'><body>unauth</body></message>">>),
-    CheckPreAuthReject = (binary:match(ErrResp, <<"not-authorized">>) =/= nomatch),
-    %% 2. SASL PLAIN Auth
-    {ok, authenticated, [AuthResp]} = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<auth mechanism='PLAIN'>alice</auth>">>),
-    CheckAuthOk = (binary:match(AuthResp, <<"success">>) =/= nomatch),
-    %% 3. IQ Resource Binding
-    {ok, session_established, [BindResp]} = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<iq id='b1'><resource>obsidian</resource></iq>">>),
-    CheckBindOk = (binary:match(BindResp, <<"alice@localhost/obsidian">>) =/= nomatch),
-    %% 4. Automatic registration in registry
-    LookupAlice = xmpp_session_registry:lookup_by_jid(<<"alice@localhost/obsidian">>),
-    CheckRegistered = (LookupAlice =:= [C2sAlice]),
-    xmpp_c2s_statem:stop(C2sAlice),
-    timer:sleep(20),
-    CheckUnregistered = (xmpp_session_registry:lookup_by_jid(<<"alice@localhost/obsidian">>) =:= []),
-    case CheckPreAuthReject andalso CheckAuthOk andalso CheckBindOk andalso CheckRegistered andalso CheckUnregistered of
-        true ->
-            #{id => <<"milestone_4_c2s_handshake_and_backpressure">>,
-              title => <<"Milestone 4: C2S gen_statem 4-Phase Lifecycle & Resource Binding">>,
-              status => <<"passed">>, time_ms => 40,
-              details => <<"wait_for_stream -> wait_for_sasl (rejected unauth) -> authenticated -> session_established with automatic registry binding.">>};
-        false ->
-            #{id => <<"milestone_4_c2s_handshake_and_backpressure">>,
-              title => <<"Milestone 4: C2S gen_statem 4-Phase Lifecycle & Resource Binding">>,
-              status => <<"failed">>, time_ms => 40,
-              details => list_to_binary(io_lib:format("Reject: ~p, Auth: ~p, Bind: ~p, Reg: ~p, Unreg: ~p", [CheckPreAuthReject, CheckAuthOk, CheckBindOk, CheckRegistered, CheckUnregistered]))}
+    case xmpp_c2s_statem:start_link(#{username => <<"alice">>, domain => <<"localhost">>}) of
+        {ok, C2sAlice} ->
+            try
+                _ = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<stream:stream to='localhost'>">>),
+                RejRes = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<message id='hack'><body>unauth</body></message>">>),
+                RejectOk = case RejRes of {ok, wait_for_sasl, [ErrResp]} when is_binary(ErrResp) -> binary:match(ErrResp, <<"not-authorized">>) =/= nomatch; _ -> false end,
+                AuthRes = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<auth mechanism='PLAIN'>alice</auth>">>),
+                AuthOk = case AuthRes of {ok, authenticated, [AuthResp]} when is_binary(AuthResp) -> binary:match(AuthResp, <<"success">>) =/= nomatch; _ -> false end,
+                BindRes = xmpp_c2s_statem:feed_xml(C2sAlice, <<"<iq id='b1'><resource>obsidian</resource></iq>">>),
+                BindOk = case BindRes of {ok, session_established, [BindResp]} when is_binary(BindResp) -> binary:match(BindResp, <<"alice@localhost/obsidian">>) =/= nomatch; _ -> false end,
+                LookupAlice = xmpp_session_registry:lookup_by_jid(<<"alice@localhost/obsidian">>),
+                catch xmpp_c2s_statem:stop(C2sAlice),
+                timer:sleep(20),
+                AfterStop = xmpp_session_registry:lookup_by_jid(<<"alice@localhost/obsidian">>),
+                bf_test_evaluator:check_stage(
+                    <<"milestone_4_c2s_handshake_and_backpressure">>,
+                    <<"Milestone 4: C2S gen_statem 4-Phase Lifecycle & Resource Binding">>,
+                    40,
+                    <<"wait_for_stream -> wait_for_sasl (rejected unauth) -> authenticated -> session_established with automatic registry binding.">>,
+                    [
+                        {check, <<"pre-auth stanza rejection (not-authorized)">>, <<"{ok, wait_for_sasl, [NotAuthorizedError]}">>, RejRes, RejectOk},
+                        {check, <<"SASL PLAIN authentication success">>, <<"{ok, authenticated, [SuccessStanza]}">>, AuthRes, AuthOk},
+                        {check, <<"IQ resource binding for alice@localhost/obsidian">>, <<"{ok, session_established, [BindResult]}">>, BindRes, BindOk},
+                        {exact, <<"registry lookup after bind">>, [C2sAlice], LookupAlice},
+                        {exact, <<"registry lookup after c2s stop">>, [], AfterStop}
+                    ]
+                )
+            after
+                catch xmpp_c2s_statem:stop(C2sAlice)
+            end;
+        StartErr4 ->
+            bf_test_evaluator:check_stage(
+                <<"milestone_4_c2s_handshake_and_backpressure">>,
+                <<"Milestone 4: C2S gen_statem 4-Phase Lifecycle & Resource Binding">>,
+                40,
+                <<"">>,
+                [{check, <<"xmpp_c2s_statem:start_link/1">>, <<"{ok, Pid}">>, StartErr4, false}]
+            )
     end
 catch C4:R4 ->
     #{id => <<"milestone_4_c2s_handshake_and_backpressure">>,
@@ -12713,46 +13446,60 @@ end,
 
 %% ── STAGE 5: Milestone 5: Multi-Client Routing & Offline Store ──────────────
 S5_Router = try
-    {ok, C2sAlice2} = xmpp_c2s_statem:start_link(#{username => <<"alice">>, domain => <<"localhost">>}),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(C2sAlice2, <<"<stream:stream to='localhost'>">>),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(C2sAlice2, <<"<auth mechanism='PLAIN'>alice</auth>">>),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(C2sAlice2, <<"<iq id='b1'><resource>obsidian</resource></iq>">>),
+    case {xmpp_c2s_statem:start_link(#{username => <<"alice">>, domain => <<"localhost">>}),
+          xmpp_c2s_statem:start_link(#{username => <<"bob">>, domain => <<"localhost">>})} of
+        {{ok, C2sAlice2}, {ok, C2sBob}} ->
+            try
+                _ = xmpp_c2s_statem:feed_xml(C2sAlice2, <<"<stream:stream to='localhost'>">>),
+                _ = xmpp_c2s_statem:feed_xml(C2sAlice2, <<"<auth mechanism='PLAIN'>alice</auth>">>),
+                _ = xmpp_c2s_statem:feed_xml(C2sAlice2, <<"<iq id='b1'><resource>obsidian</resource></iq>">>),
+                _ = xmpp_c2s_statem:feed_xml(C2sBob, <<"<stream:stream to='localhost'>">>),
+                _ = xmpp_c2s_statem:feed_xml(C2sBob, <<"<auth mechanism='PLAIN'>bob</auth>">>),
+                _ = xmpp_c2s_statem:feed_xml(C2sBob, <<"<iq id='b2'><resource>desktop</resource></iq>">>),
 
-    {ok, C2sBob} = xmpp_c2s_statem:start_link(#{username => <<"bob">>, domain => <<"localhost">>}),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(C2sBob, <<"<stream:stream to='localhost'>">>),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(C2sBob, <<"<auth mechanism='PLAIN'>bob</auth>">>),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(C2sBob, <<"<iq id='b2'><resource>desktop</resource></iq>">>),
+                %% 1. Route Alice -> Bob (Online)
+                MsgXml = <<"<message from='alice@localhost/obsidian' to='bob@localhost' id='m_101' type='chat'><body>Hello Bob!</body></message>">>,
+                OnlineRouteRes = xmpp_router:route_stanza(<<"alice@localhost/obsidian">>, <<"bob@localhost">>, MsgXml),
+                timer:sleep(20),
+                BobInfo = xmpp_c2s_statem:get_session_info(C2sBob),
+                BobInbox = case BobInfo of
+                    {ok, session_established, BobData} when is_map(BobData) -> maps:get(delivered_inbox, BobData, []);
+                    _ -> []
+                end,
+                OnlineDelivered = lists:member(MsgXml, BobInbox),
 
-    %% 1. Route Alice -> Bob (Online)
-    MsgXml = <<"<message from='alice@localhost/obsidian' to='bob@localhost' id='m_101' type='chat'><body>Hello Bob!</body></message>">>,
-    {routed, 1} = xmpp_router:route_stanza(<<"alice@localhost/obsidian">>, <<"bob@localhost">>, MsgXml),
-    timer:sleep(20),
-    {ok, session_established, BobData} = xmpp_c2s_statem:get_session_info(C2sBob),
-    BobInbox = maps:get(delivered_inbox, BobData, []),
-    CheckOnlineDelivered = lists:member(MsgXml, BobInbox),
-
-    %% 2. Route Alice -> Charlie (Offline fallback)
-    OfflineMsgXml = <<"<message from='alice@localhost/obsidian' to='charlie@localhost' id='m_102' type='chat'><body>Are you there?</body></message>">>,
-    {queued_offline, <<"charlie@localhost">>} = xmpp_router:route_stanza(<<"alice@localhost/obsidian">>, <<"charlie@localhost">>, OfflineMsgXml),
-    Count1 = xmpp_router:get_offline_count(<<"charlie@localhost">>),
-    {ok, [PoppedXml]} = xmpp_router:pop_offline_messages(<<"charlie@localhost">>),
-    Count2 = xmpp_router:get_offline_count(<<"charlie@localhost">>),
-    CheckOffline = (Count1 =:= 1) andalso (PoppedXml =:= OfflineMsgXml) andalso (Count2 =:= 0),
-
-    xmpp_c2s_statem:stop(C2sAlice2),
-    xmpp_c2s_statem:stop(C2sBob),
-
-    case CheckOnlineDelivered andalso CheckOffline of
-        true ->
-            #{id => <<"milestone_5_multi_client_routing_and_offline">>,
-              title => <<"Milestone 5: Multi-Client Routing & Offline Queue Spooling">>,
-              status => <<"passed">>, time_ms => 45,
-              details => <<"Online stanza routed directly into recipient's C2S delivered_inbox. Offline stanza spooled into store and drained via pop_offline_messages/1.">>};
-        false ->
-            #{id => <<"milestone_5_multi_client_routing_and_offline">>,
-              title => <<"Milestone 5: Multi-Client Routing & Offline Queue Spooling">>,
-              status => <<"failed">>, time_ms => 45,
-              details => list_to_binary(io_lib:format("OnlineDelivered: ~p, OfflineSpool: ~p", [CheckOnlineDelivered, CheckOffline]))}
+                %% 2. Route Alice -> Charlie (Offline fallback)
+                OfflineMsgXml = <<"<message from='alice@localhost/obsidian' to='charlie@localhost' id='m_102' type='chat'><body>Are you there?</body></message>">>,
+                OfflineRouteRes = xmpp_router:route_stanza(<<"alice@localhost/obsidian">>, <<"charlie@localhost">>, OfflineMsgXml),
+                Count1 = xmpp_router:get_offline_count(<<"charlie@localhost">>),
+                PoppedRes = xmpp_router:pop_offline_messages(<<"charlie@localhost">>),
+                Count2 = xmpp_router:get_offline_count(<<"charlie@localhost">>),
+                bf_test_evaluator:check_stage(
+                    <<"milestone_5_multi_client_routing_and_offline">>,
+                    <<"Milestone 5: Multi-Client Routing & Offline Queue Spooling">>,
+                    45,
+                    <<"Online stanza routed directly into recipient's C2S delivered_inbox. Offline stanza spooled into store and drained via pop_offline_messages/1.">>,
+                    [
+                        {exact, <<"online route_stanza/3 Alice -> Bob">>, {routed, 1}, OnlineRouteRes},
+                        {check, <<"Bob delivered_inbox contains stanza">>, <<"list containing Alice message">>, BobInbox, OnlineDelivered},
+                        {exact, <<"offline route_stanza/3 Alice -> Charlie">>, {queued_offline, <<"charlie@localhost">>}, OfflineRouteRes},
+                        {exact, <<"get_offline_count/1 before drain">>, 1, Count1},
+                        {exact, <<"pop_offline_messages/1 returns queued stanza">>, {ok, [OfflineMsgXml]}, PoppedRes},
+                        {exact, <<"get_offline_count/1 after drain">>, 0, Count2}
+                    ]
+                )
+            after
+                catch xmpp_c2s_statem:stop(C2sAlice2),
+                catch xmpp_c2s_statem:stop(C2sBob)
+            end;
+        OtherStart5 ->
+            bf_test_evaluator:check_stage(
+                <<"milestone_5_multi_client_routing_and_offline">>,
+                <<"Milestone 5: Multi-Client Routing & Offline Queue Spooling">>,
+                45,
+                <<"">>,
+                [{check, <<"start Alice & Bob C2S sessions">>, <<"{ok, Alice}, {ok, Bob}">>, OtherStart5, false}]
+            )
     end
 catch C5:R5 ->
     #{id => <<"milestone_5_multi_client_routing_and_offline">>,
@@ -12765,30 +13512,41 @@ end,
 S6_ChaosMonkey = try
     RouterBefore = whereis(xmpp_router),
     RegBefore = whereis(xmpp_session_registry),
-    {ok, AliceChaos} = xmpp_c2s_statem:start_link(#{username => <<"alice">>, domain => <<"localhost">>}),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(AliceChaos, <<"<stream:stream to='localhost'>">>),
-    {ok, _, _} = xmpp_c2s_statem:feed_xml(AliceChaos, <<"<auth mechanism='PLAIN'>alice</auth>">>),
-    {ok, session_established, _} = xmpp_c2s_statem:feed_xml(AliceChaos, <<"<iq id='b1'><resource>obsidian</resource></iq>">>),
-    exit(RouterBefore, kill),
-    WaitRouter6 = fun WR6(0) -> whereis(xmpp_router); WR6(N) -> case whereis(xmpp_router) of P when is_pid(P), P =/= RouterBefore -> P; _ -> timer:sleep(15), WR6(N - 1) end end,
-    RouterAfter = WaitRouter6(35),
-    RegAfter = whereis(xmpp_session_registry),
-    CheckRegIntact = (RegBefore =:= RegAfter),
-    CheckRouterReplaced = is_pid(RouterAfter) andalso (RouterBefore =/= RouterAfter),
-    RouteRecovery = xmpp_router:route_stanza(<<"sys@localhost">>, <<"alice@localhost/obsidian">>, <<"<message>Chaos Recovered</message>">>),
-    CheckRouted = (RouteRecovery =:= {routed, 1}),
-    xmpp_c2s_statem:stop(AliceChaos),
-    case CheckRegIntact andalso CheckRouterReplaced andalso CheckRouted of
-        true ->
-            #{id => <<"milestone_6_chaos_monkey_resilience">>,
-              title => <<"Milestone 6: Chaos Monkey Worker Kill & Zero-Loss Recovery">>,
-              status => <<"passed">>, time_ms => 40,
-              details => <<"Killed xmpp_router with exit/2; xmpp_session_registry remained intact, xmpp_sup restarted router in <40ms, and messages routed with zero loss.">>};
-        false ->
-            #{id => <<"milestone_6_chaos_monkey_resilience">>,
-              title => <<"Milestone 6: Chaos Monkey Worker Kill & Zero-Loss Recovery">>,
-              status => <<"failed">>, time_ms => 40,
-              details => list_to_binary(io_lib:format("RegIntact: ~p, RouterReplaced: ~p, Routed: ~p", [CheckRegIntact, CheckRouterReplaced, CheckRouted]))}
+    case xmpp_c2s_statem:start_link(#{username => <<"alice">>, domain => <<"localhost">>}) of
+        {ok, AliceChaos} ->
+            try
+                _ = xmpp_c2s_statem:feed_xml(AliceChaos, <<"<stream:stream to='localhost'>">>),
+                _ = xmpp_c2s_statem:feed_xml(AliceChaos, <<"<auth mechanism='PLAIN'>alice</auth>">>),
+                _ = xmpp_c2s_statem:feed_xml(AliceChaos, <<"<iq id='b1'><resource>obsidian</resource></iq>">>),
+                exit(RouterBefore, kill),
+                WaitRouter6 = fun WR6(0) -> whereis(xmpp_router); WR6(N) -> case whereis(xmpp_router) of P when is_pid(P), P =/= RouterBefore -> P; _ -> timer:sleep(15), WR6(N - 1) end end,
+                RouterAfter = WaitRouter6(35),
+                RegAfter = whereis(xmpp_session_registry),
+                CheckRegIntact = is_pid(RegBefore) andalso (RegBefore =:= RegAfter),
+                CheckRouterReplaced = is_pid(RouterAfter) andalso (RouterBefore =/= RouterAfter),
+                RouteRecovery = xmpp_router:route_stanza(<<"sys@localhost">>, <<"alice@localhost/obsidian">>, <<"<message>Chaos Recovered</message>">>),
+                bf_test_evaluator:check_stage(
+                    <<"milestone_6_chaos_monkey_resilience">>,
+                    <<"Milestone 6: Chaos Monkey Worker Kill & Zero-Loss Recovery">>,
+                    40,
+                    <<"Killed xmpp_router with exit/2; xmpp_session_registry remained intact, xmpp_sup restarted router in <40ms, and messages routed with zero loss.">>,
+                    [
+                        {check, <<"xmpp_session_registry PID preserved by rest_for_one">>, list_to_binary(io_lib:format("same Pid ~p", [RegBefore])), RegAfter, CheckRegIntact},
+                        {check, <<"xmpp_router restarted under supervisor with new PID">>, <<"new live Pid =/= old Pid">>, {old, RouterBefore, new, RouterAfter}, CheckRouterReplaced},
+                        {exact, <<"post-recovery route_stanza/3 succeeds">>, {routed, 1}, RouteRecovery}
+                    ]
+                )
+            after
+                catch xmpp_c2s_statem:stop(AliceChaos)
+            end;
+        StartErr6 ->
+            bf_test_evaluator:check_stage(
+                <<"milestone_6_chaos_monkey_resilience">>,
+                <<"Milestone 6: Chaos Monkey Worker Kill & Zero-Loss Recovery">>,
+                40,
+                <<"">>,
+                [{check, <<"xmpp_c2s_statem:start_link/1">>, <<"{ok, Pid}">>, StartErr6, false}]
+            )
     end
 catch C6:R6 ->
     #{id => <<"milestone_6_chaos_monkey_resilience">>,
@@ -13018,36 +13776,69 @@ catch C1:R1 ->
 end,
 S2_FailureNotification = try
     {ok, Mgr} = gen_event:start_link(),
-    ok = security_audit_handler:add_to_manager(Mgr, 3),
-    RandIP = list_to_binary("10.0.0." ++ integer_to_list(rand:uniform(200))),
-    gen_event:notify(Mgr, {login_failed, RandIP}),
-    {ok, #{attempts := 1, alert := false}} = security_audit_handler:get_ip_status(Mgr, RandIP),
-    gen_event:stop(Mgr),
-    #{id => <<"single_failure_tracking">>, title => <<"Single Failure Event Subscription Tracking">>, status => <<"passed">>, time_ms => 20, details => <<"Event notify updated failure counter without triggering premature alert.">>}
+    try
+        AddRes = security_audit_handler:add_to_manager(Mgr, 3),
+        RandIP = list_to_binary("10.0.0." ++ integer_to_list(rand:uniform(200))),
+        gen_event:notify(Mgr, {login_failed, RandIP}),
+        Status1 = security_audit_handler:get_ip_status(Mgr, RandIP),
+        bf_test_evaluator:check_stage(
+            <<"single_failure_tracking">>,
+            <<"Single Failure Event Subscription Tracking">>,
+            20,
+            <<"Event notify updated failure counter without triggering premature alert.">>,
+            [
+                {exact, <<"add_to_manager(Mgr, 3)">>, ok, AddRes},
+                {exact, <<"get_ip_status after 1 login_failed">>, {ok, #{attempts => 1, alert => false}}, Status1}
+            ])
+    after
+        catch gen_event:stop(Mgr)
+    end
 catch C2:R2 ->
     #{id => <<"single_failure_tracking">>, title => <<"Single Failure Event Subscription Tracking">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Failure tracking error: ~p:~p", [C2, R2]))}
 end,
 S3_BruteForceAlert = try
     {ok, Mgr2} = gen_event:start_link(),
-    ok = security_audit_handler:add_to_manager(Mgr2, 3),
-    gen_event:notify(Mgr2, {login_failed, <<"10.0.0.2">>}),
-    gen_event:notify(Mgr2, {login_failed, <<"10.0.0.2">>}),
-    gen_event:notify(Mgr2, {login_failed, <<"10.0.0.2">>}),
-    {ok, #{attempts := 3, alert := true}} = security_audit_handler:get_ip_status(Mgr2, <<"10.0.0.2">>),
-    gen_event:stop(Mgr2),
-    #{id => <<"brute_force_alert_trigger">>, title => <<"Threshold Alert Triggering on Brute-Force Pattern">>, status => <<"passed">>, time_ms => 20, details => <<"Reaching failure threshold 3 toggled alert flag to true.">>}
+    try
+        AddRes2 = security_audit_handler:add_to_manager(Mgr2, 3),
+        gen_event:notify(Mgr2, {login_failed, <<"10.0.0.2">>}),
+        gen_event:notify(Mgr2, {login_failed, <<"10.0.0.2">>}),
+        gen_event:notify(Mgr2, {login_failed, <<"10.0.0.2">>}),
+        Status2 = security_audit_handler:get_ip_status(Mgr2, <<"10.0.0.2">>),
+        bf_test_evaluator:check_stage(
+            <<"brute_force_alert_trigger">>,
+            <<"Threshold Alert Triggering on Brute-Force Pattern">>,
+            20,
+            <<"Reaching failure threshold 3 toggled alert flag to true.">>,
+            [
+                {exact, <<"add_to_manager(Mgr2, 3)">>, ok, AddRes2},
+                {exact, <<"get_ip_status after 3 login_failed events">>, {ok, #{attempts => 3, alert => true}}, Status2}
+            ])
+    after
+        catch gen_event:stop(Mgr2)
+    end
 catch C3:R3 ->
     #{id => <<"brute_force_alert_trigger">>, title => <<"Threshold Alert Triggering on Brute-Force Pattern">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Alert trigger error: ~p:~p", [C3, R3]))}
 end,
 S4_SuccessReset = try
     {ok, Mgr3} = gen_event:start_link(),
-    ok = security_audit_handler:add_to_manager(Mgr3, 3),
-    gen_event:notify(Mgr3, {login_failed, <<"10.0.0.3">>}),
-    gen_event:notify(Mgr3, {login_failed, <<"10.0.0.3">>}),
-    gen_event:notify(Mgr3, {login_success, <<"10.0.0.3">>}),
-    {ok, #{attempts := 0, alert := false}} = security_audit_handler:get_ip_status(Mgr3, <<"10.0.0.3">>),
-    gen_event:stop(Mgr3),
-    #{id => <<"success_reset_event">>, title => <<"Login Success Counter Cleansing">>, status => <<"passed">>, time_ms => 20, details => <<"Successful login event cleared previous failure count for the IP.">>}
+    try
+        AddRes3 = security_audit_handler:add_to_manager(Mgr3, 3),
+        gen_event:notify(Mgr3, {login_failed, <<"10.0.0.3">>}),
+        gen_event:notify(Mgr3, {login_failed, <<"10.0.0.3">>}),
+        gen_event:notify(Mgr3, {login_success, <<"10.0.0.3">>}),
+        Status3 = security_audit_handler:get_ip_status(Mgr3, <<"10.0.0.3">>),
+        bf_test_evaluator:check_stage(
+            <<"success_reset_event">>,
+            <<"Login Success Counter Cleansing">>,
+            20,
+            <<"Successful login event cleared previous failure count for the IP.">>,
+            [
+                {exact, <<"add_to_manager(Mgr3, 3)">>, ok, AddRes3},
+                {exact, <<"get_ip_status after login_success reset">>, {ok, #{attempts => 0, alert => false}}, Status3}
+            ])
+    after
+        catch gen_event:stop(Mgr3)
+    end
 catch C4:R4 ->
     #{id => <<"success_reset_event">>, title => <<"Login Success Counter Cleansing">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Reset error: ~p:~p", [C4, R4]))}
 end,
@@ -13086,46 +13877,83 @@ catch C1:R1 ->
 end,
 S2_TokenConsumption = try
     {ok, RL} = rate_limiter_srv:start_link(10, 3),
-    {allow, 6} = rate_limiter_srv:check_request(RL, <<"cli_1">>, 4),
-    {allow, 1} = rate_limiter_srv:check_request(RL, <<"cli_1">>, 5),
-    DenyRes = rate_limiter_srv:check_request(RL, <<"cli_1">>, 2),
-    [begin
-        RandCli = list_to_binary("cli_fuzz_" ++ integer_to_list(I)),
-        {allow, 5} = rate_limiter_srv:check_request(RL, RandCli, 5),
-        {deny, 5} = rate_limiter_srv:check_request(RL, RandCli, 6)
-     end || I <- lists:seq(1, 3)],
-    rate_limiter_srv:stop(RL),
-    case DenyRes of
-        {deny, 1} ->
-            #{id => <<"token_consumption_and_quota">>, title => <<"Token-Bucket Consumption & Quota Enforcement">>, status => <<"passed">>, time_ms => 25, details => <<"Deducted 4 and 5 tokens from 10 capacity; rejected 2-token request when only 1 remained.">>};
-        Other2 ->
-            #{id => <<"token_consumption_and_quota">>, title => <<"Token-Bucket Consumption & Quota Enforcement">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Unexpected denial response: ~p", [Other2]))}
+    try
+        Req1 = rate_limiter_srv:check_request(RL, <<"cli_1">>, 4),
+        Req2 = rate_limiter_srv:check_request(RL, <<"cli_1">>, 5),
+        DenyRes = rate_limiter_srv:check_request(RL, <<"cli_1">>, 2),
+        FuzzPairs = [begin
+            RandCli = list_to_binary("cli_fuzz_" ++ integer_to_list(I)),
+            {rate_limiter_srv:check_request(RL, RandCli, 5), rate_limiter_srv:check_request(RL, RandCli, 6)}
+         end || I <- lists:seq(1, 3)],
+        FuzzCheck = case [Pair || Pair <- FuzzPairs, Pair =/= {{allow, 5}, {deny, 5}}] of
+            [] -> true;
+            [BadPair | _] -> {fail, random_client, BadPair}
+        end,
+        bf_test_evaluator:check_stage(
+            <<"token_consumption_and_quota">>,
+            <<"Token-Bucket Consumption & Quota Enforcement">>,
+            25,
+            <<"Deducted 4 and 5 tokens from 10 capacity; rejected 2-token request when only 1 remained.">>,
+            [
+                {exact, <<"check_request(RL, cli_1, 4)">>, {allow, 6}, Req1},
+                {exact, <<"check_request(RL, cli_1, 5)">>, {allow, 1}, Req2},
+                {exact, <<"check_request(RL, cli_1, 2) overdraft">>, {deny, 1}, DenyRes},
+                {fuzz, <<"Randomized client bucket allow(5) then deny(6)">>, <<"{{allow, 5}, {deny, 5}} per fresh client">>, FuzzCheck}
+            ])
+    after
+        catch rate_limiter_srv:stop(RL)
     end
 catch C2:R2 ->
     #{id => <<"token_consumption_and_quota">>, title => <<"Token-Bucket Consumption & Quota Enforcement">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Quota enforcement error: ~p:~p", [C2, R2]))}
 end,
 S3_RefillCapped = try
     {ok, RL2} = rate_limiter_srv:start_link(10, 4),
-    {allow, 2} = rate_limiter_srv:check_request(RL2, <<"cli_2">>, 8),
-    ok = rate_limiter_srv:refill_all(RL2),
-    {allow, 1} = rate_limiter_srv:check_request(RL2, <<"cli_2">>, 5),
-    ok = rate_limiter_srv:refill_all(RL2),
-    ok = rate_limiter_srv:refill_all(RL2),
-    ok = rate_limiter_srv:refill_all(RL2),
-    {allow, 0} = rate_limiter_srv:check_request(RL2, <<"cli_2">>, 10),
-    rate_limiter_srv:stop(RL2),
-    #{id => <<"batch_refill_and_capping">>, title => <<"Batch Refill & Maximum Bucket Capacity Capping">>, status => <<"passed">>, time_ms => 30, details => <<"refill_all incremented token balances and capped them strictly at MaxTokens.">>}
+    try
+        ReqA = rate_limiter_srv:check_request(RL2, <<"cli_2">>, 8),
+        Ref1 = rate_limiter_srv:refill_all(RL2),
+        ReqB = rate_limiter_srv:check_request(RL2, <<"cli_2">>, 5),
+        Ref2 = rate_limiter_srv:refill_all(RL2),
+        Ref3 = rate_limiter_srv:refill_all(RL2),
+        Ref4 = rate_limiter_srv:refill_all(RL2),
+        ReqC = rate_limiter_srv:check_request(RL2, <<"cli_2">>, 10),
+        bf_test_evaluator:check_stage(
+            <<"batch_refill_and_capping">>,
+            <<"Batch Refill & Maximum Bucket Capacity Capping">>,
+            30,
+            <<"refill_all incremented token balances and capped them strictly at MaxTokens.">>,
+            [
+                {exact, <<"check_request(RL2, cli_2, 8)">>, {allow, 2}, ReqA},
+                {exact, <<"first refill_all(RL2)">>, ok, Ref1},
+                {exact, <<"check_request(RL2, cli_2, 5) after refill (+4)">>, {allow, 1}, ReqB},
+                {exact, <<"repeated refill_all calls">>, {ok, ok, ok}, {Ref2, Ref3, Ref4}},
+                {exact, <<"check_request(RL2, cli_2, 10) capped at MaxTokens 10">>, {allow, 0}, ReqC}
+            ])
+    after
+        catch rate_limiter_srv:stop(RL2)
+    end
 catch C3:R3 ->
     #{id => <<"batch_refill_and_capping">>, title => <<"Batch Refill & Maximum Bucket Capacity Capping">>, status => <<"failed">>, time_ms => 30, details => list_to_binary(io_lib:format("Refill error: ~p:~p", [C3, R3]))}
 end,
 S4_AsyncReset = try
     {ok, RL3} = rate_limiter_srv:start_link(10, 2),
-    {allow, 1} = rate_limiter_srv:check_request(RL3, <<"cli_3">>, 9),
-    ok = rate_limiter_srv:reset_client(RL3, <<"cli_3">>),
-    timer:sleep(20),
-    {allow, 0} = rate_limiter_srv:check_request(RL3, <<"cli_3">>, 10),
-    rate_limiter_srv:stop(RL3),
-    #{id => <<"async_client_reset">>, title => <<"Asynchronous Client Reset via gen_server:cast/2">>, status => <<"passed">>, time_ms => 35, details => <<"reset_client cast reset client bucket directly to full MaxTokens.">>}
+    try
+        ResetBefore = rate_limiter_srv:check_request(RL3, <<"cli_3">>, 9),
+        ResetRes = rate_limiter_srv:reset_client(RL3, <<"cli_3">>),
+        timer:sleep(20),
+        ResetAfter = rate_limiter_srv:check_request(RL3, <<"cli_3">>, 10),
+        bf_test_evaluator:check_stage(
+            <<"async_client_reset">>,
+            <<"Asynchronous Client Reset via gen_server:cast/2">>,
+            35,
+            <<"reset_client cast reset client bucket directly to full MaxTokens.">>,
+            [
+                {exact, <<"check_request(RL3, cli_3, 9)">>, {allow, 1}, ResetBefore},
+                {exact, <<"reset_client(RL3, cli_3)">>, ok, ResetRes},
+                {exact, <<"check_request(RL3, cli_3, 10) after async reset">>, {allow, 0}, ResetAfter}
+            ])
+    after
+        catch rate_limiter_srv:stop(RL3)
+    end
 catch C4:R4 ->
     #{id => <<"async_client_reset">>, title => <<"Asynchronous Client Reset via gen_server:cast/2">>, status => <<"failed">>, time_ms => 35, details => list_to_binary(io_lib:format("Reset error: ~p:~p", [C4, R4]))}
 end,

@@ -178,6 +178,20 @@ Implement two deep pattern matching functions in \`deep_match.erl\`:
         explanation: 'Unrecognized integer version triggers the version fallback clause.',
       },
       {
+        id: 'tc-ch02-01-b-ipv6',
+        title: 'Extract Valid IPv6 Route',
+        erlangCall: 'deep_match:extract_route({packet, {header, 6, {route, "fe80::1", "fe80::2"}}, []})',
+        expectedOutput: '{ok, ipv6, "fe80::1", "fe80::2"}',
+        explanation: 'Matches nested IPv6 route tuple when header version integer is 6.',
+      },
+      {
+        id: 'tc-ch02-01-e',
+        title: 'Reject Malformed Envelope',
+        erlangCall: 'deep_match:extract_route({corrupt, envelope})',
+        expectedOutput: '{error, malformed_envelope}',
+        explanation: 'Non-conforming envelope terms fall through to the catch-all malformed_envelope clause.',
+      },
+      {
         id: 'tc-ch02-01-c',
         title: 'Forward IPv4 Envelope with Aliasing',
         erlangCall: 'deep_match:repackage_envelope({packet, {header, 4, {route, "src_host", "dst_host"}}, [data, 42]})',

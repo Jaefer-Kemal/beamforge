@@ -4805,6 +4805,18 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Verified `npx tsc --noEmit` (0 errors) and `npm run build` (10/10 static/dynamic Next.js routes, 0 errors).
   - Verified full uncached Go suite `go test -count=1 -timeout 900s ./...` (0 failures): `cmd/server` (`3.033s`), `internal/pool` (`1.128s`), `internal/bridge` (`576.035s` covering `TestDynamicVisibleTestsCurriculum`, `TestDualStrictnessWarning`, `TestXmppChat`, and `TestChapter1Verification` through `TestChapter12Verification`).
 
+## Phase 279: Full Chapter 1–12 Diagnostic Conversion (`check_stage/5`), `ch02-l01` Visible Test Alignment & Render Deployment
+- [x] **279.1: Remaining Chapters 5–12 Verification Diagnostic Standardization (`erl_runner_chapters.go`)**:
+  - Converted remaining manual assertion blocks in `ch05-l04`, `ch05-l08`, `ch07-l02`, `ch07-l03`, `ch08-l05`, `ch09-l08`, `ch10-l07`, `ch11-l02`, `ch11-l05`, `ch11-l06`, `ch11-l08`, `ch12-m1`..`ch12-capstone`, `buildSecurityAuditVerificationScript`, and `buildRateLimiterVerificationScript` onto `bf_test_evaluator:check_stage/5` with `after` teardowns and unique `try`/`catch` bindings (`unsafe_var`-safe under `erl_eval`).
+- [x] **279.2: `ch02-l01` Visible Test Alignment & Chapter 8–9 Audit (`ch02.ts`, `erl_runner_chapters.go`, `ch02_verification_test.go`)**:
+  - Added documented IPv6 (`tc-ch02-01-b-ipv6`) and malformed envelope (`tc-ch02-01-e`) visible test cases to `ch02-l01` in `apps/web-ide/src/data/chapters/ch02.ts` (`6` total) and `buildChapterRunScript` (`erl_runner_chapters.go`), updated `visibleCount: 6` in `ch02_verification_test.go`, and added negative diagnostic regression coverage for `ch11-l05` and `ch11-l06`.
+  - Audited `ch08.ts` (20 visible tests across 7 lessons using mixed IDs) and `ch09.ts` (18 visible tests across 8 lessons using `tc1`–`tc3` IDs), confirming 100% execution in `TestDynamicVisibleTestsCurriculum`.
+- [x] **279.3: Post-Edit Verification Suite Certification**:
+  - Verified Erlang harness compilation (`erlc -Wall` exit 0) and `bf_harness_eunit` (`All 13 tests passed.` in `2.513s`).
+  - Verified Next.js `npx tsc --noEmit` (0 errors) and `npm run build` (`10/10` routes, 0 errors).
+  - Verified full uncached Go suite `go build ./...; go test -count=1 -timeout 900s ./...`: `cmd/server` (`3.825s`), `internal/bridge` (`636.394s`), `internal/pool` (`1.122s`).
+
+
 
 
 
