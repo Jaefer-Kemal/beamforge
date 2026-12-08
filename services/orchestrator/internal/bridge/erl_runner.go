@@ -153,12 +153,12 @@ func (r *Runner) EvalShell(ctx context.Context, session *pool.Session, expr stri
 	return strings.TrimSpace(output), err
 }
 
-// CompileFiles writes files to workspace and compiles them with erlc (locks session and acquires worker)
+// CompileFiles writes files to workspace and compiles them with erlc (locks session and acquires lint worker)
 func (r *Runner) CompileFiles(ctx context.Context, session *pool.Session, files map[string]string) ([]Diagnostic, string, error) {
 	session.Lock()
 	defer session.Unlock()
 
-	releaseWorker, err := r.poolMgr.AcquireWorker(ctx, 5*time.Second)
+	releaseWorker, err := r.poolMgr.AcquireLint(ctx, 3*time.Second)
 	if err != nil {
 		return nil, "", err
 	}
@@ -245,10 +245,10 @@ func (r *Runner) runCodeLocked(ctx context.Context, session *pool.Session, exerc
 		}, nil
 	}
 
-	return r.runCodePrecompiledLocked(ctx, session, exerciseID, diags, rawCompileOut, customTestCalls, inputVisibleTests...)
+	return r.runCodePrecompiledLocked(ctx, session, exerciseID, diags, rawCompileOut, customTestCalls, true, inputVisibleTests...)
 }
 
-func (r *Runner) runCodePrecompiledLocked(ctx context.Context, session *pool.Session, exerciseID string, diags []Diagnostic, rawCompileOut string, customTestCalls []string, inputVisibleTests ...VisibleTestCaseInput) (*RunResult, error) {
+func (r *Runner) runCodePrecompiledLocked(ctx context.Context, session *pool.Session, exerciseID string, diags []Diagnostic, rawCompileOut string, customTestCalls []string, includeFootprint bool, inputVisibleTests ...VisibleTestCaseInput) (*RunResult, error) {
 	startTime := time.Now()
 	sessionDir := filepath.ToSlash(session.WorkspaceDir)
 	sessionEbin := filepath.ToSlash(filepath.Join(session.WorkspaceDir, "ebin"))
@@ -277,7 +277,11 @@ code:add_patha("%s"),
 end],
 `, sessionDir, harnessDir, sessionEbin, sessionEbin, sessionEbin, incDir, harnessDir, sessionDir)
 
-	runScript := compilePreamble + wrapRunScriptWithFootprint(r.buildRunScript(session, exerciseID, customTestCalls, inputVisibleTests))
+	runBody := r.buildRunScript(session, exerciseID, customTestCalls, inputVisibleTests)
+	if includeFootprint {
+		runBody = wrapRunScriptWithFootprint(runBody)
+	}
+	runScript := compilePreamble + runBody
 
 	args := []string{
 		"+S", "1:1",
@@ -295,19 +299,19 @@ end],
 	cmd.Stdout = &stdoutBuf
 	cmd.Stderr = &stderrBuf
 
-	_ = cmd.Run()
+	cmdErr := cmd.Run()
 	rawOutput := stdoutBuf.String()
 	if rawOutput == "" && stderrBuf.Len() > 0 {
 		rawOutput = stderrBuf.String()
 	}
 
-	userStdout := rawOutput
+	userStdout := strings.TrimSpace(rawOutput)
 	var visibleTests []VisibleTestCaseResult
 	var beamFootprint *BeamFootprint
+	parsedValid := false
 
 	const marker = "__BF_RUN_RESULT__"
 	if idx := strings.Index(rawOutput, marker); idx != -1 {
-		userStdout = strings.TrimSpace(rawOutput[:idx])
 		jsonPart := strings.TrimSpace(rawOutput[idx+len(marker):])
 
 		var payload struct {
@@ -315,9 +319,46 @@ end],
 			BeamFootprint *BeamFootprint          `json:"beam_footprint"`
 		}
 		if err := json.Unmarshal([]byte(jsonPart), &payload); err == nil {
+			userStdout = strings.TrimSpace(rawOutput[:idx])
 			visibleTests = payload.VisibleTests
 			beamFootprint = payload.BeamFootprint
+			parsedValid = true
 		}
+	}
+
+	if !parsedValid || (cmdErr != nil && len(visibleTests) == 0 && len(inputVisibleTests) > 0) {
+		errMsg := "BEAM runtime exited before producing test results."
+		if ctx.Err() == context.DeadlineExceeded {
+			errMsg = "BEAM test execution timed out on server worker. Please retry in a moment."
+		} else if cmdErr != nil {
+			errMsg = fmt.Sprintf("BEAM runtime error: %v", cmdErr)
+		}
+		if userStdout == "" && stderrBuf.Len() > 0 {
+			userStdout = strings.TrimSpace(stderrBuf.String())
+		}
+		if userStdout == "" {
+			userStdout = errMsg
+		} else {
+			userStdout = userStdout + "\n\n" + errMsg
+		}
+		outDiags := append([]Diagnostic{}, diags...)
+		outDiags = append(outDiags, Diagnostic{
+			File:     "BEAM Runtime",
+			Line:     1,
+			Col:      1,
+			Severity: "error",
+			Message:  errMsg,
+		})
+		return &RunResult{
+			Mode:            "run",
+			ExerciseID:      exerciseID,
+			CompileOk:       false,
+			Diagnostics:     outDiags,
+			Stdout:          userStdout,
+			VisibleTests:    nil,
+			TotalDurationMs: int(time.Since(startTime).Milliseconds()),
+			BeamFootprint:   beamFootprint,
+		}, nil
 	}
 
 	return &RunResult{
@@ -453,7 +494,7 @@ end],
 			errDetails = err.Error()
 		}
 		log.Printf("[RunVerification] Erl crashed: err=%v, stderr=%s, stdout=%s", err, stderr.String(), stdout.String())
-		return r.generateFailureReport(exerciseID, errDetails), nil
+		return r.GenerateFailureReport(exerciseID, errDetails), nil
 	}
 
 	var report VerificationReport
@@ -463,7 +504,8 @@ end],
 		if strings.HasPrefix(line, "{") && strings.HasSuffix(line, "}") {
 			if err := json.Unmarshal([]byte(line), &report); err == nil {
 				report.ExerciseID = exerciseID
-				if runRes, errRun := r.runCodePrecompiledLocked(ctx, session, exerciseID, diags, rawCompileOut, nil, inputVisibleTests...); errRun == nil && runRes != nil {
+				includeFootprint := report.BeamFootprint == nil
+				if runRes, errRun := r.runCodePrecompiledLocked(ctx, session, exerciseID, diags, rawCompileOut, nil, includeFootprint, inputVisibleTests...); errRun == nil && runRes != nil {
 					report.VisibleTests = runRes.VisibleTests
 					report.Stdout = runRes.Stdout
 					if report.BeamFootprint == nil {
@@ -511,7 +553,7 @@ end],
 	if errDetails == "" {
 		errDetails = strings.TrimSpace(stdout.String())
 	}
-	return r.generateFailureReport(exerciseID, "No valid verification report JSON returned from BEAM: "+errDetails), nil
+	return r.GenerateFailureReport(exerciseID, "No valid verification report JSON returned from BEAM: "+errDetails), nil
 }
 
 func (r *Runner) buildRunScript(session *pool.Session, exerciseID string, customTestCalls []string, visibleTests []VisibleTestCaseInput) string {
@@ -1163,7 +1205,7 @@ init:stop().
 `, stagesErl)
 }
 
-func (r *Runner) generateFailureReport(exerciseID string, errMsg string) *VerificationReport {
+func (r *Runner) GenerateFailureReport(exerciseID string, errMsg string) *VerificationReport {
 	if errMsg == "" {
 		errMsg = "Verification runtime execution failed. Check syntax and runtime logs."
 	}

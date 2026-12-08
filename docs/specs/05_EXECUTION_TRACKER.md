@@ -4786,5 +4786,25 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Updated `XmppC2sFsmPresenceScene` (L1951-1958) to highlight strictly one active FSM state per step, `TcpBackpressureAcceptorScene` (L1940-1944) to display step-accurate socket/window status, `SupervisionEtsHeirScene` (L1315) to show `'Restarting...'` during Step 3, and `BeamProcessIsolationScene` (L1610-1616) to highlight preemption on Step 3.
   - Re-verified `npx tsc --noEmit` (0 errors) and `npm run build` (10/10 routes, 0 errors).
 
+## Phase 278: Execution Reliability, Processing Telemetry, Lint Pool Isolation & Per-Check Grader Diagnostics
+- [x] **278.1: Eliminate `0/0 Passed` Races, Runtime Swallows & Missing Solution Runner (`pool/manager.go`, `erl_runner.go`, `useWorkspaceStore.ts`, `SolutionViewerTab.tsx`, `LessonSplitView.tsx`)**:
+  - Added reference counting (`Session.RefCount`, L21) in `ClaimSession`/`ReleaseSession` (`pool/manager.go` L140-182) so concurrent requests sharing a `session_id` never remove `WorkspaceDir` prematurely, and generated unique per-request REST IDs via `createUniqueSessionId` (`useWorkspaceStore.ts` L444, L804, L2272).
+  - Updated `runCodePrecompiledLocked` (`erl_runner.go` L311-362) so premature BEAM exits, JSON parse failures, or non-zero exits with empty test output fail explicitly (`CompileOk: false` + `BEAM Runtime` diagnostic) instead of returning `0/0`, and guarded `userStdout` slicing so failed `-eval` scripts preserve the full OTP boot error.
+  - Added `onLoadAndTest` (`SolutionViewerTab.tsx` L13, L73-76) wired to `handleLoadAndRunSolution` (`LessonSplitView.tsx` L826, L2243, L2675) so the Solution tab can load and execute tests in one action, and warned cleanly (`0/{N}` executed) when visible tests are unexpectedly omitted.
+- [x] **278.2: Non-Starving Lint Pool, Extended Worker Capacity, Watchdogs & Processing Telemetry (`manager.go`, `erl_runner.go`, `ws_mux.go`, `main.go`, `render.yaml`, `Dockerfile`, `useWorkspaceStore.ts`, `LessonSplitView.tsx`)**:
+  - Isolated background keystroke linting onto dedicated `lintSem` (`AcquireLint`, `manager.go` L109-113; wired in `CompileFiles`, `erl_runner.go` L161) with `lintAbortRef` stale-request cancellation (`LessonSplitView.tsx` L878-938) so typing never starves `Run`/`Submit`.
+  - Increased `MAX_CONCURRENT_WORKERS` from `2` to `4` (`render.yaml` L13, `Dockerfile` L44, `pool/manager.go` L71) and avoided duplicate AST footprint re-parsing in `RunVerification` (`erl_runner.go` L507) when `report.BeamFootprint` is already populated.
+  - Fixed WebSocket error serialization (`err.Error()` + non-null fallback `report`/`run_result` in `ws_mux.go` L149-282), raised handler timeouts (`45s` verify / `30s` run in `ws_mux.go` L94 & `main.go` L125, L170), and added client HTTP `AbortController` timeouts + `verifyWatchdogTimer` + WS disconnect state reset (`useWorkspaceStore.ts` L448-453, L2237).
+  - Added clear in-panel processing & Render cold-boot waking telemetry cards (`isColdBooting` 3.5s threshold, `LessonSplitView.tsx` L740-750, L1902, L2105, L2448, L2570) across Desktop and Mobile Views.
+- [x] **278.3: Named Per-Assertion Failure Diagnostics (`bf_test_evaluator.erl`, `erl_runner_chapters.go`)**:
+  - Implemented and exported `bf_test_evaluator:check_stage/5` (`bf_test_evaluator.erl` L247-248) evaluating `{exact, ...}`, `{one_of, ...}`, `{check, ...}`, and `{fuzz, ...}` specs and reporting up to 4 readable `- [FAIL]` entries with `Expected:` vs `Got:` (anti-spoiler compliant per Spec 08).
+  - Replaced all batched anonymous tuple `Mismatch: ~p` handlers across Chapters 1-12 (`erl_runner_chapters.go`), fixed five pre-existing `try`/`catch` variable collisions in `buildChapterRunScript` (`ch10-l07`, `ch11-l03`, `ch11-l06`, `ch11-l08`) exposed by `runCodePrecompiledLocked`, and compiled `bf_test_evaluator.erl` with `erlc.exe -Wall` (0 warnings).
+- [x] **278.4: Full Post-Fix Regression Verification**:
+  - Added targeted unit tests in `services/orchestrator/internal/pool/manager_test.go` (`TestManagerSessionRefCountPreventsPrematureCleanup`, `TestManagerLintSemaphoreIsolatedFromWorkerSemaphore`) and `services/orchestrator/internal/bridge/ch02_verification_test.go` (`sub_1796` partial IPv6 failure diagnostic check, `ch02-l08` per-check failure assertion, and `RunCode` premature `erlang:halt(1)` explicit failure).
+  - Verified Erlang EUnit `bf_harness_eunit` (`All 13 tests passed.`) and live `bf_test_evaluator:check_stage/5` OTP test (exit 0).
+  - Verified `npx tsc --noEmit` (0 errors) and `npm run build` (10/10 static/dynamic Next.js routes, 0 errors).
+  - Verified full uncached Go suite `go test -count=1 -timeout 900s ./...` (0 failures): `cmd/server` (`3.033s`), `internal/pool` (`1.128s`), `internal/bridge` (`576.035s` covering `TestDynamicVisibleTestsCurriculum`, `TestDualStrictnessWarning`, `TestXmppChat`, and `TestChapter1Verification` through `TestChapter12Verification`).
+
+
 
 

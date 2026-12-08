@@ -41,7 +41,7 @@ RUN cd /app/runtimes/erl-harness && \
 # Set environment variables for Render / EthioDeploy 512MB RAM safety
 ENV PORT=8080
 ENV PROJECT_ROOT=/app
-ENV MAX_CONCURRENT_WORKERS=2
+ENV MAX_CONCURRENT_WORKERS=4
 ENV ERL_FLAGS="+S 1:1 +B -noinput"
 
 EXPOSE 8080

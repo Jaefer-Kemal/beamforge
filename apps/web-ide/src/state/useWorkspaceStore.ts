@@ -441,6 +441,19 @@ function scheduleBackendHealthRetry() {
   }, 5000);
 }
 
+function createUniqueSessionId(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+let verifyWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
+
+function clearVerifyWatchdog() {
+  if (verifyWatchdogTimer) {
+    clearTimeout(verifyWatchdogTimer);
+    verifyWatchdogTimer = null;
+  }
+}
+
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
   const initialUser = loadInitialUser();
   const lastActiveId = 'ch01-l01';
@@ -458,6 +471,26 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
           type: 'output',
           text: `[Gateway] Connected to live Go Orchestrator (${ORCHESTRATOR_HTTP_URL}) • Native Erlang/OTP 29`,
         });
+      }
+    } else if ((status === 'disconnected' || status === 'fallback_sim') && typeof get === 'function') {
+      const state = get();
+      if (state?.isVerifying) {
+        clearVerifyWatchdog();
+        set({
+          isVerifying: false,
+          verificationStages: state.verificationStages.length > 0
+            ? state.verificationStages
+            : [{
+                id: 'compile_and_typecheck',
+                title: 'Connection Interrupted During Grading',
+                status: 'failed',
+                timeMs: 0,
+                assertionDetails: 'Live WebSocket connection dropped while waiting for BEAM grading results. Please click Submit again to retry cleanly.',
+              }],
+        });
+      }
+      if (state?.isRunning) {
+        set({ isRunning: false });
       }
     }
   });
@@ -519,9 +552,33 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
 
     // Channel 5: Grader Pipeline Reports & Run Results
     if (frame.channel === 5) {
-      if (frame.type === 'report' && frame.payload?.report) {
-        const report = frame.payload.report;
-        const targetExerciseId = frame.payload?.exercise_id || report.exercise_id || get().activeExerciseId;
+      if (frame.type === 'report') {
+        clearVerifyWatchdog();
+        const report = frame.payload?.report;
+        const targetExerciseId = frame.payload?.exercise_id || report?.exercise_id || get().activeExerciseId;
+        const rawErr = typeof frame.payload?.error === 'string' ? frame.payload.error : '';
+
+        if (!report) {
+          const errDetail = rawErr || 'Backend verification did not return a report. Please retry Submit.';
+          set({
+            isVerifying: false,
+            verificationStages: [
+              {
+                id: 'functional_unit',
+                title: 'Backend Grader Execution',
+                status: 'failed',
+                timeMs: 0,
+                assertionDetails: errDetail,
+              },
+            ],
+          });
+          get().addTerminalEntry({
+            type: 'error',
+            text: `==> [bf_grader] Verification aborted: ${errDetail}`,
+          });
+          return;
+        }
+
         if (report.stages) {
           const mappedStages: VerificationStage[] = report.stages.map((st: any) => ({
             id: st.id,
@@ -531,6 +588,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
             assertionDetails: st.details,
           }));
           set({ verificationStages: mappedStages, isVerifying: false });
+        } else {
+          set({ isVerifying: false });
         }
         if (report.visible_tests && report.visible_tests.length > 0) {
           set({
@@ -579,24 +638,35 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
           })),
           durationMs: Number(report.total_time_ms || 0),
         });
-      } else if (frame.type === 'run_result' && frame.payload) {
-        const targetExerciseId = frame.payload.exercise_id || get().activeExerciseId;
+      } else if (frame.type === 'run_result') {
+        const payload = frame.payload || {};
+        const resObj = payload.result;
+        const targetExerciseId = payload.exercise_id || resObj?.exercise_id || get().activeExerciseId;
+        const errMsg = typeof payload.error === 'string' && payload.error ? payload.error : 'BEAM test execution failed to return results.';
         set({
           isRunning: false,
-          runResult: {
+          runResult: resObj ? {
             mode: 'run',
             exerciseId: targetExerciseId,
-            compileOk: frame.payload.compile_ok ?? true,
-            stdout: frame.payload.stdout || '',
-            visibleTests: (frame.payload.visible_tests || []).map((t: any) => ({
+            compileOk: resObj.compile_ok ?? payload.compile_ok ?? true,
+            stdout: resObj.stdout ?? payload.stdout ?? '',
+            visibleTests: (resObj.visible_tests || payload.visible_tests || []).map((t: any) => ({
               callStr: t.call_str || t.callStr || '',
               expected: t.expected || '',
               actual: t.actual || '',
               passed: Boolean(t.passed),
               timeMs: t.time_ms ?? t.timeMs ?? 0,
             })),
-            totalDurationMs: frame.payload.total_duration_ms || 0,
-            diagnostics: frame.payload.diagnostics || [],
+            totalDurationMs: resObj.total_duration_ms ?? payload.total_duration_ms ?? 0,
+            diagnostics: resObj.diagnostics || payload.diagnostics || [],
+          } : {
+            mode: 'run',
+            exerciseId: targetExerciseId,
+            compileOk: false,
+            stdout: errMsg,
+            visibleTests: [],
+            totalDurationMs: 0,
+            diagnostics: [{ file: 'BEAM Runtime', line: 1, col: 1, severity: 'error', message: errMsg }],
           },
         });
       }
@@ -721,17 +791,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         title: tc.title || '',
       }));
 
+      const controller = new AbortController();
+      const requestTimeout = setTimeout(() => controller.abort(), 35000);
+
       try {
         const res = await fetch(`${getOrchestratorHttpUrl()}/api/v1/run`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             exercise_id: activeId,
-            session_id: `bootdev-${activeId}`,
+            session_id: createUniqueSessionId(`bootdev-${activeId}`),
             files: fileMap,
             visible_tests: visibleTestInputs,
           }),
         });
+        clearTimeout(requestTimeout);
 
         if (res.ok) {
           set({ isBackendOnline: true });
@@ -773,29 +848,49 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
             });
           }
         } else {
+          let errDetail = `Backend responded with HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson?.error) errDetail = String(errJson.error);
+          } catch {}
           set({
             runResult: {
               mode: 'run',
               exerciseId: activeId,
               compileOk: false,
-              stdout: `[Run Error] Backend responded with HTTP ${res.status}`,
+              stdout: `[Run Error] ${errDetail}`,
               visibleTests: [],
               totalDurationMs: 0,
+              diagnostics: [
+                {
+                  file: 'Go Orchestrator',
+                  line: 1,
+                  col: 1,
+                  severity: 'error',
+                  message: errDetail,
+                },
+              ],
             },
             beamFootprint: null,
           });
-          get().addTerminalEntry({ type: 'error', text: `[Run] Failed: HTTP ${res.status}` });
+          get().addTerminalEntry({ type: 'error', text: `[Run] Failed: ${errDetail}` });
         }
-      } catch {
-        // Backend is offline — DO NOT fake-pass!
-        scheduleBackendHealthRetry();
+      } catch (err: any) {
+        clearTimeout(requestTimeout);
+        const isAbort = err?.name === 'AbortError';
+        if (!isAbort) {
+          scheduleBackendHealthRetry();
+        }
+        const msg = isAbort
+          ? 'Test execution timed out after 35s while waiting for the cloud worker (Render may be waking up or busy). Please click Run again.'
+          : `[BeamForge Offline Error]\n\nGo Orchestrator backend (${ORCHESTRATOR_HTTP_URL}) is OFFLINE.\n\nCode execution was NOT performed because the BEAM/OTP runtime is not reachable.\nTo run and compile Erlang code, start the Go Orchestrator:\n  1. Open a terminal in services/orchestrator\n  2. Run: .\\orchestrator.exe (or go run ./cmd/server)`;
         set({
-          isBackendOnline: false,
+          isBackendOnline: isAbort ? get().isBackendOnline : false,
           runResult: {
             mode: 'run',
             exerciseId: activeId,
             compileOk: false,
-            stdout: `[BeamForge Offline Error]\n\nGo Orchestrator backend (${ORCHESTRATOR_HTTP_URL}) is OFFLINE.\n\nCode execution was NOT performed because the BEAM/OTP runtime is not reachable.\nTo run and compile Erlang code, start the Go Orchestrator:\n  1. Open a terminal in services/orchestrator\n  2. Run: .\\orchestrator.exe (or go run ./cmd/server)`,
+            stdout: msg,
             visibleTests: [],
             totalDurationMs: 0,
             diagnostics: [
@@ -804,7 +899,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
                 line: 1,
                 col: 1,
                 severity: 'error',
-                message: `Backend Offline: Cannot reach ${ORCHESTRATOR_HTTP_URL}`,
+                message: isAbort
+                  ? 'Execution timed out after 35s (cloud worker waking or busy). Please retry Run.'
+                  : `Backend Offline: Cannot reach ${ORCHESTRATOR_HTTP_URL}`,
               },
             ],
           },
@@ -814,9 +911,12 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         if (!keepTab) set({ lessonOutputTab: 'test_results' });
         get().addTerminalEntry({
           type: 'error',
-          text: `[BeamForge] Error: Go Orchestrator is OFFLINE (${ORCHESTRATOR_HTTP_URL}). Start the backend to execute code.`,
+          text: isAbort
+            ? '[BeamForge] Run timed out after 35s waiting for backend worker. Please retry.'
+            : `[BeamForge] Error: Go Orchestrator is OFFLINE (${ORCHESTRATOR_HTTP_URL}). Start the backend to execute code.`,
         });
       } finally {
+        clearTimeout(requestTimeout);
         set({ isRunning: false });
       }
     },
@@ -2133,22 +2233,48 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
 
       // If connected to Go Orchestrator, trigger live OTP verification over WebSocket
       if (wsMux.isConnected()) {
+        clearVerifyWatchdog();
+        verifyWatchdogTimer = setTimeout(() => {
+          verifyWatchdogTimer = null;
+          if (get().isVerifying) {
+            set({
+              isVerifying: false,
+              verificationStages: [
+                {
+                  id: 'compile_and_typecheck',
+                  title: 'Verification Request Timed Out',
+                  status: 'failed',
+                  timeMs: 0,
+                  assertionDetails: 'Grading did not finish within 46s over WebSocket (cloud worker may be waking from sleep or overloaded). Please click Submit again.',
+                },
+              ],
+            });
+            get().addTerminalEntry({
+              type: 'error',
+              text: '==> [bf_grader] Timed out waiting 46s for WebSocket verification response. Please retry Submit.',
+            });
+          }
+        }, 46000);
         wsMux.triggerLiveVerification(activeId, fileMap, visibleTestInputs);
         return;
       }
 
-      // If WebSocket is not connected, try HTTP REST verification endpoint
+      // If WebSocket is not connected, try HTTP REST verification endpoint with timeout guard
+      const verifyController = new AbortController();
+      const verifyTimeout = setTimeout(() => verifyController.abort(), 48000);
       try {
         const res = await fetch(`${getOrchestratorHttpUrl()}/api/v1/verify`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: verifyController.signal,
           body: JSON.stringify({
             exercise_id: activeId,
-            session_id: `verify-${activeId}`,
+            session_id: createUniqueSessionId(`verify-${activeId}`),
             files: fileMap,
             visible_tests: visibleTestInputs,
           }),
         });
+        clearTimeout(verifyTimeout);
         if (res.ok) {
           const report = await res.json();
           if (report.stages) {
@@ -2160,6 +2286,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
               assertionDetails: st.details,
             }));
             set({ verificationStages: mappedStages, isVerifying: false });
+          } else {
+            set({ isVerifying: false });
           }
           if (report.beam_footprint || report.beamFootprint) {
             set({ beamFootprint: report.beam_footprint || report.beamFootprint });
@@ -2222,29 +2350,42 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
           }
           return;
         } else {
-          throw new Error(`HTTP ${res.status}`);
+          let errText = `HTTP ${res.status}`;
+          try {
+            const errJson = await res.json();
+            if (errJson?.error) errText = String(errJson.error);
+          } catch {}
+          throw new Error(errText);
         }
-      } catch (e) {
-        // Backend is offline — DO NOT fake-pass!
-        scheduleBackendHealthRetry();
+      } catch (e: any) {
+        clearTimeout(verifyTimeout);
+        const isAbort = e?.name === 'AbortError';
+        if (!isAbort) {
+          scheduleBackendHealthRetry();
+        }
+        const errMessage = e?.message || 'Unknown connection error';
         set({
-          isBackendOnline: false,
+          isBackendOnline: isAbort ? get().isBackendOnline : false,
           isVerifying: false,
           verificationStages: [
             {
               id: 'compile_and_typecheck',
-              title: '1. Backend Runtime Connection',
+              title: isAbort ? 'Verification Timed Out' : '1. Backend Runtime Connection',
               status: 'failed',
               timeMs: 0,
-              assertionDetails: `Cannot connect to Go Orchestrator at ${getOrchestratorHttpUrl()}. The BEAM/OTP 29 runtime is offline.`,
-              hintOnFail: 'Start the Go Orchestrator with .\\orchestrator.exe or go run ./cmd/server in services/orchestrator to verify and grade code.',
+              assertionDetails: isAbort
+                ? 'Verification timed out after 48s while waiting for BEAM grading (cloud worker waking or busy). Please click Submit again.'
+                : `Cannot complete verification with Go Orchestrator (${getOrchestratorHttpUrl()}): ${errMessage}`,
+              hintOnFail: 'Wait a few seconds for Render cold start to finish, or ensure the local Go Orchestrator is running.',
             },
           ],
           beamFootprint: null,
         });
         get().addTerminalEntry({
           type: 'error',
-          text: `==> [bf_grader] VERIFICATION ABORTED: Go Orchestrator is OFFLINE (${getOrchestratorHttpUrl()}). Start backend service to verify code.`,
+          text: isAbort
+            ? '==> [bf_grader] Verification timed out after 48s waiting for backend worker. Please retry Submit.'
+            : `==> [bf_grader] VERIFICATION ABORTED: ${errMessage}`,
         });
         return;
       }

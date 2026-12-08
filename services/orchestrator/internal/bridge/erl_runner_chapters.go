@@ -4068,15 +4068,15 @@ T2_Res = try
         undefined -> ets:new(test_tab_run, [set, public]);
         _ -> test_tab_run
     end,
-    R1 = tcp_kv_backend:execute_command({set, <<"k1">>, <<"val1">>}, Tab),
-    R2 = tcp_kv_backend:execute_command({get, <<"k1">>}, Tab),
-    R3 = tcp_kv_backend:execute_command({del, <<"k1">>}, Tab),
-    R4 = tcp_kv_backend:execute_command({get, <<"k1">>}, Tab),
+    CmdR1 = tcp_kv_backend:execute_command({set, <<"k1">>, <<"val1">>}, Tab),
+    CmdR2 = tcp_kv_backend:execute_command({get, <<"k1">>}, Tab),
+    CmdR3 = tcp_kv_backend:execute_command({del, <<"k1">>}, Tab),
+    CmdR4 = tcp_kv_backend:execute_command({get, <<"k1">>}, Tab),
     ets:delete(Tab),
-    Pass2 = (R1 =:= <<"+OK\r\n">>) andalso (R2 =:= <<"$val1\r\n">>) andalso (R3 =:= <<":1\r\n">>) andalso (R4 =:= <<"$-1\r\n">>),
+    Pass2 = (CmdR1 =:= <<"+OK\r\n">>) andalso (CmdR2 =:= <<"$val1\r\n">>) andalso (CmdR3 =:= <<":1\r\n">>) andalso (CmdR4 =:= <<"$-1\r\n">>),
     #{call_str => <<"tcp_kv_backend:execute_command(...) [SET, GET, DEL, GET]">>,
       expected => <<"{+OK, $val1, :1, $-1}">>,
-      actual => list_to_binary(lists:flatten(io_lib:format("~p", [{R1, R2, R3, R4}]))),
+      actual => list_to_binary(lists:flatten(io_lib:format("~p", [{CmdR1, CmdR2, CmdR3, CmdR4}]))),
       passed => Pass2, time_ms => erlang:system_time(millisecond) - T2_Start}
 catch C2:R2 ->
     (catch ets:delete(test_tab_run)),
@@ -4154,9 +4154,9 @@ init:stop().
 		return `
 T1_Start = erlang:system_time(millisecond),
 T1_Res = try
-    C1 = xmpp_stanza:classify_xml_packet(<<"<stream:stream to='localhost' version='1.0'>">>),
-    C2 = xmpp_stanza:classify_xml_packet(<<"<iq type='get' id='ping_42'><ping/></iq>">>),
-    Act1 = {C1, C2},
+    Cls1 = xmpp_stanza:classify_xml_packet(<<"<stream:stream to='localhost' version='1.0'>">>),
+    Cls2 = xmpp_stanza:classify_xml_packet(<<"<iq type='get' id='ping_42'><ping/></iq>">>),
+    Act1 = {Cls1, Cls2},
     Exp1 = {{stream_open, <<"localhost">>}, {iq, <<"ping_42">>, <<"get">>}},
     Pass1 = (Act1 =:= Exp1),
     #{call_str => <<"{xmpp_stanza:classify_xml_packet(<<\"<stream:stream to='localhost' version='1.0'>\">>), xmpp_stanza:classify_xml_packet(<<\"<iq type='get' id='ping_42'><ping/></iq>\">>)}">>,
@@ -4279,9 +4279,9 @@ init:stop().
 		return `
 T1_Start = erlang:system_time(millisecond),
 T1_Res = try
-    S0 = xmpp_c2s_fsm:init(<<"localhost">>),
-    {reply, _Feat1, S1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, S0),
-    Act1 = xmpp_c2s_fsm:get_state(S1),
+    F1_S0 = xmpp_c2s_fsm:init(<<"localhost">>),
+    {reply, _Feat1, F1_S1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, F1_S0),
+    Act1 = xmpp_c2s_fsm:get_state(F1_S1),
     #{call_str => <<"init(<<\"localhost\">>) + handle_event({stream_open, <<\"localhost\">>}) -> get_state">>,
       expected => <<"wait_for_sasl">>,
       actual => list_to_binary(lists:flatten(io_lib:format("~p", [Act1]))),
@@ -4292,9 +4292,9 @@ catch C1:R1 ->
 end,
 T2_Start = erlang:system_time(millisecond),
 T2_Res = try
-    S0 = xmpp_c2s_fsm:init(<<"localhost">>),
-    {reply, _, S1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, S0),
-    {error, Reason, _} = xmpp_c2s_fsm:handle_event({chat_message, <<"bob">>, <<"1">>, <<"hi">>}, S1),
+    F2_S0 = xmpp_c2s_fsm:init(<<"localhost">>),
+    {reply, _, F2_S1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, F2_S0),
+    {error, Reason, _} = xmpp_c2s_fsm:handle_event({chat_message, <<"bob">>, <<"1">>, <<"hi">>}, F2_S1),
     #{call_str => <<"handle_event({chat_message, ...}) in wait_for_sasl">>,
       expected => <<"not_authorized">>,
       actual => list_to_binary(lists:flatten(io_lib:format("~p", [Reason]))),
@@ -4305,12 +4305,12 @@ catch C2:R2 ->
 end,
 T3_Start = erlang:system_time(millisecond),
 T3_Res = try
-    S0 = xmpp_c2s_fsm:init(<<"localhost">>),
-    {reply, _, S1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, S0),
+    F3_S0 = xmpp_c2s_fsm:init(<<"localhost">>),
+    {reply, _, F3_S1} = xmpp_c2s_fsm:handle_event({stream_open, <<"localhost">>}, F3_S0),
     Token = base64:encode(<<0, "alice", 0, "secret">>),
-    {reply, _, S2} = xmpp_c2s_fsm:handle_event({auth_plain, Token}, S1),
-    {reply, _, S3} = xmpp_c2s_fsm:handle_event({bind_resource, <<"b1">>, <<"mobile">>}, S2),
-    Act3 = {xmpp_c2s_fsm:get_state(S3), maps:get(full_jid, S3)},
+    {reply, _, F3_S2} = xmpp_c2s_fsm:handle_event({auth_plain, Token}, F3_S1),
+    {reply, _, F3_S3} = xmpp_c2s_fsm:handle_event({bind_resource, <<"b1">>, <<"mobile">>}, F3_S2),
+    Act3 = {xmpp_c2s_fsm:get_state(F3_S3), maps:get(full_jid, F3_S3)},
     Exp3 = {session_established, <<"alice@localhost/mobile">>},
     #{call_str => <<"Complete SASL Auth + bind_resource -> {session_established, full_jid}">>,
       expected => list_to_binary(lists:flatten(io_lib:format("~p", [Exp3]))),
@@ -4329,17 +4329,17 @@ init:stop().
 		return `
 T1_Start = erlang:system_time(millisecond),
 T1_Res = try
-    P1 = spawn(fun() -> ok end),
-    P2 = spawn(fun() -> ok end),
-    P3 = spawn(fun() -> ok end),
-    S0 = [],
-    S1 = xmpp_presence_router:upsert_session(S0, <<"alice@host/watch">>, -5, P1, #{}),
-    S2 = xmpp_presence_router:upsert_session(S1, <<"alice@host/phone">>, 5, P2, #{}),
-    S3 = xmpp_presence_router:upsert_session(S2, <<"alice@host/desktop">>, 10, P3, #{}),
-    R_Bare = xmpp_presence_router:resolve_message_targets(S3, <<"alice@host">>),
-    R_Full = xmpp_presence_router:resolve_message_targets(S3, <<"alice@host/phone">>),
-    PassBare = (R_Bare =:= {route_online, [P3]}),
-    PassFull = (R_Full =:= {route_online, [P2]}),
+    T1_P1 = spawn(fun() -> ok end),
+    T1_P2 = spawn(fun() -> ok end),
+    T1_P3 = spawn(fun() -> ok end),
+    T1_S0 = [],
+    T1_S1 = xmpp_presence_router:upsert_session(T1_S0, <<"alice@host/watch">>, -5, T1_P1, #{}),
+    T1_S2 = xmpp_presence_router:upsert_session(T1_S1, <<"alice@host/phone">>, 5, T1_P2, #{}),
+    T1_S3 = xmpp_presence_router:upsert_session(T1_S2, <<"alice@host/desktop">>, 10, T1_P3, #{}),
+    R_Bare = xmpp_presence_router:resolve_message_targets(T1_S3, <<"alice@host">>),
+    R_Full = xmpp_presence_router:resolve_message_targets(T1_S3, <<"alice@host/phone">>),
+    PassBare = (R_Bare =:= {route_online, [T1_P3]}),
+    PassFull = (R_Full =:= {route_online, [T1_P2]}),
     Pass1 = PassBare andalso PassFull,
     #{call_str => <<"resolve_message_targets(Bare vs Full)">>,
       expected => <<"{true, true}">>,
@@ -4351,13 +4351,13 @@ catch C1:R1 ->
 end,
 T2_Start = erlang:system_time(millisecond),
 T2_Res = try
-    P1 = spawn(fun() -> ok end),
-    P2 = spawn(fun() -> ok end),
-    S0 = xmpp_presence_router:upsert_session([], <<"bob@host/web">>, 1, P1, #{}),
-    S1 = xmpp_presence_router:upsert_session(S0, <<"bob@host/cli">>, 2, P2, #{}),
-    S2 = xmpp_presence_router:remove_session_by_pid(S1, P1),
-    R_Pruned = xmpp_presence_router:resolve_message_targets(S2, <<"bob@host/web">>),
-    Pass2 = (R_Pruned =:= {route_online, [P2]}),
+    T2_P1 = spawn(fun() -> ok end),
+    T2_P2 = spawn(fun() -> ok end),
+    T2_S0 = xmpp_presence_router:upsert_session([], <<"bob@host/web">>, 1, T2_P1, #{}),
+    T2_S1 = xmpp_presence_router:upsert_session(T2_S0, <<"bob@host/cli">>, 2, T2_P2, #{}),
+    T2_S2 = xmpp_presence_router:remove_session_by_pid(T2_S1, T2_P1),
+    R_Pruned = xmpp_presence_router:resolve_message_targets(T2_S2, <<"bob@host/web">>),
+    Pass2 = (R_Pruned =:= {route_online, [T2_P2]}),
     #{call_str => <<"remove_session_by_pid(DeadPid)">>,
       expected => <<"true">>,
       actual => list_to_binary(atom_to_list(Pass2)),
@@ -4371,9 +4371,9 @@ T3_Res = try
     PAlice = self(),
     PBob = spawn(fun() -> receive _ -> ok end end),
     Roster = #{<<"alice@host">> => [<<"bob@host">>]},
-    S0 = xmpp_presence_router:upsert_session([], <<"alice@host/phone">>, 5, PAlice, Roster),
-    S1 = xmpp_presence_router:upsert_session(S0, <<"bob@host/laptop">>, 5, PBob, Roster),
-    Delivered = xmpp_presence_router:broadcast_presence(S1, Roster, <<"alice@host/phone">>, <<"<presence/>">>),
+    T3_S0 = xmpp_presence_router:upsert_session([], <<"alice@host/phone">>, 5, PAlice, Roster),
+    T3_S1 = xmpp_presence_router:upsert_session(T3_S0, <<"bob@host/laptop">>, 5, PBob, Roster),
+    Delivered = xmpp_presence_router:broadcast_presence(T3_S1, Roster, <<"alice@host/phone">>, <<"<presence/>">>),
     Pass3 = (Delivered =:= 1),
     #{call_str => <<"broadcast_presence(alice, presence)">>,
       expected => <<"1">>,
@@ -4886,12 +4886,18 @@ S1_Arithmetic = try
         Sec = rand:uniform(30) + 1,
         basic_types:calculate_bandwidth(Bytes, Sec) =:= ((Bytes * 8) div Sec)
     end, lists:seq(1, 20)),
-    case {basic_types:calculate_bandwidth(1250, 2), basic_types:calculate_bandwidth(2500, 5), basic_types:calculate_bandwidth(100, 3), FuzzArith} of
-        {5000, 4000, 266, true} ->
-            #{id => <<"integer_arithmetic">>, title => <<"Integer Division Arithmetic (div)">>, status => <<"passed">>, time_ms => 5, details => <<"Exact, truncating, and 20-iteration dynamic property-fuzzed integer bandwidth calculations verified.">>};
-        Got1 ->
-            #{id => <<"integer_arithmetic">>, title => <<"Integer Division Arithmetic (div)">>, status => <<"failed">>, time_ms => 5, details => list_to_binary(io_lib:format("Mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"integer_arithmetic">>,
+        <<"Integer Division Arithmetic (div)">>,
+        5,
+        <<"Exact, truncating, and 20-iteration dynamic property-fuzzed integer bandwidth calculations verified.">>,
+        [
+            {exact, <<"calculate_bandwidth(1250, 2)">>, 5000, basic_types:calculate_bandwidth(1250, 2)},
+            {exact, <<"calculate_bandwidth(2500, 5)">>, 4000, basic_types:calculate_bandwidth(2500, 5)},
+            {exact, <<"calculate_bandwidth(100, 3) integer div">>, 266, basic_types:calculate_bandwidth(100, 3)},
+            {fuzz, <<"Property fuzz (20x): calculate_bandwidth/2">>, <<"((Bytes * 8) div Sec) integer division">>, FuzzArith}
+        ]
+    )
 catch C1:R1 ->
     #{id => <<"integer_arithmetic">>, title => <<"Integer Division Arithmetic (div)">>, status => <<"failed">>, time_ms => 5, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, R1]))}
 end,
@@ -4913,23 +4919,25 @@ S2_Comparisons = try
         (basic_types:is_exact_match(N, N) =:= true) andalso
         (basic_types:is_exact_match(N, float(N)) =:= false)
     end, lists:seq(1, 15)),
-    case {basic_types:is_exact_match(42, 42.0),
-          basic_types:is_exact_match(100, 100),
-          basic_types:is_exact_match(ok, ok),
-          basic_types:is_within_quota(0, 500, false),
-          basic_types:is_within_quota(450, 500, false),
-          basic_types:is_within_quota(500, 500, false),
-          basic_types:is_within_quota(550, 500, false),
-          basic_types:is_within_quota(-10, 500, false),
-          basic_types:is_within_quota(9999, 100, true),
-          FuzzQuota,
-          FuzzMatch}
-    of
-        {false, true, true, true, true, true, false, false, true, true, true} ->
-            #{id => <<"comparison_and_logic">>, title => <<"Strict Equality (=:=) & Quota Bounds Logic">>, status => <<"passed">>, time_ms => 6, details => <<"Verified type-safe equality, admin bypass, negative rejection, and inclusive [0, LimitMb] quota boundaries across dynamic fuzzing matrix.">>};
-        Got2 ->
-            #{id => <<"comparison_and_logic">>, title => <<"Strict Equality (=:=) & Quota Bounds Logic">>, status => <<"failed">>, time_ms => 6, details => list_to_binary(io_lib:format("Mismatch: ~p", [Got2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"comparison_and_logic">>,
+        <<"Strict Equality (=:=) & Quota Bounds Logic">>,
+        6,
+        <<"Verified type-safe equality, admin bypass, negative rejection, and inclusive [0, LimitMb] quota boundaries across dynamic fuzzing matrix.">>,
+        [
+            {exact, <<"is_exact_match(42, 42.0) strict float vs int">>, false, basic_types:is_exact_match(42, 42.0)},
+            {exact, <<"is_exact_match(100, 100)">>, true, basic_types:is_exact_match(100, 100)},
+            {exact, <<"is_exact_match(ok, ok)">>, true, basic_types:is_exact_match(ok, ok)},
+            {exact, <<"is_within_quota(0, 500, false) lower bound">>, true, basic_types:is_within_quota(0, 500, false)},
+            {exact, <<"is_within_quota(450, 500, false)">>, true, basic_types:is_within_quota(450, 500, false)},
+            {exact, <<"is_within_quota(500, 500, false) upper inclusive bound">>, true, basic_types:is_within_quota(500, 500, false)},
+            {exact, <<"is_within_quota(550, 500, false) over limit">>, false, basic_types:is_within_quota(550, 500, false)},
+            {exact, <<"is_within_quota(-10, 500, false) negative usage">>, false, basic_types:is_within_quota(-10, 500, false)},
+            {exact, <<"is_within_quota(9999, 100, true) admin override">>, true, basic_types:is_within_quota(9999, 100, true)},
+            {fuzz, <<"Property fuzz (20x): quota boundaries & admin bypass">>, <<"true on [0..Lim] or admin, false when negative/over">>, FuzzQuota},
+            {fuzz, <<"Property fuzz (15x): strict equality vs floats">>, <<"true for identical ints, false for int vs float">>, FuzzMatch}
+        ]
+    )
 catch C2:R2 ->
     #{id => <<"comparison_and_logic">>, title => <<"Strict Equality (=:=) & Quota Bounds Logic">>, status => <<"failed">>, time_ms => 6, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C2, R2]))}
 end,
@@ -4974,22 +4982,24 @@ S1_Vars = try
         T3 = rand:uniform(1000),
         pattern_vars:extract_middle({T1, V2, T3}) =:= V2
     end, lists:seq(1, 20)),
-    case {pattern_vars:rebind_update(10, 5),
-          pattern_vars:rebind_update(100, 50),
-          pattern_vars:rebind_update(0, -7),
-          pattern_vars:extract_middle({alpha, beta, gamma}),
-          pattern_vars:extract_middle({1, 999, "test"}),
-          pattern_vars:extract_middle({tag, [1, 2], done}),
-          NonTripleRejected,
-          FourTupleRejected,
-          FuzzRebind,
-          FuzzMiddle}
-    of
-        {30, 300, -14, beta, 999, [1, 2], true, true, true, true} ->
-            #{id => <<"pattern_vars_suite">>, title => <<"Single Assignment & Tuple Destructuring">>, status => <<"passed">>, time_ms => 6, details => <<"Verified sequential immutable state progression, 3-tuple middle extraction, dynamic property fuzzing, and non-triple rejection.">>};
-        Got1 ->
-            #{id => <<"pattern_vars_suite">>, title => <<"Single Assignment & Tuple Destructuring">>, status => <<"failed">>, time_ms => 6, details => list_to_binary(io_lib:format("Mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"pattern_vars_suite">>,
+        <<"Single Assignment & Tuple Destructuring">>,
+        6,
+        <<"Verified sequential immutable state progression, 3-tuple middle extraction, dynamic property fuzzing, and non-triple rejection.">>,
+        [
+            {exact, <<"rebind_update(10, 5)">>, 30, pattern_vars:rebind_update(10, 5)},
+            {exact, <<"rebind_update(100, 50)">>, 300, pattern_vars:rebind_update(100, 50)},
+            {exact, <<"rebind_update(0, -7)">>, -14, pattern_vars:rebind_update(0, -7)},
+            {exact, <<"extract_middle({alpha, beta, gamma})">>, beta, pattern_vars:extract_middle({alpha, beta, gamma})},
+            {exact, <<"extract_middle({1, 999, \"test\"})">>, 999, pattern_vars:extract_middle({1, 999, "test"})},
+            {exact, <<"extract_middle({tag, [1, 2], done})">>, [1, 2], pattern_vars:extract_middle({tag, [1, 2], done})},
+            {check, <<"extract_middle/1 rejects 2-tuple">>, <<"function_clause crash on 2-tuple">>, NonTripleRejected, NonTripleRejected},
+            {check, <<"extract_middle/1 rejects 4-tuple">>, <<"function_clause crash on 4-tuple">>, FourTupleRejected, FourTupleRejected},
+            {fuzz, <<"Property fuzz (20x): rebind_update/2">>, <<"(Base + Add) * 2">>, FuzzRebind},
+            {fuzz, <<"Property fuzz (20x): extract_middle/1">>, <<"second element of 3-tuple">>, FuzzMiddle}
+        ]
+    )
 catch C1:R1 ->
     #{id => <<"pattern_vars_suite">>, title => <<"Single Assignment & Tuple Destructuring">>, status => <<"failed">>, time_ms => 6, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, R1]))}
 end,
@@ -5040,13 +5050,23 @@ S1_Events = try
         (Extracted =:= Caller) andalso
         (Swapped =:= {call_event, Id, Callee, Caller, 0})
     end, lists:seq(1, 15)),
-    case {Ev1, Caller1, Swapped1, Ev2, Caller2, Swapped2, WrongTagRejected, WrongArityRejected, FuzzEvents} of
-        {{call_event, 101, alice, bob, 0}, alice, {call_event, 101, bob, alice, 0},
-         {call_event, 500, charlie, dave, 0}, server_alpha, {call_event, 777, dst_node, src_node, 360}, true, true, true} ->
-            #{id => <<"tuple_destructuring">>, title => <<"Tagged Tuple Creation & Endpoint Swapping">>, status => <<"passed">>, time_ms => 8, details => <<"Tagged 5-tuple creation, caller extraction, endpoint swapping, dynamic fuzzing, and tag/arity rejection verified.">>};
-        Got1 ->
-            #{id => <<"tuple_destructuring">>, title => <<"Tagged Tuple Creation & Endpoint Swapping">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Tuple mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"tuple_destructuring">>,
+        <<"Tagged Tuple Creation & Endpoint Swapping">>,
+        8,
+        <<"Tagged 5-tuple creation, caller extraction, endpoint swapping, dynamic fuzzing, and tag/arity rejection verified.">>,
+        [
+            {exact, <<"make_event(101, alice, bob)">>, {call_event, 101, alice, bob, 0}, Ev1},
+            {exact, <<"extract_caller(Ev1)">>, alice, Caller1},
+            {exact, <<"swap_endpoints(Ev1)">>, {call_event, 101, bob, alice, 0}, Swapped1},
+            {exact, <<"make_event(500, charlie, dave)">>, {call_event, 500, charlie, dave, 0}, Ev2},
+            {exact, <<"extract_caller/1 arbitrary call_event">>, server_alpha, Caller2},
+            {exact, <<"swap_endpoints/1 preserves duration 360">>, {call_event, 777, dst_node, src_node, 360}, Swapped2},
+            {check, <<"extract_caller/1 rejects non-call_event tag">>, <<"crash on wrong tag">>, WrongTagRejected, WrongTagRejected},
+            {check, <<"swap_endpoints/1 rejects wrong tuple size">>, <<"crash on 4-tuple">>, WrongArityRejected, WrongArityRejected},
+            {fuzz, <<"Property fuzz (15x): make_event/extract/swap">>, <<"tagged 5-tuple roundtrip">>, FuzzEvents}
+        ]
+    )
 catch C1:R1 ->
     #{id => <<"tuple_destructuring">>, title => <<"Tagged Tuple Creation & Endpoint Swapping">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, R1]))}
 end,
@@ -5121,12 +5141,24 @@ S2_Lists = try
         Rest = [rand:uniform(100) || _ <- lists:seq(1, rand:uniform(5))],
         list_ops:swap_first_two([A, B | Rest]) =:= [B, A | Rest]
     end, lists:seq(1, 15)),
-    case {R1, R2, R3, R4, R5, R6, ShortSwapRejected, EmptyStrRejected, FuzzPrepend, FuzzSwap} of
-        {[10, 20, 30], [first], [beta, alpha, gamma, delta], [2, 1], {char_code, 69}, {char_code, 66}, true, true, true, true} ->
-            #{id => <<"list_head_tail_ops">>, title => <<"Cons Cell [H|T] Head/Tail & Codepoints">>, status => <<"passed">>, time_ms => 8, details => <<"Verified O(1) prepend, element swapping, dynamic fuzzing, character codepoints, and under-length rejection.">>};
-        Got1 ->
-            #{id => <<"list_head_tail_ops">>, title => <<"Cons Cell [H|T] Head/Tail & Codepoints">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("List ops mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"list_head_tail_ops">>,
+        <<"Cons Cell [H|T] Head/Tail & Codepoints">>,
+        8,
+        <<"Verified O(1) prepend, element swapping, dynamic fuzzing, character codepoints, and under-length rejection.">>,
+        [
+            {exact, <<"prepend_item(10, [20, 30])">>, [10, 20, 30], R1},
+            {exact, <<"prepend_item(first, [])">>, [first], R2},
+            {exact, <<"swap_first_two([alpha, beta, gamma, delta])">>, [beta, alpha, gamma, delta], R3},
+            {exact, <<"swap_first_two([1, 2])">>, [2, 1], R4},
+            {exact, <<"ascii_initial(\"Erlang\")">>, {char_code, 69}, R5},
+            {exact, <<"ascii_initial(\"BEAM\")">>, {char_code, 66}, R6},
+            {check, <<"swap_first_two/1 rejects 1-element list">>, <<"crash on single-element list">>, ShortSwapRejected, ShortSwapRejected},
+            {check, <<"ascii_initial/1 rejects empty string">>, <<"crash on empty string">>, EmptyStrRejected, EmptyStrRejected},
+            {fuzz, <<"Property fuzz (15x): prepend_item/2">>, <<"[Item | List]">>, FuzzPrepend},
+            {fuzz, <<"Property fuzz (15x): swap_first_two/1">>, <<"[B, A | Rest]">>, FuzzSwap}
+        ]
+    )
 catch C1:Err1 ->
     #{id => <<"list_head_tail_ops">>, title => <<"Cons Cell [H|T] Head/Tail & Codepoints">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, Err1]))}
 end,
@@ -5193,16 +5225,19 @@ S2_Arity = try
         (arity_calc:connect(Host, Port) =:= {connection, arity_calc, Host, Port, 5000}) andalso
         (arity_calc:connect(Host, Port, Timeout) =:= {connection, arity_calc, Host, Port, Timeout})
     end, lists:seq(1, 15)),
-    case {R1, R2, R3, R4, FuzzArity} of
-        {{connection, arity_calc, localhost, 80, 5000},
-         {connection, arity_calc, localhost, 8080, 5000},
-         {connection, arity_calc, localhost, 8080, 2500},
-         {connection, arity_calc, auth_service, 5222, 30000},
-         true} ->
-            #{id => <<"arity_delegation">>, title => <<"Function Arity Cascading Defaults & Macros">>, status => <<"passed">>, time_ms => 8, details => <<"connect/1 -> connect/2 -> connect/3 delegation, dynamic fuzzing, and macros verified.">>};
-        Got1 ->
-            #{id => <<"arity_delegation">>, title => <<"Function Arity Cascading Defaults & Macros">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Arity mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"arity_delegation">>,
+        <<"Function Arity Cascading Defaults & Macros">>,
+        8,
+        <<"connect/1 -> connect/2 -> connect/3 delegation, dynamic fuzzing, and macros verified.">>,
+        [
+            {exact, <<"connect(localhost) defaults">>, {connection, arity_calc, localhost, 80, 5000}, R1},
+            {exact, <<"connect(localhost, 8080) default timeout">>, {connection, arity_calc, localhost, 8080, 5000}, R2},
+            {exact, <<"connect(localhost, 8080, 2500)">>, {connection, arity_calc, localhost, 8080, 2500}, R3},
+            {exact, <<"connect(auth_service, 5222, 30000)">>, {connection, arity_calc, auth_service, 5222, 30000}, R4},
+            {fuzz, <<"Property fuzz (15x): connect/1,2,3">>, <<"matching {connection, arity_calc, Host, Port, Timeout}">>, FuzzArity}
+        ]
+    )
 catch C1:Err1 ->
     #{id => <<"arity_delegation">>, title => <<"Function Arity Cascading Defaults & Macros">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, Err1]))}
 end,
@@ -5265,13 +5300,27 @@ S2_Router = try
         Def = rand:uniform(100000),
         clause_router:head_or_default([], Def) =:= Def
     end, lists:seq(1, 15)),
-    case {S_200, S_404, S_500, S_418, H_NonEmpty, H_Empty, H_Num, P_Same, P_Diff, P_LooseNum, P_WrongArity, FuzzStatus, FuzzDefault} of
-        {{ok, success}, {error, not_found}, {error, server_crash}, {error, unknown_code},
-         packet, default_val, 1, {matched, alpha}, mismatch, mismatch, mismatch, true, true} ->
-            #{id => <<"multi_clause_routing">>, title => <<"Multi-Clause Routing & Punctuation Triad">>, status => <<"passed">>, time_ms => 8, details => <<"Verified status routing, list head/fallback clauses, strict type pair matching, dynamic fuzzing, and non-pair mismatch fallback.">>};
-        Got1 ->
-            #{id => <<"multi_clause_routing">>, title => <<"Multi-Clause Routing & Punctuation Triad">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"multi_clause_routing">>,
+        <<"Multi-Clause Routing & Punctuation Triad">>,
+        8,
+        <<"Verified status routing, list head/fallback clauses, strict type pair matching, dynamic fuzzing, and non-pair mismatch fallback.">>,
+        [
+            {exact, <<"describe_status(200)">>, {ok, success}, S_200},
+            {exact, <<"describe_status(404)">>, {error, not_found}, S_404},
+            {exact, <<"describe_status(500)">>, {error, server_crash}, S_500},
+            {exact, <<"describe_status(418) unknown">>, {error, unknown_code}, S_418},
+            {exact, <<"head_or_default([packet, ping], fallback)">>, packet, H_NonEmpty},
+            {exact, <<"head_or_default([], default_val)">>, default_val, H_Empty},
+            {exact, <<"head_or_default([1, 2], 0)">>, 1, H_Num},
+            {exact, <<"verify_identical_pair({alpha, alpha})">>, {matched, alpha}, P_Same},
+            {exact, <<"verify_identical_pair({alpha, beta})">>, mismatch, P_Diff},
+            {exact, <<"verify_identical_pair({42, 42.0}) strict float vs int">>, mismatch, P_LooseNum},
+            {exact, <<"verify_identical_pair({1, 2, 3}) non-pair fallback">>, mismatch, P_WrongArity},
+            {fuzz, <<"Property fuzz (15x): unknown status codes">>, <<"{error, unknown_code}">>, FuzzStatus},
+            {fuzz, <<"Property fuzz (15x): empty list defaults">>, <<"Default term returned unchanged">>, FuzzDefault}
+        ]
+    )
 catch C1:Err1:Stack1 ->
     TopFrameStr = case Stack1 of
         [{Mod1, Fun1, ArgsOrArity1, LocInfo1} | _] ->
@@ -5375,22 +5424,25 @@ S2_Suite = try
         (P_v4 =:= {ok, ipv4, "1.1.1.1", "2.2.2.2", First}) andalso
         (P_v6 =:= {ok, ipv6, "::1", "::2", First})
     end, lists:seq(1, 10)),
-    case {P1, P2, P3, P4, P5, B1, B2, B3, B4, FuzzBill, FuzzPackets} of
-        {{ok, ipv4, "10.0.0.1", "10.0.0.2", ping},
-         {ok, ipv6, "fe80::1", "fe80::2", data},
-         {error, empty_payload},
-         {error, invalid_packet},
-         {error, invalid_packet},
-         {ok, 310},
-         {ok, 325},
-         {ok, 0},
-         {error, unknown_plan},
-         true,
-         true} ->
-            #{id => <<"telecom_foundations_engine">>, title => <<"Packet Classifier & CDR Billing Engine">>, status => <<"passed">>, time_ms => 8, details => <<"Full multi-clause packet classifier (including unsupported tag rejection), dynamic CDR billing fuzzing, and billing engine verified.">>};
-        Got1 ->
-            #{id => <<"telecom_foundations_engine">>, title => <<"Packet Classifier & CDR Billing Engine">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("CDR engine mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"telecom_foundations_engine">>,
+        <<"Packet Classifier & CDR Billing Engine">>,
+        8,
+        <<"Full multi-clause packet classifier (including unsupported tag rejection), dynamic CDR billing fuzzing, and billing engine verified.">>,
+        [
+            {exact, <<"classify_packet/1 IPv4 with payload">>, {ok, ipv4, "10.0.0.1", "10.0.0.2", ping}, P1},
+            {exact, <<"classify_packet/1 IPv6 with payload">>, {ok, ipv6, "fe80::1", "fe80::2", data}, P2},
+            {exact, <<"classify_packet/1 empty payload">>, {error, empty_payload}, P3},
+            {exact, <<"classify_packet(bad_packet)">>, {error, invalid_packet}, P4},
+            {exact, <<"classify_packet/1 unsupported protocol tag">>, {error, invalid_packet}, P5},
+            {exact, <<"bill_call(60, standard)">>, {ok, 310}, B1},
+            {exact, <<"bill_call(100, premium, 25)">>, {ok, 325}, B2},
+            {exact, <<"bill_call(3600, internal)">>, {ok, 0}, B3},
+            {exact, <<"bill_call(60, unknown_plan)">>, {error, unknown_plan}, B4},
+            {fuzz, <<"Property fuzz (15x): bill_call/3 tiers">>, <<"correct rate per plan and unknown_plan error">>, FuzzBill},
+            {fuzz, <<"Property fuzz (10x): classify_packet IPv4/IPv6">>, <<"extracts first payload item for IPv4/IPv6">>, FuzzPackets}
+        ]
+    )
 catch C1:R1 ->
     #{id => <<"telecom_foundations_engine">>, title => <<"Packet Classifier & CDR Billing Engine">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, R1]))}
 end,
@@ -5481,20 +5533,25 @@ S2_Match = try
         V = 7 + rand:uniform(20),
         deep_match:extract_route({packet, {header, V, {route, "s", "d"}}, []}) =:= {error, {unsupported_version, V}}
     end, lists:seq(1, 5)),
-    case {R1, R2, R3, R4, R5, F1, D1, D2, FuzzIPv4, FuzzIPv6, FuzzUnsupported} of
-        {{ok, ipv4, "10.0.0.1", "10.0.0.2"},
-         {ok, ipv6, "fe80::1", "fe80::2"},
-         {error, {unsupported_version, 5}},
-         {error, malformed_envelope},
-         {error, malformed_envelope},
-         {forwarded, "dst_host", P},
-         {dropped, {packet, {header, 6, {route, "a", "b"}}, []}},
-         {dropped, corrupt},
-         true, true, true} ->
-            #{id => <<"deep_pattern_matching">>, title => <<"Deep Function Head Pattern Matching & Aliasing">>, status => <<"passed">>, time_ms => 8, details => <<"Nested tuple head pattern destructuring and aliasing verified across valid, unsupported, and malformed cases.">>};
-        Got1 ->
-            #{id => <<"deep_pattern_matching">>, title => <<"Deep Function Head Pattern Matching & Aliasing">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"deep_pattern_matching">>,
+        <<"Deep Function Head Pattern Matching & Aliasing">>,
+        8,
+        <<"Nested tuple head pattern destructuring and aliasing verified across valid, unsupported, and malformed cases.">>,
+        [
+            {exact, <<"extract_route/1 IPv4 packet">>, {ok, ipv4, "10.0.0.1", "10.0.0.2"}, R1},
+            {exact, <<"extract_route/1 IPv6 packet">>, {ok, ipv6, "fe80::1", "fe80::2"}, R2},
+            {exact, <<"extract_route/1 unsupported version (5)">>, {error, {unsupported_version, 5}}, R3},
+            {exact, <<"extract_route/1 malformed envelope">>, {error, malformed_envelope}, R4},
+            {exact, <<"extract_route/1 bad route tuple">>, {error, malformed_envelope}, R5},
+            {exact, <<"repackage_envelope/1 IPv4 forwarding">>, {forwarded, "dst_host", P}, F1},
+            {exact, <<"repackage_envelope/1 IPv6 drop unchanged">>, {dropped, {packet, {header, 6, {route, "a", "b"}}, []}}, D1},
+            {exact, <<"repackage_envelope(corrupt)">>, {dropped, corrupt}, D2},
+            {fuzz, <<"Property fuzz (15x): IPv4 route & forward">>, <<"{ok, ipv4, Src, Dst} and {forwarded, Dst, Pkt}">>, FuzzIPv4},
+            {fuzz, <<"Property fuzz (10x): IPv6 route & drop">>, <<"{ok, ipv6, Src, Dst} and {dropped, Pkt}">>, FuzzIPv6},
+            {fuzz, <<"Property fuzz (5x): unsupported version">>, <<"{error, {unsupported_version, V}}">>, FuzzUnsupported}
+        ]
+    )
 catch C1:Err1 ->
     #{id => <<"deep_pattern_matching">>, title => <<"Deep Function Head Pattern Matching & Aliasing">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, Err1]))}
 end,
@@ -5590,20 +5647,44 @@ S2_Guards = try
         guard_validator:safe_ratio(LowNum, Denom) =:= normal_ratio andalso
         guard_validator:safe_ratio(HighNum, 0) =:= {error, invalid_ratio}
     end, lists:seq(1, 15)),
-    case {P1, P1b, P1c, P2, P2b, P2c, P3, P3b, P4, P4b, P5, P6,
-          T1, T2, T2b, T3, T3b, T4, T4b, T5,
-          R1, R1b, R1c, R2, R2b, R3, R4, R5,
-          FuzzPorts, FuzzTemps, FuzzRatios} of
-        {{ok, unprivileged_port}, {ok, unprivileged_port}, {ok, unprivileged_port},
-         {ok, privileged_port}, {ok, privileged_port}, {ok, privileged_port},
-         {error, invalid_port}, {error, invalid_port}, {error, invalid_port}, {error, invalid_port}, {error, invalid_port}, {error, invalid_port},
-         freezing, freezing, freezing, temperate, temperate, hot, hot, {error, invalid_temperature},
-         high_ratio, high_ratio, high_ratio, normal_ratio, normal_ratio, {error, invalid_ratio}, {error, invalid_ratio}, {error, invalid_ratio},
-         true, true, true} ->
-            #{id => <<"guard_clause_validation">>, title => <<"Pure Guard Clauses & Silent Guard Failure">>, status => <<"passed">>, time_ms => 10, details => <<"Passed all inclusive boundary port, temperature, negative-divisor, and silent guard failure checks.">>};
-        Got1 ->
-            #{id => <<"guard_clause_validation">>, title => <<"Pure Guard Clauses & Silent Guard Failure">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Guard mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"guard_clause_validation">>,
+        <<"Pure Guard Clauses & Silent Guard Failure">>,
+        10,
+        <<"Passed all inclusive boundary port, temperature, negative-divisor, and silent guard failure checks.">>,
+        [
+            {exact, <<"validate_port(8080)">>, {ok, unprivileged_port}, P1},
+            {exact, <<"validate_port(1024)">>, {ok, unprivileged_port}, P1b},
+            {exact, <<"validate_port(65535)">>, {ok, unprivileged_port}, P1c},
+            {exact, <<"validate_port(80)">>, {ok, privileged_port}, P2},
+            {exact, <<"validate_port(1)">>, {ok, privileged_port}, P2b},
+            {exact, <<"validate_port(1023)">>, {ok, privileged_port}, P2c},
+            {exact, <<"validate_port(70000)">>, {error, invalid_port}, P3},
+            {exact, <<"validate_port(65536)">>, {error, invalid_port}, P3b},
+            {exact, <<"validate_port(-1)">>, {error, invalid_port}, P4},
+            {exact, <<"validate_port(0)">>, {error, invalid_port}, P4b},
+            {exact, <<"validate_port(not_a_port)">>, {error, invalid_port}, P5},
+            {exact, <<"validate_port(80.0)">>, {error, invalid_port}, P6},
+            {exact, <<"classify_temperature(-5)">>, freezing, T1},
+            {exact, <<"classify_temperature(0)">>, freezing, T2},
+            {exact, <<"classify_temperature(0.0)">>, freezing, T2b},
+            {exact, <<"classify_temperature(20)">>, temperate, T3},
+            {exact, <<"classify_temperature(25)">>, temperate, T3b},
+            {exact, <<"classify_temperature(35)">>, hot, T4},
+            {exact, <<"classify_temperature(25.5)">>, hot, T4b},
+            {exact, <<"classify_temperature(invalid)">>, {error, invalid_temperature}, T5},
+            {exact, <<"safe_ratio(10, 2)">>, high_ratio, R1},
+            {exact, <<"safe_ratio(4, 2)">>, high_ratio, R1b},
+            {exact, <<"safe_ratio(-10, -2)">>, high_ratio, R1c},
+            {exact, <<"safe_ratio(1, 2)">>, normal_ratio, R2},
+            {exact, <<"safe_ratio(10, -2)">>, normal_ratio, R2b},
+            {exact, <<"safe_ratio(10, 0)">>, {error, invalid_ratio}, R3},
+            {exact, <<"safe_ratio(foo, 2)">>, {error, invalid_ratio}, R4},
+            {exact, <<"safe_ratio(10, \"2\")">>, {error, invalid_ratio}, R5},
+            {fuzz, <<"Randomized validate_port/1 ranges">>, <<"All randomized privileged/unprivileged/invalid ports">>, FuzzPorts},
+            {fuzz, <<"Randomized classify_temperature/1 ranges">>, <<"All randomized freezing/temperate/hot temps">>, FuzzTemps},
+            {fuzz, <<"Randomized safe_ratio/2 ranges">>, <<"All randomized high/normal/zero-divisor ratios">>, FuzzRatios}
+        ])
 catch C1:Err1 ->
     #{id => <<"guard_clause_validation">>, title => <<"Pure Guard Clauses & Silent Guard Failure">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, Err1]))}
 end,
@@ -5695,17 +5776,32 @@ S2_Flow = try
         flow_control:grade_latency(Acc) =:= acceptable andalso
         flow_control:grade_latency(Breach) =:= sla_breach
     end, lists:seq(1, 15)),
-    case {R1, R2, R3, R4, R5, R6, R7, R8, R9, L1, L2, L3, L4, L5, L6, L7,
-          FuzzServerErrors, FuzzUnexpected, FuzzLatencies} of
-        {{ok, "OK"}, {error, unauthorized}, {error, unauthorized},
-         {error, server_error}, {error, server_error}, {error, server_error},
-         {error, {unexpected_status, 301}}, {error, invalid_response}, {error, invalid_response},
-         optimal, optimal, acceptable, acceptable, acceptable, sla_breach, sla_breach,
-         true, true, true} ->
-            #{id => <<"case_and_if_expressions">>, title => <<"Control Expressions (case...of & if...end)">>, status => <<"passed">>, time_ms => 10, details => <<"Branch pattern matching, integer status boundaries, and SLA latency intervals verified.">>};
-        Got1 ->
-            #{id => <<"case_and_if_expressions">>, title => <<"Control Expressions (case...of & if...end)">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Flow mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"case_and_if_expressions">>,
+        <<"Control Expressions (case...of & if...end)">>,
+        10,
+        <<"Branch pattern matching, integer status boundaries, and SLA latency intervals verified.">>,
+        [
+            {exact, <<"handle_http_response(200, \"OK\")">>, {ok, "OK"}, R1},
+            {exact, <<"handle_http_response(401, [])">>, {error, unauthorized}, R2},
+            {exact, <<"handle_http_response(403, [])">>, {error, unauthorized}, R3},
+            {exact, <<"handle_http_response(500, [])">>, {error, server_error}, R4},
+            {exact, <<"handle_http_response(502, [])">>, {error, server_error}, R5},
+            {exact, <<"handle_http_response(599, [])">>, {error, server_error}, R6},
+            {exact, <<"handle_http_response(301, [])">>, {error, {unexpected_status, 301}}, R7},
+            {exact, <<"handle_http_response(\"500\", \"bad\")">>, {error, invalid_response}, R8},
+            {exact, <<"handle_http_response(corrupt)">>, {error, invalid_response}, R9},
+            {exact, <<"grade_latency(30)">>, optimal, L1},
+            {exact, <<"grade_latency(49)">>, optimal, L2},
+            {exact, <<"grade_latency(50)">>, acceptable, L3},
+            {exact, <<"grade_latency(150)">>, acceptable, L4},
+            {exact, <<"grade_latency(200)">>, acceptable, L5},
+            {exact, <<"grade_latency(201)">>, sla_breach, L6},
+            {exact, <<"grade_latency(800)">>, sla_breach, L7},
+            {fuzz, <<"Randomized 5xx status codes">>, <<"{error, server_error}">>, FuzzServerErrors},
+            {fuzz, <<"Randomized 1xx unexpected status codes">>, <<"{error, {unexpected_status, Code}}">>, FuzzUnexpected},
+            {fuzz, <<"Randomized SLA latency intervals">>, <<"optimal (<50), acceptable (50..200), sla_breach (>200)">>, FuzzLatencies}
+        ])
 catch C1:Err1 ->
     #{id => <<"case_and_if_expressions">>, title => <<"Control Expressions (case...of & if...end)">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, Err1]))}
 end,
@@ -5788,18 +5884,23 @@ S2_Search = try
         recursive_search:contains_item([a, b, c, TargetId, z], TargetId) =:= true andalso
         recursive_search:contains_item([a, b, c], missing_item) =:= false
     end, lists:seq(1, 15)),
-    case {F1, F1b, F1c, F2, F3, Has1, Has1b, Has2, Has3, FuzzSearch} of
-        {{ok, {product, 2, "Mouse", 25, 5}},
-         {ok, {product, 2, "Mouse", 25, 5}},
-         {ok, {product, 1, "Keyboard", 50, 10}},
-         not_found,
-         not_found,
-         true, true, false, false,
-         true} ->
-            #{id => <<"recursive_search_invariants">>, title => <<"Recursive Base Cases & Tuple Matching">>, status => <<"passed">>, time_ms => 8, details => <<"Recursive tuple lookup (ignoring non-product decoys), item containment, and [] base cases verified.">>};
-        Got1 ->
-            #{id => <<"recursive_search_invariants">>, title => <<"Recursive Base Cases & Tuple Matching">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Search mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"recursive_search_invariants">>,
+        <<"Recursive Base Cases & Tuple Matching">>,
+        8,
+        <<"Recursive tuple lookup (ignoring non-product decoys), item containment, and [] base cases verified.">>,
+        [
+            {exact, <<"find_product(Inv, 2)">>, {ok, {product, 2, "Mouse", 25, 5}}, F1},
+            {exact, <<"find_product(InvMixed with decoy, 2)">>, {ok, {product, 2, "Mouse", 25, 5}}, F1b},
+            {exact, <<"find_product(Inv, 1)">>, {ok, {product, 1, "Keyboard", 50, 10}}, F1c},
+            {exact, <<"find_product(Inv, 99)">>, not_found, F2},
+            {exact, <<"find_product([], 1)">>, not_found, F3},
+            {exact, <<"contains_item([apple, banana, cherry], banana)">>, true, Has1},
+            {exact, <<"contains_item([apple, banana, cherry], apple)">>, true, Has1b},
+            {exact, <<"contains_item([apple, banana, cherry], date)">>, false, Has2},
+            {exact, <<"contains_item([], date)">>, false, Has3},
+            {fuzz, <<"Randomized 20-item catalog & membership lookup">>, <<"Exact match or not_found / boolean">>, FuzzSearch}
+        ])
 catch Class_Search:Err_Search ->
     #{id => <<"recursive_search_invariants">>, title => <<"Recursive Base Cases & Tuple Matching">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_Search, Err_Search]))}
 end,
@@ -5861,12 +5962,20 @@ S2_Tco = try
         tco_counter:sum_packets(RandList) =:= ExpectedSum andalso
         tco_counter:count_packets(RandList) =:= Len
     end, lists:seq(1, 10)),
-    case {Sum, SumEmpty, SumSeq, Cnt, CntEmpty, CntBig, FuzzTco} of
-        {100, 0, 5050, 5, 0, 10000, true} ->
-            #{id => <<"functional_contract">>, title => <<"Functional Accumulator Correctness">>, status => <<"passed">>, time_ms => 10, details => <<"Empty, standard, sequence (5050), and 10,000-element O(1)-stack TCO batch checks passed.">>};
-        Got1 ->
-            #{id => <<"functional_contract">>, title => <<"Functional Accumulator Correctness">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Functional mismatch: got ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"functional_contract">>,
+        <<"Functional Accumulator Correctness">>,
+        10,
+        <<"Empty, standard, sequence (5050), and 10,000-element O(1)-stack TCO batch checks passed.">>,
+        [
+            {exact, <<"sum_packets([10, 20, 30, 40])">>, 100, Sum},
+            {exact, <<"sum_packets([])">>, 0, SumEmpty},
+            {exact, <<"sum_packets(1..100)">>, 5050, SumSeq},
+            {exact, <<"count_packets([1, 2, 3, 4, 5])">>, 5, Cnt},
+            {exact, <<"count_packets([])">>, 0, CntEmpty},
+            {exact, <<"count_packets(10,000 packets)">>, 10000, CntBig},
+            {fuzz, <<"Randomized batch sums & counts">>, <<"Matches lists:sum/1 and length/1">>, FuzzTco}
+        ])
 catch C1:Err1 ->
     #{id => <<"functional_contract">>, title => <<"Functional Accumulator Correctness">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, Err1]))}
 end,
@@ -5954,12 +6063,18 @@ S2_Reverse = try
         Oracle = [Id || {order, Id, Qty, Status} <- Batch, Status =:= confirmed, Qty > 0],
         acc_filter:keep_valid_orders(Batch) =:= Oracle
     end, lists:seq(1, 10)),
-    case {R1, R2, R3, R4 =:= ExpectedBig, FuzzFilter} of
-        {[1, 4], [], [], true, true} ->
-            #{id => <<"accumulator_and_reverse">>, title => <<"Accumulator Pattern & lists:reverse/1 Preservation">>, status => <<"passed">>, time_ms => 8, details => <<"Order preserved correctly using O(1) prepend and lists:reverse/1 across standard, empty, and 3,000-order batches.">>};
-        Got1 ->
-            #{id => <<"accumulator_and_reverse">>, title => <<"Accumulator Pattern & lists:reverse/1 Preservation">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Reverse mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"accumulator_and_reverse">>,
+        <<"Accumulator Pattern & lists:reverse/1 Preservation">>,
+        8,
+        <<"Order preserved correctly using O(1) prepend and lists:reverse/1 across standard, empty, and 3,000-order batches.">>,
+        [
+            {exact, <<"keep_valid_orders(Orders1)">>, [1, 4], R1},
+            {exact, <<"keep_valid_orders(Orders2 invalid/canceled)">>, [], R2},
+            {exact, <<"keep_valid_orders([])">>, [], R3},
+            {check, <<"keep_valid_orders(3,000-order batch)">>, <<"Ordered 2,000 confirmed IDs with Qty > 0">>, {first_5_and_len, lists:sublist(R4, 5), length(R4)}, R4 =:= ExpectedBig},
+            {fuzz, <<"Randomized 50-order filter oracle">>, <<"Matches oracle [Id || confirmed, Qty > 0]">>, FuzzFilter}
+        ])
 catch C1:Err1 ->
     #{id => <<"accumulator_and_reverse">>, title => <<"Accumulator Pattern & lists:reverse/1 Preservation">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C1, Err1]))}
 end,
@@ -6052,19 +6167,22 @@ S2_Updater = try
         Oracle = {[O || O = {order, _, Q} <- Batch, Q >= Threshold], [O || O = {order, _, Q} <- Batch, Q < Threshold]},
         tuple_updater:partition_orders(Batch, Threshold) =:= Oracle
     end, lists:seq(1, 10)),
-    case {U1, U1b, U2, U3, P1, P2, P3 =:= ExpectedBig, FuzzUpdate, FuzzPartition} of
-        {[{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 30, 5}],
-         [{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 30, 5}, {product, 3, "Cable", 15, 20}],
-         [{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 25, 5}],
-         [],
-         {[{order, 1, 10}, {order, 3, 5}], [{order, 2, 2}, {order, 4, 4}]},
-         {[], []},
-         true,
-         true, true} ->
-            #{id => <<"tuple_update_and_partition">>, title => <<"Tail-Recursive Tuple Update & Dual-Accumulator Partitioning">>, status => <<"passed">>, time_ms => 10, details => <<"Middle-element position preservation, MinQty inclusive boundary, and 2,000-order dual-accumulator pass verified.">>};
-        Got1 ->
-            #{id => <<"tuple_update_and_partition">>, title => <<"Tail-Recursive Tuple Update & Dual-Accumulator Partitioning">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Mismatch: ~p", [Got1]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"tuple_update_and_partition">>,
+        <<"Tail-Recursive Tuple Update & Dual-Accumulator Partitioning">>,
+        10,
+        <<"Middle-element position preservation, MinQty inclusive boundary, and 2,000-order dual-accumulator pass verified.">>,
+        [
+            {exact, <<"update_product_price(Inv, 2, 30)">>, [{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 30, 5}], U1},
+            {exact, <<"update_product_price(Inv3, 2, 30) preserves order">>, [{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 30, 5}, {product, 3, "Cable", 15, 20}], U1b},
+            {exact, <<"update_product_price(Inv, 99, 100) missing ID">>, [{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 25, 5}], U2},
+            {exact, <<"update_product_price([], 1, 10)">>, [], U3},
+            {exact, <<"partition_orders(Orders, 5)">>, {[{order, 1, 10}, {order, 3, 5}], [{order, 2, 2}, {order, 4, 4}]}, P1},
+            {exact, <<"partition_orders([], 5)">>, {[], []}, P2},
+            {check, <<"partition_orders(2,000-order batch, 3)">>, <<"Split preserving relative order of >= 3 vs < 3">>, P3, P3 =:= ExpectedBig},
+            {fuzz, <<"Randomized update_product_price/3">>, <<"Target updated in-place; missing ID leaves list unchanged">>, FuzzUpdate},
+            {fuzz, <<"Randomized partition_orders/2">>, <<"Both partitions preserve order around threshold">>, FuzzPartition}
+        ])
 catch Class_Upd:Err_Upd ->
     #{id => <<"tuple_update_and_partition">>, title => <<"Tail-Recursive Tuple Update & Dual-Accumulator Partitioning">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_Upd, Err_Upd]))}
 end,
@@ -6146,14 +6264,27 @@ S1_Closures = try
         (hof_basics:choose_pricing_strategy(wholesale))(1000) =:= 700 andalso
         (hof_basics:choose_pricing_strategy(unknown_tier))(Input) =:= Input
     end, lists:seq(1, 15)),
-    case {R_Mul, R_Mul0, R_MulNeg, R_Twice, R_Abs, R_AbsPos, CaptureInfoOk, VipStrat(100), VipStrat(15), WholesaleStrat(100), WholesaleStrat(15), StandardStrat(100), StandardStrat(15), FuzzClosures} of
-        {50, 0, -21, 18, 42, 42, true, 80, 12, 70, 10, 100, 15, true} ->
-            #{id => <<"closures_and_captures">>, title => <<"First-Class Functions, Closures & Captures">>, status => <<"passed">>, time_ms => 8, details => <<"Lexical closures, external erlang:abs/1 capture, odd-integer truncation, and strategy patterns verified">>};
-        {_, _, _, _, _, _, false, _, _, _, _, _, _} ->
-            #{id => <<"closures_and_captures">>, title => <<"First-Class Functions, Closures & Captures">>, status => <<"failed">>, time_ms => 8, details => <<"math_capture/0 must return a direct external capture (fun erlang:abs/1), not a local wrapper fun.">>};
-        Got_H01 ->
-            #{id => <<"closures_and_captures">>, title => <<"First-Class Functions, Closures & Captures">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("HOF mismatch: ~p", [Got_H01]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"closures_and_captures">>,
+        <<"First-Class Functions, Closures & Captures">>,
+        8,
+        <<"Lexical closures, external erlang:abs/1 capture, odd-integer truncation, and strategy patterns verified">>,
+        [
+            {exact, <<"(make_multiplier(5))(10)">>, 50, R_Mul},
+            {exact, <<"(make_multiplier(0))(10)">>, 0, R_Mul0},
+            {exact, <<"(make_multiplier(-3))(7)">>, -21, R_MulNeg},
+            {exact, <<"apply_twice(fun(X) -> X * 3 end, 2)">>, 18, R_Twice},
+            {exact, <<"(math_capture())(-42)">>, 42, R_Abs},
+            {exact, <<"(math_capture())(42)">>, 42, R_AbsPos},
+            {check, <<"math_capture/0 external capture type">>, <<"Direct external capture fun erlang:abs/1">>, erlang:fun_info(AbsRef, type), CaptureInfoOk},
+            {exact, <<"(choose_pricing_strategy(vip))(100)">>, 80, VipStrat(100)},
+            {exact, <<"(choose_pricing_strategy(vip))(15)">>, 12, VipStrat(15)},
+            {exact, <<"(choose_pricing_strategy(wholesale))(100)">>, 70, WholesaleStrat(100)},
+            {exact, <<"(choose_pricing_strategy(wholesale))(15)">>, 10, WholesaleStrat(15)},
+            {exact, <<"(choose_pricing_strategy(regular))(100)">>, 100, StandardStrat(100)},
+            {exact, <<"(choose_pricing_strategy(regular))(15)">>, 15, StandardStrat(15)},
+            {fuzz, <<"Randomized closures & strategies">>, <<"Multiplier, apply_twice, and tier strategies match">>, FuzzClosures}
+        ])
 catch Class_H01:Err_H01 ->
     #{id => <<"closures_and_captures">>, title => <<"First-Class Functions, Closures & Captures">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_H01, Err_H01]))}
 end,
@@ -6248,21 +6379,23 @@ S1_Transform = try
         ExpectedActives = [S || S = {session, _, St} <- Sessions, St =:= active],
         Discounted =:= ExpectedDis andalso Actives =:= ExpectedActives
     end, lists:seq(1, 10)),
-    case {Discounts, DiscountTrunc, DiscountEmpty, Active, ActiveEmpty, ActiveNone, Metrics, MetricsEdge, MetricsEmpty, FuzzTransform} of
-        {[{product, 1, "Desk", 80}, {product, 2, "Chair", 40}],
-         [{product, 3, "Cable", 23}],
-         [],
-         [{session, "s1", active}, {session, "s3", active}],
-         [],
-         [],
-         [{cpu, 10}, {disk, 100}],
-         [{idle, 0}, {ok_int, 7}],
-         [],
-         true} ->
-            #{id => <<"map_filter_filtermap">>, title => <<"lists:map, filter & filtermap Operations">>, status => <<"passed">>, time_ms => 10, details => <<"Single-pass filtermap, integer truncation, zero-boundary, and empty-list edge cases verified.">>};
-        Got_H02 ->
-            #{id => <<"map_filter_filtermap">>, title => <<"lists:map, filter & filtermap Operations">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Transform mismatch: ~p", [Got_H02]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"map_filter_filtermap">>,
+        <<"lists:map, filter & filtermap Operations">>,
+        10,
+        <<"Single-pass filtermap, integer truncation, zero-boundary, and empty-list edge cases verified.">>,
+        [
+            {exact, <<"discount_prices(Desk 100, Chair 50; 20 pct)">>, [{product, 1, "Desk", 80}, {product, 2, "Chair", 40}], Discounts},
+            {exact, <<"discount_prices(Cable 25; 10 pct truncation)">>, [{product, 3, "Cable", 23}], DiscountTrunc},
+            {exact, <<"discount_prices([], 20)">>, [], DiscountEmpty},
+            {exact, <<"active_sessions(mixed)">>, [{session, "s1", active}, {session, "s3", active}], Active},
+            {exact, <<"active_sessions([])">>, [], ActiveEmpty},
+            {exact, <<"active_sessions(none active)">>, [], ActiveNone},
+            {exact, <<"sanitize_metrics([10.4, -5.0, 99.8])">>, [{cpu, 10}, {disk, 100}], Metrics},
+            {exact, <<"sanitize_metrics([0.0, -0.5, 7])">>, [{idle, 0}, {ok_int, 7}], MetricsEdge},
+            {exact, <<"sanitize_metrics([])">>, [], MetricsEmpty},
+            {fuzz, <<"Randomized map & filter batches">>, <<"Discounts and active session counts match">>, FuzzTransform}
+        ])
 catch Class_H02:Err_H02 ->
     #{id => <<"map_filter_filtermap">>, title => <<"lists:map, filter & filtermap Operations">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_H02, Err_H02]))}
 end,
@@ -6337,12 +6470,25 @@ S1_Predicates = try
         hof_predicates:has_critical_error(LogsWithCrit) =:= true andalso
         Std =:= StdOracle andalso Bulk =:= BulkOracle
     end, lists:seq(1, 10)),
-    case {AllOk, AllEmpty, AllZero, AllNeg, HasCrit, HasNoCrit, HasCritEmpty, StdOrders, BulkOrders, EmptyStd, EmptyBulk, FuzzPreds} of
-        {true, true, false, false, true, false, false, [{order, 1, 5}, {order, 3, 10}], [{order, 2, 25}, {order, 4, 0}, {order, 5, -3}], [], [], true} ->
-            #{id => <<"boolean_predicates">>, title => <<"lists:all, any & partition Invariants">>, status => <<"passed">>, time_ms => 10, details => <<"Short-circuit predicates, empty list edge cases, negative-quantity bounds, and single-pass partitioning verified">>};
-        Got_H03 ->
-            #{id => <<"boolean_predicates">>, title => <<"lists:all, any & partition Invariants">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Predicates mismatch: ~p", [Got_H03]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"boolean_predicates">>,
+        <<"lists:all, any & partition Invariants">>,
+        10,
+        <<"Short-circuit predicates, empty list edge cases, negative-quantity bounds, and single-pass partitioning verified">>,
+        [
+            {exact, <<"all_in_stock(all positive)">>, true, AllOk},
+            {exact, <<"all_in_stock([])">>, true, AllEmpty},
+            {exact, <<"all_in_stock(zero stock)">>, false, AllZero},
+            {exact, <<"all_in_stock(negative stock)">>, false, AllNeg},
+            {exact, <<"has_critical_error(with critical)">>, true, HasCrit},
+            {exact, <<"has_critical_error(no critical)">>, false, HasNoCrit},
+            {exact, <<"has_critical_error([])">>, false, HasCritEmpty},
+            {exact, <<"split_orders_by_stock/2 StdOrders">>, [{order, 1, 5}, {order, 3, 10}], StdOrders},
+            {exact, <<"split_orders_by_stock/2 BulkOrders">>, [{order, 2, 25}, {order, 4, 0}, {order, 5, -3}], BulkOrders},
+            {exact, <<"split_orders_by_stock([], 10) StdOrders">>, [], EmptyStd},
+            {exact, <<"split_orders_by_stock([], 10) BulkOrders">>, [], EmptyBulk},
+            {fuzz, <<"Randomized predicates & partition batches">>, <<"all_in_stock/has_critical_error/split_orders match">>, FuzzPreds}
+        ])
 catch Class_H03:Err_H03 ->
     #{id => <<"boolean_predicates">>, title => <<"lists:all, any & partition Invariants">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_H03, Err_H03]))}
 end,
@@ -6432,13 +6578,23 @@ S1_Fold = try
         hof_fold:min_max_latency(LatList) =:= ExpectedMinMax andalso
         hof_fold:reverse_with_fold(RandSeq) =:= lists:reverse(RandSeq)
     end, lists:seq(1, 10)),
-    case {Ledger, LedgerNeg, LedgerEmpty, Latencies, LatSingle, LatNeg, Reversed, ReversedEmpty, ReversedSingle, FuzzFold} of
-        {{ledger_summary, 225, 50, 175}, {ledger_summary, 30, 80, -50}, {ledger_summary, 0, 0, 0},
-         {5, 120}, {42, 42}, {-90, -5}, [4, 3, 2, 1], [], [solo], true} ->
-            #{id => <<"foldl_state_reduction">>, title => <<"Tail-Recursive State Aggregation via lists:foldl/3">>, status => <<"passed">>, time_ms => 10, details => <<"Verified ledger reduction (including negative balance & empty), negative-latency min/max bounds, and fold reversal">>};
-        Got_H04 ->
-            #{id => <<"foldl_state_reduction">>, title => <<"Tail-Recursive State Aggregation via lists:foldl/3">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Fold mismatch: ~p", [Got_H04]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"foldl_state_reduction">>,
+        <<"Tail-Recursive State Aggregation via lists:foldl/3">>,
+        10,
+        <<"Verified ledger reduction (including negative balance & empty), negative-latency min/max bounds, and fold reversal">>,
+        [
+            {exact, <<"sum_ledger([200 credit, 50 debit, 25 credit])">>, {ledger_summary, 225, 50, 175}, Ledger},
+            {exact, <<"sum_ledger([30 credit, 80 debit])">>, {ledger_summary, 30, 80, -50}, LedgerNeg},
+            {exact, <<"sum_ledger([])">>, {ledger_summary, 0, 0, 0}, LedgerEmpty},
+            {exact, <<"min_max_latency([85, 10, 42, 120, 5])">>, {5, 120}, Latencies},
+            {exact, <<"min_max_latency([42])">>, {42, 42}, LatSingle},
+            {exact, <<"min_max_latency([-50, -10, -90, -5])">>, {-90, -5}, LatNeg},
+            {exact, <<"reverse_with_fold([1, 2, 3, 4])">>, [4, 3, 2, 1], Reversed},
+            {exact, <<"reverse_with_fold([])">>, [], ReversedEmpty},
+            {exact, <<"reverse_with_fold([solo])">>, [solo], ReversedSingle},
+            {fuzz, <<"Randomized fold ledger/min_max/reverse">>, <<"Matches oracle aggregations">>, FuzzFold}
+        ])
 catch Class_H04:Err_H04 ->
     #{id => <<"foldl_state_reduction">>, title => <<"Tail-Recursive State Aggregation via lists:foldl/3">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_H04, Err_H04]))}
 end,
@@ -6509,22 +6665,24 @@ S1_Keylists = try
         keylist_config:find_product_by_id(Inv, 9999) =:= {error, not_found} andalso
         Cfg =:= {socket_cfg, RandPort, once, true}
     end, lists:seq(1, 10)),
-    case {F_Found, F_Miss, F_Empty, Inv1, Inv2, InvEmpty, OptsCustom, OptsDefault, OptsBinFalse, OptsBinTupleTrue, FuzzKeylists} of
-        {{ok, {product, 20, "Gadget", 30, 2}},
-         {error, not_found},
-         {error, not_found},
-         [{product, 10, "Widget", 20, 10}, {product, 20, "Gadget", 30, 2}],
-         [{product, 10, "Widget", 20, 10}, {product, 20, "Gadget", 30, 2}, {product, 30, "Doohickey", 5, 50}],
-         [{product, 5, "Hub", 40, 3}],
-         {socket_cfg, 9999, once, true},
-         {socket_cfg, 8080, false, false},
-         {socket_cfg, 443, false, false},
-         {socket_cfg, 8080, true, true},
-         true} ->
-            #{id => <<"keylist_and_proplist">>, title => <<"lists:keyfind/keystore & proplists Parsing">>, status => <<"passed">>, time_ms => 10, details => <<"C BIF keylist search/upsert order preservation and proplists tuple/flag defaults verified">>};
-        Got_H05 ->
-            #{id => <<"keylist_and_proplist">>, title => <<"lists:keyfind/keystore & proplists Parsing">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Keylist mismatch: ~p", [Got_H05]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"keylist_and_proplist">>,
+        <<"lists:keyfind/keystore & proplists Parsing">>,
+        10,
+        <<"C BIF keylist search/upsert order preservation and proplists tuple/flag defaults verified">>,
+        [
+            {exact, <<"find_product_by_id(Inv0, 20)">>, {ok, {product, 20, "Gadget", 30, 2}}, F_Found},
+            {exact, <<"find_product_by_id(Inv0, 99)">>, {error, not_found}, F_Miss},
+            {exact, <<"find_product_by_id([], 10)">>, {error, not_found}, F_Empty},
+            {exact, <<"upsert_product existing ID 10">>, [{product, 10, "Widget", 20, 10}, {product, 20, "Gadget", 30, 2}], Inv1},
+            {exact, <<"upsert_product append new ID 30">>, [{product, 10, "Widget", 20, 10}, {product, 20, "Gadget", 30, 2}, {product, 30, "Doohickey", 5, 50}], Inv2},
+            {exact, <<"upsert_product([])">>, [{product, 5, "Hub", 40, 3}], InvEmpty},
+            {exact, <<"read_socket_options([binary, {port,9999}, {active,once}])">>, {socket_cfg, 9999, once, true}, OptsCustom},
+            {exact, <<"read_socket_options([]) defaults">>, {socket_cfg, 8080, false, false}, OptsDefault},
+            {exact, <<"read_socket_options([{binary,false}, {port,443}])">>, {socket_cfg, 443, false, false}, OptsBinFalse},
+            {exact, <<"read_socket_options([{binary,true}, {active,true}])">>, {socket_cfg, 8080, true, true}, OptsBinTupleTrue},
+            {fuzz, <<"Randomized keylist lookup & socket opts">>, <<"keyfind and socket_cfg values match">>, FuzzKeylists}
+        ])
 catch Class_H05:Err_H05 ->
     #{id => <<"keylist_and_proplist">>, title => <<"lists:keyfind/keystore & proplists Parsing">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_H05, Err_H05]))}
 end,
@@ -6610,18 +6768,20 @@ S1_Comprehensions = try
         length(Cart) =:= 12 andalso
         Cart =:= [{X, Y} || X <- Xs, Y <- Ys]
     end, lists:seq(1, 10)),
-    case {Names, NamesNoise, Cartesian, CartesianEmpty, Receipts, ReceiptsEdge, FuzzComprehensions} of
-        {["Alice", "Charlie"],
-         [],
-         [{1, a}, {1, b}, {2, a}, {2, b}],
-         [],
-         [{receipt, 1, "Keyboard", 100}],
-         [{receipt, 1, "Keyboard", 500}, {receipt, 2, "Mouse", 50}],
-         true} ->
-            #{id => <<"list_comprehensions">>, title => <<"List Comprehension Generators & Predicates">>, status => <<"passed">>, time_ms => 10, details => <<"Verified pattern filters (with silent skips), ordered Cartesian joins, and inclusive stock bounds">>};
-        Got_H06 ->
-            #{id => <<"list_comprehensions">>, title => <<"List Comprehension Generators & Predicates">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Comprehension mismatch: ~p", [Got_H06]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"list_comprehensions">>,
+        <<"List Comprehension Generators & Predicates">>,
+        10,
+        <<"Verified pattern filters (with silent skips), ordered Cartesian joins, and inclusive stock bounds">>,
+        [
+            {exact, <<"active_user_names(mixed)">>, ["Alice", "Charlie"], Names},
+            {exact, <<"active_user_names(noise & suspended)">>, [], NamesNoise},
+            {exact, <<"matrix_cartesian([1, 2], [a, b])">>, [{1, a}, {1, b}, {2, a}, {2, b}], Cartesian},
+            {exact, <<"matrix_cartesian([1, 2], [])">>, [], CartesianEmpty},
+            {exact, <<"fulfilled_order_receipts(InvQ, OrdersQ)">>, [{receipt, 1, "Keyboard", 100}], Receipts},
+            {exact, <<"fulfilled_order_receipts edge stock/qty bounds">>, [{receipt, 1, "Keyboard", 500}, {receipt, 2, "Mouse", 50}], ReceiptsEdge},
+            {fuzz, <<"Randomized comprehensions & Cartesian pairs">>, <<"Active names and ordered Cartesian pairs match">>, FuzzComprehensions}
+        ])
 catch Class_H06:Err_H06 ->
     #{id => <<"list_comprehensions">>, title => <<"List Comprehension Generators & Predicates">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_H06, Err_H06]))}
 end,
@@ -6695,21 +6855,25 @@ S1_HofSuite = try
         AlertsExpected = [{alert, Id, Name, Stk} || {product, Id, Name, _, Stk} <- Catalog, Stk =< Thresh],
         AlertsRes =:= AlertsExpected
     end, lists:seq(1, 10)),
-    case {Val, ValEmpty, Alerts, AlertsExact, AlertsEmpty, UpdatedInv, SeqInv, EmptyOrdersInv, Agg, AggEmpty, FuzzVal, FuzzAlerts} of
-        {550, 0,
-         [{alert, 2, "Mouse", 2}],
-         [{alert, 2, "Mouse", 2}],
-         [],
-         [{product, 1, "Keyboard", 50, 7}, {product, 2, "Mouse", 25, 2}],
-         [{product, 1, "Keyboard", 50, 0}, {product, 2, "Mouse", 25, 2}],
-         [{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 25, 2}],
-         {sla_summary, 3, 1, 220},
-         {sla_summary, 0, 0, 0},
-         true, true} ->
-            #{id => <<"hof_inventory_suite">>, title => <<"Refactored Inventory & SLA Aggregator Pipeline">>, status => <<"passed">>, time_ms => 12, details => <<"Passed empty inputs, valuation, inclusive stock bounds, sequential stateful order depletion, and SLA log aggregation">>};
-        Got_H07 ->
-            #{id => <<"hof_inventory_suite">>, title => <<"Refactored Inventory & SLA Aggregator Pipeline">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("HOF Suite mismatch: ~p", [Got_H07]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"hof_inventory_suite">>,
+        <<"Refactored Inventory & SLA Aggregator Pipeline">>,
+        12,
+        <<"Passed empty inputs, valuation, inclusive stock bounds, sequential stateful order depletion, and SLA log aggregation">>,
+        [
+            {exact, <<"total_inventory_valuation(Inv)">>, 550, Val},
+            {exact, <<"total_inventory_valuation([])">>, 0, ValEmpty},
+            {exact, <<"critical_stock_alerts(Inv, 5)">>, [{alert, 2, "Mouse", 2}], Alerts},
+            {exact, <<"critical_stock_alerts(Inv, 2) inclusive bound">>, [{alert, 2, "Mouse", 2}], AlertsExact},
+            {exact, <<"critical_stock_alerts([], 5)">>, [], AlertsEmpty},
+            {exact, <<"apply_orders_with_keylists(Inv, mixed orders)">>, [{product, 1, "Keyboard", 50, 7}, {product, 2, "Mouse", 25, 2}], UpdatedInv},
+            {exact, <<"apply_orders_with_keylists sequential stock depletion">>, [{product, 1, "Keyboard", 50, 0}, {product, 2, "Mouse", 25, 2}], SeqInv},
+            {exact, <<"apply_orders_with_keylists(Inv, [])">>, [{product, 1, "Keyboard", 50, 10}, {product, 2, "Mouse", 25, 2}], EmptyOrdersInv},
+            {exact, <<"aggregate_sla_logs(Logs)">>, {sla_summary, 3, 1, 220}, Agg},
+            {exact, <<"aggregate_sla_logs([])">>, {sla_summary, 0, 0, 0}, AggEmpty},
+            {fuzz, <<"Randomized inventory valuation">>, <<"Matches sum of Price * Stock">>, FuzzVal},
+            {fuzz, <<"Randomized critical stock alerts">>, <<"Matches alerts where Stock =< Thresh">>, FuzzAlerts}
+        ])
 catch Class_H07:Err_H07 ->
     #{id => <<"hof_inventory_suite">>, title => <<"Refactored Inventory & SLA Aggregator Pipeline">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_H07, Err_H07]))}
 end,
@@ -6805,18 +6969,25 @@ S1_Maps = try
         IsAdminBusy =:= false andalso
         map_registry:update_presence(S_Init, wrong_user, online) =:= {error, session_mismatch}
     end, lists:seq(1, 10)),
-    case {S0, SInt, S1, S2, Mismatch, NonMapUpd, AdminCheck1, AdminCheck2, AdminCheck3, AdminCheck4, AdminCheck5, FuzzMaps} of
-        {#{user_id := alice, role := admin, presence := offline, login_count := 0},
-         #{user_id := 42, role := guest, presence := offline, login_count := 0},
-         #{user_id := alice, role := admin, presence := online, login_count := 1},
-         #{user_id := alice, role := admin, presence := busy, login_count := 2},
-         {error, session_mismatch},
-         {error, session_mismatch},
-         true, false, false, false, false, true} when map_size(S0) =:= 4, map_size(SInt) =:= 4 ->
-            #{id => <<"maps_operations">>, title => <<"Map Creation, Exact Matching (:=), & Login Presence Counter">>, status => <<"passed">>, time_ms => 8, details => <<"Verified #{key := Val} exact matching, bound variable checks, non-map safety, incomplete-map rejection, and login counter">>};
-        Got_M01 ->
-            #{id => <<"maps_operations">>, title => <<"Map Creation, Exact Matching (:=), & Login Presence Counter">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Map mismatch: ~p", [Got_M01]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"maps_operations">>,
+        <<"Map Creation, Exact Matching (:=), & Login Presence Counter">>,
+        8,
+        <<"Verified #{key := Val} exact matching, bound variable checks, non-map safety, incomplete-map rejection, and login counter">>,
+        [
+            {exact, <<"create_session(alice, admin)">>, #{user_id => alice, role => admin, presence => offline, login_count => 0}, S0},
+            {exact, <<"create_session(42, guest)">>, #{user_id => 42, role => guest, presence => offline, login_count => 0}, SInt},
+            {exact, <<"update_presence(S0, alice, online)">>, #{user_id => alice, role => admin, presence => online, login_count => 1}, S1},
+            {exact, <<"update_presence(S1, alice, busy)">>, #{user_id => alice, role => admin, presence => busy, login_count => 2}, S2},
+            {exact, <<"update_presence(S1, bob, online) wrong user">>, {error, session_mismatch}, Mismatch},
+            {exact, <<"update_presence(not_a_map, alice, online)">>, {error, session_mismatch}, NonMapUpd},
+            {exact, <<"is_admin_session(online admin)">>, true, AdminCheck1},
+            {exact, <<"is_admin_session(offline admin)">>, false, AdminCheck2},
+            {exact, <<"is_admin_session(online member)">>, false, AdminCheck3},
+            {exact, <<"is_admin_session(incomplete map missing presence)">>, false, AdminCheck4},
+            {exact, <<"is_admin_session(not_a_map)">>, false, AdminCheck5},
+            {fuzz, <<"Randomized map session lifecycle">>, <<"Size, presence, login_count, and admin checks pass">>, FuzzMaps}
+        ])
 catch Class_M01:Err_M01 ->
     #{id => <<"maps_operations">>, title => <<"Map Creation, Exact Matching (:=), & Login Presence Counter">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M01, Err_M01]))}
 end,
@@ -6889,16 +7060,21 @@ S1_Stdlib = try
         CountsRes =:= #{tag1 => 13, tag2 => 2, tag3 => 1} andalso
         SumRes =:= ExpectedSum
     end, lists:seq(1, 10)),
-    case {L1, L2, Counts, CountsEmpty, MergedCfg, SumVal, SumEmpty, FuzzStdlib} of
-        {75, 0,
-         #{auth := 3, db := 7, cache := 1},
-         #{db := 5},
-         #{timeout := 15000, port := 80, retries := 3},
-         100, 0, true} when map_size(Counts) =:= 3 andalso map_size(CountsEmpty) =:= 1 andalso map_size(MergedCfg) =:= 3 andalso not is_map_key(secret_key, MergedCfg) andalso not is_map_key(debug_token, MergedCfg) ->
-            #{id => <<"maps_stdlib_functions">>, title => <<"Standard Library Functions: get/3, update_with/4, merge/2, without/2, fold/3">>, status => <<"passed">>, time_ms => 8, details => <<"Verified maps:get fallback, maps:update_with counter accumulation, maps:merge override with sensitive key stripping, empty-map edges, and maps:fold sum">>};
-        Got_M02 ->
-            #{id => <<"maps_stdlib_functions">>, title => <<"Standard Library Functions: get/3, update_with/4, merge/2, without/2, fold/3">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Stdlib mismatch: ~p", [Got_M02]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"maps_stdlib_functions">>,
+        <<"Standard Library Functions: get/3, update_with/4, merge/2, without/2, fold/3">>,
+        8,
+        <<"Verified maps:get fallback, maps:update_with counter accumulation, maps:merge override with sensitive key stripping, empty-map edges, and maps:fold sum">>,
+        [
+            {exact, <<"safe_get_load(#{node_a => 75, node_b => 20}, node_a)">>, 75, L1},
+            {exact, <<"safe_get_load(#{node_a => 75, node_b => 20}, node_c)">>, 0, L2},
+            {exact, <<"increment_tag_counts(Tags, #{db => 5})">>, #{auth => 3, db => 7, cache => 1}, Counts},
+            {exact, <<"increment_tag_counts([], #{db => 5})">>, #{db => 5}, CountsEmpty},
+            {exact, <<"merge_configs(DefaultCfg, UserCfg) removes secret_key/debug_token">>, #{timeout => 15000, port => 80, retries => 3}, MergedCfg},
+            {exact, <<"sum_map_values(#{core1..core4})">>, 100, SumVal},
+            {exact, <<"sum_map_values(#{})">>, 0, SumEmpty},
+            {fuzz, <<"Randomized map stdlib operations">>, <<"get/update_with/sum_map_values match">>, FuzzStdlib}
+        ])
 catch Class_M02:Err_M02 ->
     #{id => <<"maps_stdlib_functions">>, title => <<"Standard Library Functions: get/3, update_with/4, merge/2, without/2, fold/3">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M02, Err_M02]))}
 end,
@@ -7004,20 +7180,22 @@ S1_Records = try
         FindRes =:= {ok, F_Next1} andalso
         FindMissingRes =:= not_found
     end, lists:seq(1, 10)),
-    case {F0, F1, F01, SeqIdx, FindOk, FindFirst, FindMissing, FindEmpty, FuzzRecords} of
-        {{frame, 1, ack, ok},
-         {frame, 2, ack, ok},
-         {frame, 1, heartbeat, {tag, 99}},
-         2,
-         {ok, {frame, 2, ack, ok}},
-         {ok, {frame, 3, data, ping}},
-         not_found,
-         not_found,
-         true} ->
-            #{id => <<"record_definitions_and_indices">>, title => <<"Record Macro Definition, Sugar & Field Tuple Indices">>, status => <<"passed">>, time_ms => 8, details => <<"Verified -record(frame, ...) compile-time sugar, immutable seq increment, #frame.seq evaluation to 2, and lists:keyfind search with empty/missing edges">>};
-        Got_M03 ->
-            #{id => <<"record_definitions_and_indices">>, title => <<"Record Macro Definition, Sugar & Field Tuple Indices">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Record mismatch: ~p", [Got_M03]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"record_definitions_and_indices">>,
+        <<"Record Macro Definition, Sugar & Field Tuple Indices">>,
+        8,
+        <<"Verified -record(frame, ...) compile-time sugar, immutable seq increment, #frame.seq evaluation to 2, and lists:keyfind search with empty/missing edges">>,
+        [
+            {exact, <<"new_frame(1, ack, ok)">>, {frame, 1, ack, ok}, F0},
+            {exact, <<"advance_seq(F0)">>, {frame, 2, ack, ok}, F1},
+            {exact, <<"advance_seq(new_frame(0, heartbeat, {tag, 99}))">>, {frame, 1, heartbeat, {tag, 99}}, F01},
+            {exact, <<"frame_seq_index()">>, 2, SeqIdx},
+            {exact, <<"find_frame_by_seq([F0, F1, F2], 2)">>, {ok, {frame, 2, ack, ok}}, FindOk},
+            {exact, <<"find_frame_by_seq(with dup seq 3)">>, {ok, {frame, 3, data, ping}}, FindFirst},
+            {exact, <<"find_frame_by_seq([F0, F1, F2], 99)">>, not_found, FindMissing},
+            {exact, <<"find_frame_by_seq([], 1)">>, not_found, FindEmpty},
+            {fuzz, <<"Randomized record creation, seq advance & lookup">>, <<"Seq offsets and keyfind results match">>, FuzzRecords}
+        ])
 catch Class_M03:Err_M03 ->
     #{id => <<"record_definitions_and_indices">>, title => <<"Record Macro Definition, Sugar & Field Tuple Indices">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M03, Err_M03]))}
 end,
@@ -7090,17 +7268,23 @@ S1_IoList = try
     end, lists:seq(1, 10)),
     ExpectedBin = <<"HTTP/1.1 200 OK\r\nContent-Length: 15\r\n\r\n{\"status\":\"ok\"}">>,
     ExpectedEmptyBin = <<"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n">>,
-    case {Comp, CompEmpty, is_list(RespIoList), is_list(EmptyResp), IoSz, FlatBin =:= ExpectedBin, iolist_to_binary(EmptyResp) =:= ExpectedEmptyBin, FlatNested, FlatEmpty, FuzzIoList} of
-        {{size_comparison, 144, 9, <<"beamforge">>},
-         {size_comparison, 0, 0, <<>>},
-         true, true, 54, true, true,
-         {9, <<"PING-PONG">>},
-         {0, <<>>},
-         true} ->
-            #{id => <<"binary_and_iolist_construction">>, title => <<"CharLists vs Binaries & Zero-Copy Nested IOLists">>, status => <<"passed">>, time_ms => 8, details => <<"Verified 16x heap footprint accounting, unflattened HTTP IOList structure (is_list), empty edges, and iolist_size/iolist_to_binary">>};
-        Got_M04 ->
-            #{id => <<"binary_and_iolist_construction">>, title => <<"CharLists vs Binaries & Zero-Copy Nested IOLists">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("IOList mismatch: ~p", [Got_M04]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"binary_and_iolist_construction">>,
+        <<"CharLists vs Binaries & Zero-Copy Nested IOLists">>,
+        8,
+        <<"Verified 16x heap footprint accounting, unflattened HTTP IOList structure (is_list), empty edges, and iolist_size/iolist_to_binary">>,
+        [
+            {exact, <<"string_vs_binary_bytes(\"beamforge\")">>, {size_comparison, 144, 9, <<"beamforge">>}, Comp},
+            {exact, <<"string_vs_binary_bytes(\"\")">>, {size_comparison, 0, 0, <<>>}, CompEmpty},
+            {exact, <<"is_list(build_http_response_iolist(200, Body))">>, true, is_list(RespIoList)},
+            {exact, <<"is_list(build_http_response_iolist(200, <<>>))">>, true, is_list(EmptyResp)},
+            {exact, <<"iolist_size(RespIoList)">>, 54, IoSz},
+            {exact, <<"iolist_to_binary(RespIoList)">>, ExpectedBin, FlatBin},
+            {exact, <<"iolist_to_binary(EmptyResp)">>, ExpectedEmptyBin, iolist_to_binary(EmptyResp)},
+            {exact, <<"flatten_iolist([<<\"PING\">>, [<<\"-\">>, <<\"PONG\">>]])">>, {9, <<"PING-PONG">>}, FlatNested},
+            {exact, <<"flatten_iolist([])">>, {0, <<>>}, FlatEmpty},
+            {fuzz, <<"Randomized IOList footprint & flattening">>, <<"String bytes 16x vs binary bytes & HTTP IOList size">>, FuzzIoList}
+        ])
 catch Class_M04:Err_M04 ->
     #{id => <<"binary_and_iolist_construction">>, title => <<"CharLists vs Binaries & Zero-Copy Nested IOLists">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M04, Err_M04]))}
 end,
@@ -7120,12 +7304,14 @@ S1_Tlv_Old = try
     F1_Bin = <<1:4, 2:4, 4:16/big, "PING">>,
     F2_Bin = <<1:4, 3:4, 4:16/big, "PONG">>,
     Stream = <<F1_Bin/binary, F2_Bin/binary>>,
-    case packet_parser:parse_tlv_stream(Stream) of
-        {ok, [{tlv_frame, 1, 2, 4, <<"PING">>}, {tlv_frame, 1, 3, 4, <<"PONG">>}]} ->
-            #{id => <<"tlv_stream_parsing">>, title => <<"Binary TLV Stream Frame Extraction & Record Assembly">>, status => <<"passed">>, time_ms => 12, details => <<"All frames extracted in order with unpinned payloads">>};
-        Got_M05_Old ->
-            #{id => <<"tlv_stream_parsing">>, title => <<"Binary TLV Stream Frame Extraction & Record Assembly">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("TLV mismatch: ~p", [Got_M05_Old]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"tlv_stream_parsing">>,
+        <<"Binary TLV Stream Frame Extraction & Record Assembly">>,
+        12,
+        <<"All frames extracted in order with unpinned payloads">>,
+        [
+            {exact, <<"parse_tlv_stream(PING + PONG stream)">>, {ok, [{tlv_frame, 1, 2, 4, <<"PING">>}, {tlv_frame, 1, 3, 4, <<"PONG">>}]}, packet_parser:parse_tlv_stream(Stream)}
+        ])
 catch Class_M05_Old:Err_M05_Old ->
     #{id => <<"tlv_stream_parsing">>, title => <<"Binary TLV Stream Frame Extraction & Record Assembly">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M05_Old, Err_M05_Old]))}
 end,
@@ -7243,22 +7429,26 @@ S1_Bits = try
         UnpackWithPayload =:= {ok, V, F, L, Payload} andalso
         byte_size(H) =:= 3
     end, lists:seq(1, 15)),
-    case {H1, H2, H0, U1, UExact, U2, UShort, UEmpty, T1, TEmpty, TUtf8, GuardRes, FuzzBits} of
-        {<<66, 4, 0>>, <<31, 255, 255>>, <<0, 0, 0>>,
-         {ok, 4, 2, 1024, <<"PAYLOAD_DATA">>},
-         {ok, 1, 15, 65535, <<>>},
-         {error, insufficient_bytes},
-         {error, insufficient_bytes},
-         {error, insufficient_bytes},
-         <<16#01:8, 9:16/big, "HELLO_OTP">>,
-         <<1, 0, 0>>,
-         <<1, 0, 2, 206, 169>>,
-         guard_ok,
-         true} ->
-            #{id => <<"bit_syntax_wire_format">>, title => <<"Bit Syntax <<...>> Protocol Packing & Endianness">>, status => <<"passed">>, time_ms => 8, details => <<"Verified 24-bit big-endian packing, exact 3-byte & trailing-payload unpacking, truncated stream errors, UTF-8 length tagging, and is_binary/1 guard enforcement">>};
-        Got_M05 ->
-            #{id => <<"bit_syntax_wire_format">>, title => <<"Bit Syntax <<...>> Protocol Packing & Endianness">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Bit mismatch: ~p", [Got_M05]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"bit_syntax_wire_format">>,
+        <<"Bit Syntax <<...>> Protocol Packing & Endianness">>,
+        8,
+        <<"Verified 24-bit big-endian packing, exact 3-byte & trailing-payload unpacking, truncated stream errors, UTF-8 length tagging, and is_binary/1 guard enforcement">>,
+        [
+            {exact, <<"pack_header(4, 2, 1024)">>, <<66, 4, 0>>, H1},
+            {exact, <<"pack_header(1, 15, 65535)">>, <<31, 255, 255>>, H2},
+            {exact, <<"pack_header(0, 0, 0)">>, <<0, 0, 0>>, H0},
+            {exact, <<"unpack_header(<<H1/binary, \"PAYLOAD_DATA\">>)">>, {ok, 4, 2, 1024, <<"PAYLOAD_DATA">>}, U1},
+            {exact, <<"unpack_header(H2) exact 3 bytes">>, {ok, 1, 15, 65535, <<>>}, UExact},
+            {exact, <<"unpack_header(<<1:8>>) truncated 1 byte">>, {error, insufficient_bytes}, U2},
+            {exact, <<"unpack_header(<<66, 4>>) truncated 2 bytes">>, {error, insufficient_bytes}, UShort},
+            {exact, <<"unpack_header(<<>>) empty">>, {error, insufficient_bytes}, UEmpty},
+            {exact, <<"encode_utf8_tagged(<<\"HELLO_OTP\">>)">>, <<16#01:8, 9:16/big, "HELLO_OTP">>, T1},
+            {exact, <<"encode_utf8_tagged(<<>>)">>, <<1, 0, 0>>, TEmpty},
+            {exact, <<"encode_utf8_tagged(<<206, 169>>)">>, <<1, 0, 2, 206, 169>>, TUtf8},
+            {exact, <<"encode_utf8_tagged(\"HELLO\") rejects non-binary via guard">>, guard_ok, GuardRes},
+            {fuzz, <<"Randomized pack_header/unpack_header roundtrips">>, <<"All 24-bit headers pack to 3 bytes & unpack cleanly">>, FuzzBits}
+        ])
 catch Class_M05:Err_M05 ->
     #{id => <<"bit_syntax_wire_format">>, title => <<"Bit Syntax <<...>> Protocol Packing & Endianness">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M05, Err_M05]))}
 end,
@@ -7369,21 +7559,23 @@ S1_Scanner = try
         SplitRes =:= {ok, list_to_binary(KeyStr), list_to_binary(ValStr)} andalso
         Unmasked1 =:= Payload
     end, lists:seq(1, 10)),
-    case {H1, HMulti, H2, Lines, LinesLead, LinesEmpty, Unmasked =:= <<"super_secret_payload">>, XorCase, XorEmpty, FuzzScanner} of
-        {{ok, <<"Content-Type">>, <<"application/json">>},
-         {ok, <<"X-Meta">>, <<"foo: bar">>},
-         {error, malformed_header},
-         [<<"GET / HTTP/1.1">>, <<"Host: beamforge.io">>, <<"User-Agent: BeamForge">>],
-         [<<"only_one">>],
-         [],
-         true,
-         <<"abc">>,
-         <<>>,
-         true} ->
-            #{id => <<"binary_scanner_and_comprehension">>, title => <<"Binary Scanning (binary:split) & Binary Comprehensions (<=)">>, status => <<"passed">>, time_ms => 8, details => <<"Verified first-occurrence header splitting, multi-colon preservation, trim_all empty-line pruning, empty binary edges, and XOR comprehension roundtrip">>};
-        Got_M06 ->
-            #{id => <<"binary_scanner_and_comprehension">>, title => <<"Binary Scanning (binary:split) & Binary Comprehensions (<=)">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Scanner mismatch: ~p", [Got_M06]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"binary_scanner_and_comprehension">>,
+        <<"Binary Scanning (binary:split) & Binary Comprehensions (<=)">>,
+        8,
+        <<"Verified first-occurrence header splitting, multi-colon preservation, trim_all empty-line pruning, empty binary edges, and XOR comprehension roundtrip">>,
+        [
+            {exact, <<"split_key_value(<<\"Content-Type: application/json\">>)">>, {ok, <<"Content-Type">>, <<"application/json">>}, H1},
+            {exact, <<"split_key_value(<<\"X-Meta: foo: bar\">>) keeps extra colons">>, {ok, <<"X-Meta">>, <<"foo: bar">>}, HMulti},
+            {exact, <<"split_key_value(malformed header)">>, {error, malformed_header}, H2},
+            {exact, <<"extract_lines(multi-line HTTP request)">>, [<<"GET / HTTP/1.1">>, <<"Host: beamforge.io">>, <<"User-Agent: BeamForge">>], Lines},
+            {exact, <<"extract_lines(leading empty CRLFs)">>, [<<"only_one">>], LinesLead},
+            {exact, <<"extract_lines(<<>>)">>, [], LinesEmpty},
+            {exact, <<"xor_mask_payload double-XOR roundtrip">>, <<"super_secret_payload">>, Unmasked},
+            {exact, <<"xor_mask_payload(<<\"ABC\">>, 16#20)">>, <<"abc">>, XorCase},
+            {exact, <<"xor_mask_payload(<<>>, 16#FF)">>, <<>>, XorEmpty},
+            {fuzz, <<"Randomized header split & XOR mask roundtrips">>, <<"All random headers and 32-byte XOR roundtrips match">>, FuzzScanner}
+        ])
 catch Class_M06:Err_M06 ->
     #{id => <<"binary_scanner_and_comprehension">>, title => <<"Binary Scanning (binary:split) & Binary Comprehensions (<=)">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M06, Err_M06]))}
 end,
@@ -7516,12 +7708,28 @@ S1_Unpin = try
         byte_size(Sliced) =:= SliceLen andalso
         binary:referenced_byte_size(Sliced) =:= SliceLen
     end, lists:seq(1, 10)),
-    case {byte_size(SafeToken), byte_size(SafeSlice), ZeroSlice, Exact16, TooShort, PinnedRatio, TokenRatio, SliceRatio, RealTokRefc, RealSliceRefc, RealZeroRefc, GuardNeg, GuardShort, GuardNonBin, FuzzUnpin} of
-        {16, 128, <<>>, {ok, <<1:128>>}, {error, insufficient_data}, {128, 4096}, {16, 16}, {128, 128}, 16, 128, 0, ok, ok, ok, true} ->
-            #{id => <<"procbin_subbinary_unpinning">>, title => <<"ProcBin Unpinning via binary:copy/1 & SubBinary Memory Safety">>, status => <<"passed">>, time_ms => 10, details => <<"binary:copy/1 confirmed: 128-byte sub-binary & 16-byte token severed from 4096-byte parent buffer (referenced_byte_size == 128/16/0 vs pinned {128,4096}), and bounds guards verified">>};
-        Got_M07 ->
-            #{id => <<"procbin_subbinary_unpinning">>, title => <<"ProcBin Unpinning via binary:copy/1 & SubBinary Memory Safety">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Unpin mismatch: ~p", [Got_M07]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"procbin_subbinary_unpinning">>,
+        <<"ProcBin Unpinning via binary:copy/1 & SubBinary Memory Safety">>,
+        10,
+        <<"binary:copy/1 confirmed: 128-byte sub-binary & 16-byte token severed from 4096-byte parent buffer (referenced_byte_size == 128/16/0 vs pinned {128,4096}), and bounds guards verified">>,
+        [
+            {exact, <<"byte_size(extract_token_safe(4KB packet))">>, 16, byte_size(SafeToken)},
+            {exact, <<"byte_size(slice_packet_safe(4KB, 128))">>, 128, byte_size(SafeSlice)},
+            {exact, <<"slice_packet_safe(4KB, 0)">>, <<>>, ZeroSlice},
+            {exact, <<"extract_token_safe(exact 16 bytes)">>, {ok, <<1:128>>}, Exact16},
+            {exact, <<"extract_token_safe(<<\"short\">>)">>, {error, insufficient_data}, TooShort},
+            {exact, <<"inspect_refc_ratio(pinned 128B subbinary)">>, {128, 4096}, PinnedRatio},
+            {exact, <<"inspect_refc_ratio(copied 16B SafeToken)">>, {16, 16}, TokenRatio},
+            {exact, <<"inspect_refc_ratio(copied 128B SafeSlice)">>, {128, 128}, SliceRatio},
+            {exact, <<"binary:referenced_byte_size(SafeToken)">>, 16, RealTokRefc},
+            {exact, <<"binary:referenced_byte_size(SafeSlice)">>, 128, RealSliceRefc},
+            {exact, <<"binary:referenced_byte_size(ZeroSlice)">>, 0, RealZeroRefc},
+            {exact, <<"slice_packet_safe(<<\"ABC\">>, -1) guard">>, ok, GuardNeg},
+            {exact, <<"slice_packet_safe(<<\"ABC\">>, 10) guard">>, ok, GuardShort},
+            {exact, <<"slice_packet_safe(\"ABC\", 2) non-binary guard">>, ok, GuardNonBin},
+            {fuzz, <<"Randomized ProcBin unpinning slices">>, <<"byte_size equals referenced_byte_size">>, FuzzUnpin}
+        ])
 catch Class_M07:Err_M07 ->
     #{id => <<"procbin_subbinary_unpinning">>, title => <<"ProcBin Unpinning via binary:copy/1 & SubBinary Memory Safety">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M07, Err_M07]))}
 end,
@@ -7650,20 +7858,22 @@ S1_Tlv = try
         ParseRes = packet_parser:parse_tlv_stream(Combined),
         ParseRes =:= {ok, [Fr1, Fr2]}
     end, lists:seq(1, 10)),
-    case {FStaleLen, ResFull, ResEmpty, ResPartial, BigDecPayload =:= BigPayload, binary:referenced_byte_size(BigDecPayload), BigTrailing =:= BigFrag, binary:referenced_byte_size(BigTrailing), FuzzTlv} of
-        {<<37, 0, 2, "HI">>,
-         {ok, [{tlv_frame, 1, 2, 4, <<"PING">>},
-               {tlv_frame, 1, 3, 4, <<"PONG">>},
-               {tlv_frame, 2, 7, 8, <<"TELEMETR">>}]},
-         {ok, []},
-         {partial, [{tlv_frame, 1, 2, 4, <<"PING">>},
-                    {tlv_frame, 1, 3, 4, <<"PONG">>}],
-          Trailing},
-         true, 128, true, 83, true} when byte_size(Trailing) =:= 12 ->
-            #{id => <<"tlv_stream_parsing">>, title => <<"Binary Network Packet & Multi-Frame TLV Stream Parser">>, status => <<"passed">>, time_ms => 12, details => <<"All frames extracted in order with unpinned 128-byte payload (refc=128) & 83-byte trailing fragment (refc=83), empty/truncated edges, and byte_size encoding verified">>};
-        Got_M08 ->
-            #{id => <<"tlv_stream_parsing">>, title => <<"Binary Network Packet & Multi-Frame TLV Stream Parser">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("TLV mismatch: ~p", [Got_M08]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"tlv_stream_parsing">>,
+        <<"Binary Network Packet & Multi-Frame TLV Stream Parser">>,
+        12,
+        <<"All frames extracted in order with unpinned 128-byte payload (refc=128) & 83-byte trailing fragment (refc=83), empty/truncated edges, and byte_size encoding verified">>,
+        [
+            {exact, <<"encode_frame enforces actual payload byte_size(2)">>, <<37, 0, 2, "HI">>, FStaleLen},
+            {exact, <<"parse_tlv_stream(StreamFull)">>, {ok, [{tlv_frame, 1, 2, 4, <<"PING">>}, {tlv_frame, 1, 3, 4, <<"PONG">>}, {tlv_frame, 2, 7, 8, <<"TELEMETR">>}]}, ResFull},
+            {exact, <<"parse_tlv_stream(<<>>)">>, {ok, []}, ResEmpty},
+            {exact, <<"parse_tlv_stream(StreamPartial)">>, {partial, [{tlv_frame, 1, 2, 4, <<"PING">>}, {tlv_frame, 1, 3, 4, <<"PONG">>}], <<1:4, 9:4, 10:16/big, "INCOMPLET">>}, ResPartial},
+            {exact, <<"BigDecPayload matches BigPayload">>, BigPayload, BigDecPayload},
+            {exact, <<"binary:referenced_byte_size(BigDecPayload)">>, 128, binary:referenced_byte_size(BigDecPayload)},
+            {exact, <<"BigTrailing matches BigFrag">>, BigFrag, BigTrailing},
+            {exact, <<"binary:referenced_byte_size(BigTrailing)">>, 83, binary:referenced_byte_size(BigTrailing)},
+            {fuzz, <<"Randomized encode_frame & parse_tlv_stream roundtrips">>, <<"Encoded frames decode cleanly to original list">>, FuzzTlv}
+        ])
 catch Class_M08:Err_M08 ->
     #{id => <<"tlv_stream_parsing">>, title => <<"Binary Network Packet & Multi-Frame TLV Stream Parser">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("Crash: ~p:~p", [Class_M08, Err_M08]))}
 end,
@@ -7770,12 +7980,16 @@ S2_PingPong = try
     Res2 = ping_actor:ping(P, {metric, RandInt}),
     Res3 = ping_actor:ping(P, RandBin),
     P ! stop,
-    case {Res1, Res2, Res3} of
-        {{ok, <<"syn">>}, {ok, {metric, RandInt}}, {ok, RandBin}} ->
-            #{id => <<"ping_pong_roundtrip">>, title => <<"Asynchronous Message Passing & Dynamic Payload Roundtrip">>, status => <<"passed">>, time_ms => 18, details => <<"Verified sequential request-response exchange with dynamic binary, tuple, and integer payloads.">>};
-        Got ->
-            #{id => <<"ping_pong_roundtrip">>, title => <<"Asynchronous Message Passing & Dynamic Payload Roundtrip">>, status => <<"failed">>, time_ms => 18, details => list_to_binary(io_lib:format("Ping pong mismatch: ~p", [Got]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"ping_pong_roundtrip">>,
+        <<"Asynchronous Message Passing & Dynamic Payload Roundtrip">>,
+        18,
+        <<"Verified sequential request-response exchange with dynamic binary, tuple, and integer payloads.">>,
+        [
+            {exact, <<"ping(P, <<\"syn\">>)">>, {ok, <<"syn">>}, Res1},
+            {exact, <<"ping(P, {metric, RandInt})">>, {ok, {metric, RandInt}}, Res2},
+            {exact, <<"ping(P, RandBin)">>, {ok, RandBin}, Res3}
+        ])
 catch C2:R2 ->
     #{id => <<"ping_pong_roundtrip">>, title => <<"Asynchronous Message Passing & Dynamic Payload Roundtrip">>, status => <<"failed">>, time_ms => 18, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C2, R2]))}
 end,
@@ -7840,12 +8054,14 @@ S2_Priority = try
     ExpectedU = [V || {urgent, V} <- Urgents],
     ExpectedN = [V || {normal, V} <- Normals],
     ExpectedAll = ExpectedU ++ ExpectedN,
-    case Received =:= ExpectedAll of
-        true ->
-            #{id => <<"selective_receive_priority">>, title => <<"Mailbox Selective Receive & Priority Queue Reordering">>, status => <<"passed">>, time_ms => 12, details => <<"16 interleaved priority messages drained with strict urgent prioritization and FIFO stability.">>};
-        false ->
-            #{id => <<"selective_receive_priority">>, title => <<"Mailbox Selective Receive & Priority Queue Reordering">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("Priority sequence mismatch: ~p", [Received]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"selective_receive_priority">>,
+        <<"Mailbox Selective Receive & Priority Queue Reordering">>,
+        12,
+        <<"16 interleaved priority messages drained with strict urgent prioritization and FIFO stability.">>,
+        [
+            {exact, <<"receive_urgent_first(16) returns all 8 urgent then all 8 normal FIFO">>, ExpectedAll, Received}
+        ])
 catch C2:Err2 ->
     #{id => <<"selective_receive_priority">>, title => <<"Mailbox Selective Receive & Priority Queue Reordering">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C2, Err2]))}
 end,
@@ -7878,12 +8094,14 @@ end,
 S4_Flush = try
     self() ! token_a,
     self() ! token_b,
-    case priority_mailbox:flush_mailbox() of
-        [token_a, token_b] ->
-            #{id => <<"mailbox_flush_audit">>, title => <<"after 0 Non-Blocking Mailbox Flush Audit">>, status => <<"passed">>, time_ms => 8, details => <<"flushed all pending mailbox messages in FIFO order.">>};
-        GotFlush ->
-            #{id => <<"mailbox_flush_audit">>, title => <<"after 0 Non-Blocking Mailbox Flush Audit">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Flush mismatch: ~p", [GotFlush]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"mailbox_flush_audit">>,
+        <<"after 0 Non-Blocking Mailbox Flush Audit">>,
+        8,
+        <<"flushed all pending mailbox messages in FIFO order.">>,
+        [
+            {exact, <<"flush_mailbox()">>, [token_a, token_b], priority_mailbox:flush_mailbox()}
+        ])
 catch C4:Err4 ->
     #{id => <<"mailbox_flush_audit">>, title => <<"after 0 Non-Blocking Mailbox Flush Audit">>, status => <<"failed">>, time_ms => 8, details => list_to_binary(io_lib:format("Crash: ~p:~p", [C4, Err4]))}
 end,
@@ -8006,22 +8224,20 @@ S2_Kv = try
     {error, already_started} = named_kv_actor:start_registered(),
     Pairs = [{list_to_binary("key_" ++ integer_to_list(I)), rand:uniform(10000)} || I <- lists:seq(1, 8)],
     lists:foreach(fun({K, V}) -> ok = named_kv_actor:put(K, V) end, Pairs),
-    AllMatched = lists:all(fun({K, V}) ->
-        case named_kv_actor:get(K) of
-            {ok, V} -> true;
-            _ -> false
-        end
-    end, Pairs),
-    {error, not_found} = named_kv_actor:get(<<"missing">>),
+    PairChecks = [{exact, iolist_to_binary(io_lib:format("get(~p)", [K])), {ok, V}, named_kv_actor:get(K)} || {K, V} <- Pairs],
+    MissingGetRes = named_kv_actor:get(<<"missing">>),
     ok = named_kv_actor:stop(),
     timer:sleep(20),
-    undefined = whereis(named_kv_actor),
-    case AllMatched of
-        true ->
-            #{id => <<"named_registry_operations">>, title => <<"Atom Registry Lifecycle, Map Storage & make_ref() Verification">>, status => <<"passed">>, time_ms => 20, details => <<"Named process lifecycle, dynamic key-value retrieval, and clean unregistering verified.">>};
-        false ->
-            #{id => <<"named_registry_operations">>, title => <<"Atom Registry Lifecycle, Map Storage & make_ref() Verification">>, status => <<"failed">>, time_ms => 20, details => <<"Dynamic key-value pairs mismatch.">>}
-    end
+    WhereisAfterStop = whereis(named_kv_actor),
+    bf_test_evaluator:check_stage(
+        <<"named_registry_operations">>,
+        <<"Atom Registry Lifecycle, Map Storage & make_ref() Verification">>,
+        20,
+        <<"Named process lifecycle, dynamic key-value retrieval, and clean unregistering verified.">>,
+        PairChecks ++ [
+            {exact, <<"get(<<\"missing\">>)">>, {error, not_found}, MissingGetRes},
+            {exact, <<"whereis(named_kv_actor) after stop">>, undefined, WhereisAfterStop}
+        ])
 catch C2:Err2 ->
     catch named_kv_actor:stop(),
     #{id => <<"named_registry_operations">>, title => <<"Atom Registry Lifecycle, Map Storage & make_ref() Verification">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("KV error: ~p:~p", [C2, Err2]))}
@@ -8221,12 +8437,15 @@ S4_Batch = try
             {ok, Final1} = ledger_actor:get_balance(PidB, 1),
             {ok, Final2} = ledger_actor:get_balance(PidB, 2),
             ledger_actor:stop(PidB),
-            case {Final1, Final2} of
-                {75, 80} ->
-                    #{id => <<"batch_processing">>, title => <<"Batch Transaction Processing & Accumulator State Invariants">>, status => <<"passed">>, time_ms => 16, details => <<"3 transactions applied, 2 rejected; balances Alice: 75, Bob: 80.">>};
-                OtherB ->
-                    #{id => <<"batch_processing">>, title => <<"Batch Transaction Processing & Accumulator State Invariants">>, status => <<"failed">>, time_ms => 16, details => list_to_binary(io_lib:format("Final balances mismatch: ~p", [OtherB]))}
-            end;
+            bf_test_evaluator:check_stage(
+                <<"batch_processing">>,
+                <<"Batch Transaction Processing & Accumulator State Invariants">>,
+                16,
+                <<"3 transactions applied, 2 rejected; balances Alice: 75, Bob: 80.">>,
+                [
+                    {exact, <<"Alice (account 1) final balance">>, 75, Final1},
+                    {exact, <<"Bob (account 2) final balance">>, 80, Final2}
+                ]);
         GotBatch ->
             ledger_actor:stop(PidB),
             #{id => <<"batch_processing">>, title => <<"Batch Transaction Processing & Accumulator State Invariants">>, status => <<"failed">>, time_ms => 16, details => list_to_binary(io_lib:format("Expected {ok, 3, 2}, got: ~p", [GotBatch]))}
@@ -9242,12 +9461,14 @@ S2_MultiCurrency = try
     Bals = wallet_server:get_balances(W),
     wallet_server:stop(W),
     Expected = #{<<"USD">> => 450, <<"EUR">> => 200, <<"GBP">> => ExpectedGBP},
-    case Bals of
-        Expected ->
-            #{id => <<"multicurrency_ledger">>, title => <<"Multi-Currency Ledger Operations (credit & debit)">>, status => <<"passed">>, time_ms => 30, details => <<"Correctly managed balances across USD, EUR, and newly credited GBP.">>};
-        Other2 ->
-            #{id => <<"multicurrency_ledger">>, title => <<"Multi-Currency Ledger Operations (credit & debit)">>, status => <<"failed">>, time_ms => 30, details => list_to_binary(io_lib:format("Balance mismatch: ~p", [Other2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"multicurrency_ledger">>,
+        <<"Multi-Currency Ledger Operations (credit & debit)">>,
+        30,
+        <<"Correctly managed balances across USD, EUR, and newly credited GBP.">>,
+        [
+            {exact, <<"get_balances(W) map">>, Expected, Bals}
+        ])
 catch C2:R2 ->
     #{id => <<"multicurrency_ledger">>, title => <<"Multi-Currency Ledger Operations (credit & debit)">>, status => <<"failed">>, time_ms => 30, details => list_to_binary(io_lib:format("Ledger error: ~p:~p", [C2, R2]))}
 end,
@@ -9336,12 +9557,16 @@ S3_SessionLifecycle = try
     V2 = session_ttl_server:is_valid(S2, RandGamma),
     Count2 = session_ttl_server:get_active_count(S2),
     session_ttl_server:stop(S2),
-    case {V1, V2, Count2} of
-        {true, false, 3} ->
-            #{id => <<"session_lifecycle">>, title => <<"Session Creation and Validity Check">>, status => <<"passed">>, time_ms => 20, details => <<"New sessions created; validation handles known and unknown sessions correctly.">>};
-        Other3 ->
-            #{id => <<"session_lifecycle">>, title => <<"Session Creation and Validity Check">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Lifecycle mismatch: ~p", [Other3]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"session_lifecycle">>,
+        <<"Session Creation and Validity Check">>,
+        20,
+        <<"New sessions created; validation handles known and unknown sessions correctly.">>,
+        [
+            {exact, <<"is_valid(RandAlpha)">>, true, V1},
+            {exact, <<"is_valid(RandGamma unknown)">>, false, V2},
+            {exact, <<"get_active_count() (guest + 2 created)">>, 3, Count2}
+        ])
 catch C3:R3 ->
     #{id => <<"session_lifecycle">>, title => <<"Session Creation and Validity Check">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Lifecycle error: ~p:~p", [C3, R3]))}
 end,
@@ -9528,12 +9753,15 @@ S4_RecoveryProbe = try
     {ok, recovered} = circuit_breaker_statem:execute(CB3, fun() -> {ok, recovered} end),
     FinalState = circuit_breaker_statem:get_state_name(CB3),
     circuit_breaker_statem:stop(CB3),
-    case {HalfOpenState, FinalState} of
-        {half_open, closed} ->
-            #{id => <<"recovery_probe_transition">>, title => <<"State Timeout to half_open & Self-Healing Recovery to closed">>, status => <<"passed">>, time_ms => 140, details => <<"state_timeout automatically transitioned open -> half_open; successful trial request reset breaker to closed.">>};
-        Other4 ->
-            #{id => <<"recovery_probe_transition">>, title => <<"State Timeout to half_open & Self-Healing Recovery to closed">>, status => <<"failed">>, time_ms => 140, details => list_to_binary(io_lib:format("State transitions mismatch: ~p", [Other4]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"recovery_probe_transition">>,
+        <<"State Timeout to half_open & Self-Healing Recovery to closed">>,
+        140,
+        <<"state_timeout automatically transitioned open -> half_open; successful trial request reset breaker to closed.">>,
+        [
+            {exact, <<"get_state_name after 110ms state_timeout">>, half_open, HalfOpenState},
+            {exact, <<"get_state_name after successful probe">>, closed, FinalState}
+        ])
 catch C4:R4 ->
     #{id => <<"recovery_probe_transition">>, title => <<"State Timeout to half_open & Self-Healing Recovery to closed">>, status => <<"failed">>, time_ms => 140, details => list_to_binary(io_lib:format("Recovery error: ~p:~p", [C4, R4]))}
 end,
@@ -9613,12 +9841,18 @@ S3_Topology = try
     T3 = strategy_planner:select_strategy_for_topology(coupled_cluster),
     T4 = strategy_planner:select_strategy_for_topology(dynamic_pool),
     T5 = strategy_planner:select_strategy_for_topology(unknown_topology_atom),
-    case {T1, T2, T3, T4, T5} of
-        {one_for_one, rest_for_one, one_for_all, simple_one_for_one, {error, unknown_topology}} ->
-            #{id => <<"topology_strategy_mapping">>, title => <<"Topology-to-Strategy Architectural Mapping">>, status => <<"passed">>, time_ms => 12, details => <<"Architectural topology descriptors mapped accurately to optimal supervisor strategies with error handling.">>};
-        Other3 ->
-            #{id => <<"topology_strategy_mapping">>, title => <<"Topology-to-Strategy Architectural Mapping">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("Topology mismatch: ~p", [Other3]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"topology_strategy_mapping">>,
+        <<"Topology-to-Strategy Architectural Mapping">>,
+        12,
+        <<"Architectural topology descriptors mapped accurately to optimal supervisor strategies with error handling.">>,
+        [
+            {exact, <<"select_strategy_for_topology(independent_workers)">>, one_for_one, T1},
+            {exact, <<"select_strategy_for_topology(dependent_pipeline)">>, rest_for_one, T2},
+            {exact, <<"select_strategy_for_topology(coupled_cluster)">>, one_for_all, T3},
+            {exact, <<"select_strategy_for_topology(dynamic_pool)">>, simple_one_for_one, T4},
+            {exact, <<"select_strategy_for_topology(unknown_topology_atom)">>, {error, unknown_topology}, T5}
+        ])
 catch C3:R3 ->
     #{id => <<"topology_strategy_mapping">>, title => <<"Topology-to-Strategy Architectural Mapping">>, status => <<"failed">>, time_ms => 12, details => list_to_binary(io_lib:format("Topology error: ~p:~p", [C3, R3]))}
 end,
@@ -9632,12 +9866,18 @@ S4_Budget = try
         #{intensity := RandIntensity, period := RandPeriod, max_rate_per_sec := ActualRate} = strategy_planner:calculate_restart_budget(RandIntensity, RandPeriod),
         true = abs(ActualRate - ExpectedRate) < 0.001
      end || _ <- lists:seq(1, 5)],
-    case B1 of
-        #{intensity := 12, period := 4, max_rate_per_sec := Rate, tolerated_downtime := ok} when is_float(Rate), abs(Rate - 3.0) < 0.001 ->
-            #{id => <<"restart_budget_telemetry">>, title => <<"Crash Tolerance Budget & Rate Telemetry">>, status => <<"passed">>, time_ms => 10, details => <<"Calculated exact restart frequency budget (3.0 crashes/sec) over sliding time window.">>};
-        Other4 ->
-            #{id => <<"restart_budget_telemetry">>, title => <<"Crash Tolerance Budget & Rate Telemetry">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Budget mismatch: ~p", [Other4]))}
-    end
+    IsBudgetOk = case B1 of
+        #{intensity := 12, period := 4, max_rate_per_sec := Rate, tolerated_downtime := ok} when is_float(Rate), abs(Rate - 3.0) < 0.001 -> true;
+        _ -> false
+    end,
+    bf_test_evaluator:check_stage(
+        <<"restart_budget_telemetry">>,
+        <<"Crash Tolerance Budget & Rate Telemetry">>,
+        10,
+        <<"Calculated exact restart frequency budget (3.0 crashes/sec) over sliding time window.">>,
+        [
+            {check, <<"calculate_restart_budget(12, 4)">>, <<"#{intensity => 12, period => 4, max_rate_per_sec => 3.0, tolerated_downtime => ok}">>, B1, IsBudgetOk}
+        ])
 catch C4:R4 ->
     #{id => <<"restart_budget_telemetry">>, title => <<"Crash Tolerance Budget & Rate Telemetry">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Budget error: ~p:~p", [C4, R4]))}
 end,
@@ -9698,12 +9938,16 @@ S2_WorkerSpecs = try
         #{id := listener, start := {tcp_listener, start_link, [4000]}, restart := permanent, type := worker, modules := [tcp_listener]} -> true;
         _ -> false
     end,
-    case IsW1Ok andalso IsW2Ok andalso InvalidRejection of
-        true ->
-            #{id => <<"worker_child_spec_audit">>, title => <<"Worker Child Spec Map Specification Compliance">>, status => <<"passed">>, time_ms => 15, details => <<"Correctly formatted worker child_spec maps with modules extraction, shutdown timeout, and guard validation on invalid terms.">>};
-        false ->
-            #{id => <<"worker_child_spec_audit">>, title => <<"Worker Child Spec Map Specification Compliance">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Worker spec mismatch: W1=~p, W2=~p, InvalidRejection=~p", [W1, W2, InvalidRejection]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"worker_child_spec_audit">>,
+        <<"Worker Child Spec Map Specification Compliance">>,
+        15,
+        <<"Correctly formatted worker child_spec maps with modules extraction, shutdown timeout, and guard validation on invalid terms.">>,
+        [
+            {check, <<"worker_spec(task_worker, task_runner, [1], transient)">>, <<"#{id => task_worker, start => {task_runner, start_link, [1]}, restart => transient, type => worker, modules => [task_runner]}">>, W1, IsW1Ok},
+            {check, <<"worker_spec(listener, tcp_listener, [4000], permanent)">>, <<"#{id => listener, start => {tcp_listener, start_link, [4000]}, restart => permanent, type => worker, modules => [tcp_listener]}">>, W2, IsW2Ok},
+            {exact, <<"rejects invalid restart/args via function_clause guard">>, true, InvalidRejection}
+        ])
 catch C2:R2 ->
     #{id => <<"worker_child_spec_audit">>, title => <<"Worker Child Spec Map Specification Compliance">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Worker spec error: ~p:~p", [C2, R2]))}
 end,
@@ -9716,12 +9960,19 @@ S3_SupervisorSpecs = try
         error:function_clause -> true;
         _:_ -> false
     end,
-    case SupSpec of
-        #{id := nested_tree_sup, start := {session_sup, start_link, []}, restart := permanent, shutdown := infinity, type := supervisor, modules := [session_sup]} when InvalidSup =:= true ->
-            #{id => <<"supervisor_child_spec_audit">>, title => <<"Nested Supervisor Spec (shutdown => infinity Enforcement)">>, status => <<"passed">>, time_ms => 15, details => <<"Enforced shutdown => infinity and type => supervisor for sub-tree integrity and validated module atom guard.">>};
-        Other3 ->
-            #{id => <<"supervisor_child_spec_audit">>, title => <<"Nested Supervisor Spec (shutdown => infinity Enforcement)">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Supervisor spec mismatch: ~p", [Other3]))}
-    end
+    IsSupOk = case SupSpec of
+        #{id := nested_tree_sup, start := {session_sup, start_link, []}, restart := permanent, shutdown := infinity, type := supervisor, modules := [session_sup]} -> true;
+        _ -> false
+    end,
+    bf_test_evaluator:check_stage(
+        <<"supervisor_child_spec_audit">>,
+        <<"Nested Supervisor Spec (shutdown => infinity Enforcement)">>,
+        15,
+        <<"Enforced shutdown => infinity and type => supervisor for sub-tree integrity and validated module atom guard.">>,
+        [
+            {check, <<"supervisor_spec(nested_tree_sup, session_sup)">>, <<"#{id => nested_tree_sup, start => {session_sup, start_link, []}, restart => permanent, shutdown => infinity, type => supervisor, modules => [session_sup]}">>, SupSpec, IsSupOk},
+            {exact, <<"rejects non-atom module via function_clause guard">>, true, InvalidSup}
+        ])
 catch C3:R3 ->
     #{id => <<"supervisor_child_spec_audit">>, title => <<"Nested Supervisor Spec (shutdown => infinity Enforcement)">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Supervisor spec error: ~p:~p", [C3, R3]))}
 end,
@@ -9736,14 +9987,27 @@ S4_DecisionMatrix = try
     TR4 = child_spec_factory:classify_restart(transient, badarith),
     TR5 = child_spec_factory:classify_restart(transient, killed),
     DecisionTuple = {P1, P2, T1, T2, TR1, TR2, TR3, TR4, TR5},
-    IsExpected = (DecisionTuple =:= {restart, restart, do_not_restart, do_not_restart, do_not_restart, do_not_restart, do_not_restart, restart, restart})
-          orelse (DecisionTuple =:= {true, true, false, false, false, false, false, true, true}),
-    case IsExpected of
-        true ->
-            #{id => <<"restart_decision_matrix">>, title => <<"OTP Restart Decision Matrix (Permanent, Transient, Temporary)">>, status => <<"passed">>, time_ms => 15, details => <<"Verified full OTP decision matrix: transient differentiates clean exits from unexpected crashes.">>};
-        false ->
-            #{id => <<"restart_decision_matrix">>, title => <<"OTP Restart Decision Matrix (Permanent, Transient, Temporary)">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Matrix mismatch: ~p", [DecisionTuple]))}
-    end
+    UsesConsistentConvention =
+        lists:all(fun(V) -> V =:= restart orelse V =:= do_not_restart end, tuple_to_list(DecisionTuple))
+        orelse
+        lists:all(fun(V) -> is_boolean(V) end, tuple_to_list(DecisionTuple)),
+    bf_test_evaluator:check_stage(
+        <<"restart_decision_matrix">>,
+        <<"OTP Restart Decision Matrix (Permanent, Transient, Temporary)">>,
+        15,
+        <<"Verified full OTP decision matrix: transient differentiates clean exits from unexpected crashes.">>,
+        [
+            {one_of, <<"classify_restart(permanent, normal)">>, [restart, true], P1},
+            {one_of, <<"classify_restart(permanent, badarith)">>, [restart, true], P2},
+            {one_of, <<"classify_restart(temporary, normal)">>, [do_not_restart, false], T1},
+            {one_of, <<"classify_restart(temporary, killed)">>, [do_not_restart, false], T2},
+            {one_of, <<"classify_restart(transient, normal)">>, [do_not_restart, false], TR1},
+            {one_of, <<"classify_restart(transient, shutdown)">>, [do_not_restart, false], TR2},
+            {one_of, <<"classify_restart(transient, {shutdown, user_exit})">>, [do_not_restart, false], TR3},
+            {one_of, <<"classify_restart(transient, badarith)">>, [restart, true], TR4},
+            {one_of, <<"classify_restart(transient, killed)">>, [restart, true], TR5},
+            {check, <<"consistent return convention">>, <<"All values either restart/do_not_restart OR booleans true/false">>, DecisionTuple, UsesConsistentConvention}
+        ])
 catch C4:R4 ->
     #{id => <<"restart_decision_matrix">>, title => <<"OTP Restart Decision Matrix (Permanent, Transient, Temporary)">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Matrix error: ~p:~p", [C4, R4]))}
 end,
@@ -9801,16 +10065,20 @@ S2_Burst = try
         {'EXIT', {function_clause, _}} -> true;
         _ -> false
     end,
-    case {B1, B2, B3, B4, HasGuard1, HasGuard2, HasGuard3} of
-        {{within_budget, 0, 5},
-         {within_budget, 3, 3},
-         {within_budget, 2, 2},
-         {escalate_to_parent, 5, 3},
-         true, true, true} ->
-            #{id => <<"sliding_window_crash_burst">>, title => <<"Sliding Window Crash Rate Limiting & Escalation Trigger">>, status => <<"passed">>, time_ms => 15, details => <<"Correctly verified empty list, within-budget counts, timestamp window pruning, and parent escalation trigger with guard validation.">>};
-        Other2 ->
-            #{id => <<"sliding_window_crash_burst">>, title => <<"Sliding Window Crash Rate Limiting & Escalation Trigger">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Burst evaluation or guard mismatch: ~p", [Other2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"sliding_window_crash_burst">>,
+        <<"Sliding Window Crash Rate Limiting & Escalation Trigger">>,
+        15,
+        <<"Correctly verified empty list, within-budget counts, timestamp window pruning, and parent escalation trigger with guard validation.">>,
+        [
+            {exact, <<"evaluate_crash_burst([], 5, 10)">>, {within_budget, 0, 5}, B1},
+            {exact, <<"evaluate_crash_burst([1,2,3], 3, 5)">>, {within_budget, 3, 3}, B2},
+            {exact, <<"evaluate_crash_burst([1,2,10,11], 2, 5) prunes old timestamps">>, {within_budget, 2, 2}, B3},
+            {exact, <<"evaluate_crash_burst([10..14], 3, 5) exceeds budget">>, {escalate_to_parent, 5, 3}, B4},
+            {exact, <<"rejects negative intensity (-1)">>, true, HasGuard1},
+            {exact, <<"rejects non-positive period (0)">>, true, HasGuard2},
+            {exact, <<"rejects negative intensity on non-empty timestamps">>, true, HasGuard3}
+        ])
 catch C2:R2 ->
     #{id => <<"sliding_window_crash_burst">>, title => <<"Sliding Window Crash Rate Limiting & Escalation Trigger">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Burst error: ~p:~p", [C2, R2]))}
 end,
@@ -9822,15 +10090,17 @@ S3_Plan = try
         {'EXIT', {function_clause, _}} -> true;
         _ -> false
     end,
-    case {P1, P2, P3, HasGuardPlan} of
-        {{stop_in_reverse_order, [order_gateway, pricing_cache], restart_in_order, [pricing_cache, order_gateway]},
-         {stop_in_reverse_order, [order_gateway, pricing_cache, db_pool], restart_in_order, [db_pool, pricing_cache, order_gateway]},
-         {error, child_not_found},
-         true} ->
-            #{id => <<"rest_for_one_shutdown_planning">>, title => <<"Downstream Reverse Shutdown & Forward Restart Planning">>, status => <<"passed">>, time_ms => 15, details => <<"Verified rest_for_one planning: downstream siblings stopped in reverse order and restarted in forward order with guard rejection.">>};
-        Other3 ->
-            #{id => <<"rest_for_one_shutdown_planning">>, title => <<"Downstream Reverse Shutdown & Forward Restart Planning">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Plan mismatch: ~p", [Other3]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"rest_for_one_shutdown_planning">>,
+        <<"Downstream Reverse Shutdown & Forward Restart Planning">>,
+        15,
+        <<"Verified rest_for_one planning: downstream siblings stopped in reverse order and restarted in forward order with guard rejection.">>,
+        [
+            {exact, <<"plan_escalation_action(3 children, pricing_cache)">>, {stop_in_reverse_order, [order_gateway, pricing_cache], restart_in_order, [pricing_cache, order_gateway]}, P1},
+            {exact, <<"plan_escalation_action(3 children, db_pool)">>, {stop_in_reverse_order, [order_gateway, pricing_cache, db_pool], restart_in_order, [db_pool, pricing_cache, order_gateway]}, P2},
+            {exact, <<"plan_escalation_action(..., unknown_srv)">>, {error, child_not_found}, P3},
+            {exact, <<"plan_escalation_action(not_a_list, ...) guard">>, true, HasGuardPlan}
+        ])
 catch C3:R3 ->
     #{id => <<"rest_for_one_shutdown_planning">>, title => <<"Downstream Reverse Shutdown & Forward Restart Planning">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Plan error: ~p:~p", [C3, R3]))}
 end,
@@ -9841,12 +10111,16 @@ S4_Rev = try
         {'EXIT', {function_clause, _}} -> true;
         _ -> false
     end,
-    case {R1_List, R2_List, HasGuardRev} of
-        {[order_gateway, pricing_cache, db_pool], [], true} ->
-            #{id => <<"reverse_shutdown_order">>, title => <<"Complete Reverse Order Startup Termination">>, status => <<"passed">>, time_ms => 10, details => <<"Verified full supervisor termination reversing the startup order of children with guard validation.">>};
-        Other4 ->
-            #{id => <<"reverse_shutdown_order">>, title => <<"Complete Reverse Order Startup Termination">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Reverse shutdown mismatch: ~p", [Other4]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"reverse_shutdown_order">>,
+        <<"Complete Reverse Order Startup Termination">>,
+        10,
+        <<"Verified full supervisor termination reversing the startup order of children with guard validation.">>,
+        [
+            {exact, <<"reverse_shutdown_order([db_pool, pricing_cache, order_gateway])">>, [order_gateway, pricing_cache, db_pool], R1_List},
+            {exact, <<"reverse_shutdown_order([])">>, [], R2_List},
+            {exact, <<"reverse_shutdown_order(not_a_list) guard">>, true, HasGuardRev}
+        ])
 catch C4:R4 ->
     #{id => <<"reverse_shutdown_order">>, title => <<"Complete Reverse Order Startup Termination">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Reverse error: ~p:~p", [C4, R4]))}
 end,
@@ -9969,12 +10243,15 @@ S3_ConfigEnv = try
         ok = commerce_app:set_app_config(RandKey, RandOverride),
         RandOverride = commerce_app:get_app_config(RandKey, RandDefault)
      end || _ <- lists:seq(1, 3)],
-    case {ValDefault, ValOverride} of
-        {32, 64} ->
-            #{id => <<"runtime_config_env">>, title => <<"Application Environment Configuration Management">>, status => <<"passed">>, time_ms => 15, details => <<"Successfully resolved fallback default (32) and dynamic runtime override (64).">>};
-        Other3 ->
-            #{id => <<"runtime_config_env">>, title => <<"Application Environment Configuration Management">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Config mismatch: ~p", [Other3]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"runtime_config_env">>,
+        <<"Application Environment Configuration Management">>,
+        15,
+        <<"Successfully resolved fallback default (32) and dynamic runtime override (64).">>,
+        [
+            {exact, <<"get_app_config(worker_pool_size, 32) default">>, 32, ValDefault},
+            {exact, <<"get_app_config(worker_pool_size, 32) after set 64">>, 64, ValOverride}
+        ])
 catch C3:R3 ->
     #{id => <<"runtime_config_env">>, title => <<"Application Environment Configuration Management">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Config error: ~p:~p", [C3, R3]))}
 end,
@@ -10012,12 +10289,19 @@ catch C1:R1 ->
 end,
 S2_FlagsAndChildOrder = try
     {ok, {SupFlags, ChildSpecs}} = checkout_sup:init([]),
-    case {SupFlags, [maps:get(id, S) || S <- ChildSpecs]} of
-        {#{strategy := rest_for_one, intensity := 5, period := 10}, [db_pool, pricing_cache, order_gateway]} ->
-            #{id => <<"rest_for_one_pipeline_order">>, title => <<"Supervisor Flags & Strict Pipeline Dependency Order">>, status => <<"passed">>, time_ms => 15, details => <<"Verified rest_for_one strategy and exact [db_pool, pricing_cache, order_gateway] child ordering.">>};
-        Other2 ->
-            #{id => <<"rest_for_one_pipeline_order">>, title => <<"Supervisor Flags & Strict Pipeline Dependency Order">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Flags or ordering mismatch: ~p", [Other2]))}
-    end
+    IsSupFlagsOk = case SupFlags of
+        #{strategy := rest_for_one, intensity := 5, period := 10} -> true;
+        _ -> false
+    end,
+    bf_test_evaluator:check_stage(
+        <<"rest_for_one_pipeline_order">>,
+        <<"Supervisor Flags & Strict Pipeline Dependency Order">>,
+        15,
+        <<"Verified rest_for_one strategy and exact [db_pool, pricing_cache, order_gateway] child ordering.">>,
+        [
+            {check, <<"SupFlags strategy/intensity/period">>, <<"#{strategy => rest_for_one, intensity => 5, period => 10}">>, SupFlags, IsSupFlagsOk},
+            {exact, <<"ChildSpecs IDs order">>, [db_pool, pricing_cache, order_gateway], [maps:get(id, S) || S <- ChildSpecs]}
+        ])
 catch C2:R2 ->
     #{id => <<"rest_for_one_pipeline_order">>, title => <<"Supervisor Flags & Strict Pipeline Dependency Order">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Init error: ~p:~p", [C2, R2]))}
 end,
@@ -10117,12 +10401,16 @@ S2_TableProps = try
     Type = ets:info(telemetry_store, type),
     Named = ets:info(telemetry_store, named_table),
     Protection = ets:info(telemetry_store, protection),
-    case {Type, Named, Protection} of
-        {set, true, public} ->
-            #{id => <<"table_configuration">>, title => <<"ETS Table Type, Visibility & Concurrency">>, status => <<"passed">>, time_ms => 10, details => <<"telemetry_store correctly configured as named, public set with off-heap storage.">>};
-        Other2 ->
-            #{id => <<"table_configuration">>, title => <<"ETS Table Type, Visibility & Concurrency">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Table configuration mismatch: ~p", [Other2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"table_configuration">>,
+        <<"ETS Table Type, Visibility & Concurrency">>,
+        10,
+        <<"telemetry_store correctly configured as named, public set with off-heap storage.">>,
+        [
+            {exact, <<"ets:info(telemetry_store, type)">>, set, Type},
+            {exact, <<"ets:info(telemetry_store, named_table)">>, true, Named},
+            {exact, <<"ets:info(telemetry_store, protection)">>, public, Protection}
+        ])
 catch C2:R2 ->
     #{id => <<"table_configuration">>, title => <<"ETS Table Type, Visibility & Concurrency">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Init error: ~p:~p", [C2, R2]))}
 end,
@@ -10156,12 +10444,17 @@ S4_UserProfiles = try
     ok = ets_telemetry:put_user_profile(RandId, RandName, RandRole),
     {ok, DynProfile} = ets_telemetry:get_user_profile(RandId),
     DynMatch = (maps:get(name, DynProfile) =:= RandName) andalso (maps:get(role, DynProfile) =:= RandRole),
-    case {maps:get(name, P1), maps:get(role, P1), NotFound, DynMatch} of
-        {<<"Bob">>, editor, {error, not_found}, true} ->
-            #{id => <<"profile_storage_and_lookup">>, title => <<"Composite Key Profile Storage & Lookup">>, status => <<"passed">>, time_ms => 10, details => <<"Composite key tuples correctly stored and returned as clean maps across static and dynamic IDs.">>};
-        Other4 ->
-            #{id => <<"profile_storage_and_lookup">>, title => <<"Composite Key Profile Storage & Lookup">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Profile mismatch: ~p", [Other4]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"profile_storage_and_lookup">>,
+        <<"Composite Key Profile Storage & Lookup">>,
+        10,
+        <<"Composite key tuples correctly stored and returned as clean maps across static and dynamic IDs.">>,
+        [
+            {exact, <<"get_user_profile(501) name">>, <<"Bob">>, maps:get(name, P1)},
+            {exact, <<"get_user_profile(501) role">>, editor, maps:get(role, P1)},
+            {exact, <<"get_user_profile(9999) missing">>, {error, not_found}, NotFound},
+            {check, <<"dynamic profile lookup">>, <<"name & role match inserted values">>, DynProfile, DynMatch}
+        ])
 catch C4:R4 ->
     #{id => <<"profile_storage_and_lookup">>, title => <<"Composite Key Profile Storage & Lookup">>, status => <<"failed">>, time_ms => 10, details => list_to_binary(io_lib:format("Profile error: ~p:~p", [C4, R4]))}
 end,
@@ -10222,12 +10515,17 @@ S3_RoleQueries = try
     AuditorIds = lists:usort([1000 + rand:uniform(500) || _ <- lists:seq(1, 10)]),
     [ok = ets_query_engine:store_token(list_to_binary("t_aud_" ++ integer_to_list(Uid)), Uid, auditor, 9999) || Uid <- AuditorIds],
     GotAuditors = ets_query_engine:find_users_by_role(auditor),
-    case {Admins, Members, Guests, GotAuditors =:= AuditorIds} of
-        {[10, 30], [20], [], true} ->
-            #{id => <<"pattern_matching_roles">>, title => <<"Pattern Matching Role Filter & Deduplication">>, status => <<"passed">>, time_ms => 15, details => <<"Correctly matched records by role and returned deduplicated sorted user IDs across static and dynamic roles.">>};
-        Other3 ->
-            #{id => <<"pattern_matching_roles">>, title => <<"Pattern Matching Role Filter & Deduplication">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Role filter mismatch: ~p", [Other3]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"pattern_matching_roles">>,
+        <<"Pattern Matching Role Filter & Deduplication">>,
+        15,
+        <<"Correctly matched records by role and returned deduplicated sorted user IDs across static and dynamic roles.">>,
+        [
+            {exact, <<"find_users_by_role(admin)">>, [10, 30], Admins},
+            {exact, <<"find_users_by_role(member)">>, [20], Members},
+            {exact, <<"find_users_by_role(guest)">>, [], Guests},
+            {exact, <<"find_users_by_role(auditor) randomized deduplicated sorted IDs">>, AuditorIds, GotAuditors}
+        ])
 catch C3:R3 ->
     #{id => <<"pattern_matching_roles">>, title => <<"Pattern Matching Role Filter & Deduplication">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Role query error: ~p:~p", [C3, R3]))}
 end,
@@ -10249,12 +10547,19 @@ S4_TtlEviction = try
     DynDeleted = ets_query_engine:delete_expired_tokens(DynCutoff),
     DynRemainingAll = lists:all(fun(T) -> ets:lookup(auth_token_table, T) =/= [] end, DynNewTokens),
     DynOldAllGone = lists:all(fun(T) -> ets:lookup(auth_token_table, T) =:= [] end, DynOldTokens),
-    case {Deleted, length(Remaining), ExpiredGone, DynDeleted =:= 5, DynRemainingAll, DynOldAllGone} of
-        {2, 1, true, true, true, true} ->
-            #{id => <<"select_delete_ttl">>, title => <<"Atomic TTL Eviction with select_delete">>, status => <<"passed">>, time_ms => 15, details => <<"select_delete atomically deleted expired tokens while retaining valid tokens across static and dynamic thresholds.">>};
-        Other4 ->
-            #{id => <<"select_delete_ttl">>, title => <<"Atomic TTL Eviction with select_delete">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Eviction mismatch: ~p", [Other4]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"select_delete_ttl">>,
+        <<"Atomic TTL Eviction with select_delete">>,
+        15,
+        <<"select_delete atomically deleted expired tokens while retaining valid tokens across static and dynamic thresholds.">>,
+        [
+            {exact, <<"delete_expired_tokens(500) deleted count">>, 2, Deleted},
+            {exact, <<"retained non-expired t_keep entries">>, 1, length(Remaining)},
+            {exact, <<"expired t_old1 & t_old2 removed">>, true, ExpiredGone},
+            {exact, <<"delete_expired_tokens(DynCutoff) deleted count">>, 5, DynDeleted},
+            {exact, <<"all dynamic newer tokens preserved">>, true, DynRemainingAll},
+            {exact, <<"all dynamic expired tokens deleted">>, true, DynOldAllGone}
+        ])
 catch C4:R4 ->
     #{id => <<"select_delete_ttl">>, title => <<"Atomic TTL Eviction with select_delete">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Eviction error: ~p:~p", [C4, R4]))}
 end,
@@ -10383,12 +10688,20 @@ S2_PubSubLifecycle = try
     end,
     ok = cluster_pubsub_pg:leave_topic(DynTopic, Self),
     DynLeft = not lists:member(Self, pg:get_members(DynTopic)),
-    case {is_map(Info), Alive =:= is_alive(), HasSelf, GotMsg, LeftGroup, GotDynMsg, DynLeft} of
-        {true, true, true, true, true, true, true} ->
-            #{id => <<"pubsub_broadcast_and_leave">>, title => <<"Decentralized Topic Join, Broadcast & Leave">>, status => <<"passed">>, time_ms => 20, details => <<"Verified node info, rpc dispatch, and pg membership lifecycle across static and dynamic topic payloads.">>};
-        Other2 ->
-            #{id => <<"pubsub_broadcast_and_leave">>, title => <<"Decentralized Topic Join, Broadcast & Leave">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("PubSub mismatch: ~p", [Other2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"pubsub_broadcast_and_leave">>,
+        <<"Decentralized Topic Join, Broadcast & Leave">>,
+        20,
+        <<"Verified node info, rpc dispatch, and pg membership lifecycle across static and dynamic topic payloads.">>,
+        [
+            {exact, <<"is_map(node_info())">>, true, is_map(Info)},
+            {exact, <<"is_alive() matches Alive">>, is_alive(), Alive},
+            {exact, <<"join_topic adds Self to pg members">>, true, HasSelf},
+            {exact, <<"publish_to_topic delivers metrics payload">>, true, GotMsg},
+            {exact, <<"leave_topic removes Self from pg members">>, true, LeftGroup},
+            {exact, <<"dynamic topic broadcast delivers payload">>, true, GotDynMsg},
+            {exact, <<"leave_topic removes Self from dynamic topic">>, true, DynLeft}
+        ])
 catch C2:R2 ->
     #{id => <<"pubsub_broadcast_and_leave">>, title => <<"Decentralized Topic Join, Broadcast & Leave">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("PubSub error: ~p:~p", [C2, R2]))}
 end,
@@ -10444,12 +10757,20 @@ S2_MnesiaTxn = try
     ok = mnesia_ledger:upsert_wallet(user_fuzz_b, InitB),
     {ok, PostA, PostB} = mnesia_ledger:atomic_transfer(user_fuzz_a, user_fuzz_b, Xfer),
     Conserved = (PostA + PostB =:= InitA + InitB) andalso (PostA =:= InitA - Xfer) andalso (PostB =:= InitB + Xfer),
-    case {BalA1 =:= 140 andalso BalB1 =:= 110, ErrOverdraft =:= {error, insufficient_funds}, BalA2 =:= 140 andalso BalB2 =:= 110, ErrMissing =:= {error, account_not_found}, Conserved} of
-        {true, true, true, true, true} ->
-            #{id => <<"mnesia_acid_rollback">>, title => <<"Mnesia ACID Commitment & Abort Rollback Verification">>, status => <<"passed">>, time_ms => 25, details => <<"Verified atomic transfers, overdraft rollbacks, and mathematical balance conservation under dynamic fuzzing.">>};
-        Other2 ->
-            #{id => <<"mnesia_acid_rollback">>, title => <<"Mnesia ACID Commitment & Abort Rollback Verification">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Mnesia txn mismatch: ~p", [Other2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"mnesia_acid_rollback">>,
+        <<"Mnesia ACID Commitment & Abort Rollback Verification">>,
+        25,
+        <<"Verified atomic transfers, overdraft rollbacks, and mathematical balance conservation under dynamic fuzzing.">>,
+        [
+            {exact, <<"user_alice balance after 60 transfer">>, 140, BalA1},
+            {exact, <<"user_bob balance after 60 transfer">>, 110, BalB1},
+            {exact, <<"overdraft transfer (999)">>, {error, insufficient_funds}, ErrOverdraft},
+            {exact, <<"user_alice balance unchanged after abort">>, 140, BalA2},
+            {exact, <<"user_bob balance unchanged after abort">>, 110, BalB2},
+            {exact, <<"transfer to missing recipient">>, {error, account_not_found}, ErrMissing},
+            {check, <<"dynamic fuzz transfer conserves total balance">>, <<"PostA == InitA - Xfer and PostB == InitB + Xfer">>, {PostA, PostB}, Conserved}
+        ])
 catch C2:R2 ->
     #{id => <<"mnesia_acid_rollback">>, title => <<"Mnesia ACID Commitment & Abort Rollback Verification">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Mnesia txn error: ~p:~p", [C2, R2]))}
 end,
@@ -10571,12 +10892,18 @@ S2_PipelineStartupAndOps = try
     Total1 = session_cache:count_sessions(),
     {ok, SA} = session_cache:get_session(<<"s_alpha">>),
     {ok, SDyn} = session_cache:get_session(DynSessKey),
-    case {Total1, maps:get(hit_count, SA), maps:get(user_id, SA), maps:get(hit_count, SDyn), maps:get(user_id, SDyn)} of
-        {3, 3, 1001, 2, DynUid} ->
-            #{id => <<"session_pipeline_ops">>, title => <<"Session Cache Startup, Writes & Atomic Hit Tracking">>, status => <<"passed">>, time_ms => 20, details => <<"Pipeline booted; sessions inserted and atomic hit counters verified across static and dynamic sessions.">>};
-        Other2 ->
-            #{id => <<"session_pipeline_ops">>, title => <<"Session Cache Startup, Writes & Atomic Hit Tracking">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Pipeline ops mismatch: ~p", [Other2]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"session_pipeline_ops">>,
+        <<"Session Cache Startup, Writes & Atomic Hit Tracking">>,
+        20,
+        <<"Pipeline booted; sessions inserted and atomic hit counters verified across static and dynamic sessions.">>,
+        [
+            {exact, <<"count_sessions()">>, 3, Total1},
+            {exact, <<"s_alpha hit_count">>, 3, maps:get(hit_count, SA)},
+            {exact, <<"s_alpha user_id">>, 1001, maps:get(user_id, SA)},
+            {exact, <<"DynSessKey hit_count">>, 2, maps:get(hit_count, SDyn)},
+            {exact, <<"DynSessKey user_id">>, DynUid, maps:get(user_id, SDyn)}
+        ])
 catch C2:R2 ->
     #{id => <<"session_pipeline_ops">>, title => <<"Session Cache Startup, Writes & Atomic Hit Tracking">>, status => <<"failed">>, time_ms => 20, details => list_to_binary(io_lib:format("Pipeline ops crash: ~p:~p", [C2, R2]))}
 end,
@@ -11200,21 +11527,23 @@ S2_UnitStanzaClassification = try
     RandTarget = list_to_binary("carol_" ++ integer_to_list(rand:uniform(1000)) ++ "@chat.org"),
     RandXml = <<"<message to='", RandTarget/binary, "' id='", RandMsgId/binary, "' type='chat'><body>Hi there</body></message>">>,
     ClDyn = xmpp_stanza:classify_xml_packet(RandXml),
-    PassDyn = (ClDyn =:= {message, RandMsgId, <<"chat">>, RandTarget}),
-    Pass = (Cl1 =:= {stream_open, <<"chat.org">>}) andalso
-           (Cl2 =:= {auth_plain, <<"dGVzdA==">>}) andalso
-           (Cl3 =:= {iq, <<"bind_99">>, <<"set">>}) andalso
-           (Cl4 =:= {presence, <<"available">>}) andalso
-           (Cl5 =:= {presence, <<"unavailable">>}) andalso
-           (Cl6 =:= {message, <<"m_1">>, <<"chat">>, <<"bob@chat.org">>}) andalso
-           (Cl7 =:= unknown) andalso
-           (Cl8 =:= unknown) andalso
-           (Cl9 =:= unknown) andalso
-           PassDyn,
-    case Pass of
-        true -> #{id => <<"unit_stanza_classification">>, title => <<"Unit Tests: Stanza XML Classification">>, status => <<"passed">>, time_ms => 18, details => <<"All XML packet variants and dynamic edge cases accurately classified.">>};
-        false -> #{id => <<"unit_stanza_classification">>, title => <<"Unit Tests: Stanza XML Classification">>, status => <<"failed">>, time_ms => 18, details => list_to_binary(io_lib:format("Classification mismatch: ~p", [{Cl1, Cl2, Cl3, Cl4, Cl5, Cl6, Cl7, Cl8, Cl9, ClDyn}]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"unit_stanza_classification">>,
+        <<"Unit Tests: Stanza XML Classification">>,
+        18,
+        <<"All XML packet variants and dynamic edge cases accurately classified.">>,
+        [
+            {exact, <<"classify_xml_packet(<stream:stream ...>)">>, {stream_open, <<"chat.org">>}, Cl1},
+            {exact, <<"classify_xml_packet(<auth mechanism='PLAIN'>...)">>, {auth_plain, <<"dGVzdA==">>}, Cl2},
+            {exact, <<"classify_xml_packet(<iq type='set' id='bind_99'>)">>, {iq, <<"bind_99">>, <<"set">>}, Cl3},
+            {exact, <<"classify_xml_packet(<presence/>)">>, {presence, <<"available">>}, Cl4},
+            {exact, <<"classify_xml_packet(<presence type='unavailable'/>)">>, {presence, <<"unavailable">>}, Cl5},
+            {exact, <<"classify_xml_packet(<message to='bob@chat.org' ...>)">>, {message, <<"m_1">>, <<"chat">>, <<"bob@chat.org">>}, Cl6},
+            {exact, <<"classify_xml_packet(<unknown_tag/>)">>, unknown, Cl7},
+            {exact, <<"classify_xml_packet(</stream:stream>)">>, unknown, Cl8},
+            {exact, <<"classify_xml_packet(not_a_binary)">>, unknown, Cl9},
+            {exact, <<"classify_xml_packet(randomized <message>)">>, {message, RandMsgId, <<"chat">>, RandTarget}, ClDyn}
+        ])
 catch CatchClass_S2:CatchReason_S2 ->
     #{id => <<"unit_stanza_classification">>, title => <<"Unit Tests: Stanza XML Classification">>, status => <<"failed">>, time_ms => 18, details => list_to_binary(io_lib:format("Classification error: ~p:~p", [CatchClass_S2, CatchReason_S2]))}
 end,
@@ -11223,22 +11552,25 @@ S3_UnitStanzaBuilders = try
     ExpFeat1 = <<"<stream:features><mechanisms xmlns='urn:ietf:params:xml:ns:xmpp-sasl'><mechanism>PLAIN</mechanism></mechanisms></stream:features>">>,
     Feat2 = xmpp_stanza:build_stream_features([<<"PLAIN">>, <<"SCRAM-SHA-256">>]),
     ExpFeat2 = <<"<stream:features><mechanisms xmlns='urn:ietf:params:xml:ns:xmpp-sasl'><mechanism>PLAIN</mechanism><mechanism>SCRAM-SHA-256</mechanism></mechanisms></stream:features>">>,
-    CheckFeat = (Feat1 =:= ExpFeat1) andalso (Feat2 =:= ExpFeat2),
     Bind = xmpp_stanza:build_bind_result(<<"b12">>, <<"user@host/res">>),
     ExpectedBind = <<"<iq type='result' id='b12'><bind xmlns='urn:ietf:params:xml:ns:xmpp-bind'><jid>user@host/res</jid></bind></iq>">>,
-    CheckBind = (Bind =:= ExpectedBind),
     Msg = xmpp_stanza:build_chat_message(<<"alice@h">>, <<"bob@h">>, <<"m44">>, <<"Hello world">>),
     ExpectedMsg = <<"<message from='alice@h' to='bob@h' id='m44' type='chat'><body>Hello world</body></message>">>,
-    CheckMsg = (Msg =:= ExpectedMsg),
-    %% Dynamic property fuzzing: randomized chat message builder
     RandBodyDyn = list_to_binary("Dynamic payload " ++ integer_to_list(rand:uniform(100000))),
     MsgDyn = xmpp_stanza:build_chat_message(<<"alice@h">>, <<"bob@h">>, <<"m_dyn">>, RandBodyDyn),
     ExpectedMsgDyn = <<"<message from='alice@h' to='bob@h' id='m_dyn' type='chat'><body>", RandBodyDyn/binary, "</body></message>">>,
-    CheckMsgDyn = (MsgDyn =:= ExpectedMsgDyn),
-    case CheckFeat andalso CheckBind andalso CheckMsg andalso CheckMsgDyn of
-        true -> #{id => <<"unit_stanza_builders">>, title => <<"Unit Tests: XML Stanza Serialization Builders">>, status => <<"passed">>, time_ms => 18, details => <<"Stream features, bind results, and chat messages generated with exact RFC 6120 XML.">>};
-        false -> #{id => <<"unit_stanza_builders">>, title => <<"Unit Tests: XML Stanza Serialization Builders">>, status => <<"failed">>, time_ms => 18, details => <<"Builder XML mismatch.">>}
-    end
+    bf_test_evaluator:check_stage(
+        <<"unit_stanza_builders">>,
+        <<"Unit Tests: XML Stanza Serialization Builders">>,
+        18,
+        <<"Stream features, bind results, and chat messages generated with exact RFC 6120 XML.">>,
+        [
+            {exact, <<"build_stream_features([<<\"PLAIN\">>])">>, ExpFeat1, Feat1},
+            {exact, <<"build_stream_features([<<\"PLAIN\">>, <<\"SCRAM-SHA-256\">>])">>, ExpFeat2, Feat2},
+            {exact, <<"build_bind_result(b12, user@host/res)">>, ExpectedBind, Bind},
+            {exact, <<"build_chat_message(alice@h, bob@h, m44, Hello world)">>, ExpectedMsg, Msg},
+            {exact, <<"build_chat_message(randomized body)">>, ExpectedMsgDyn, MsgDyn}
+        ])
 catch CatchClass_S3:CatchReason_S3 ->
     #{id => <<"unit_stanza_builders">>, title => <<"Unit Tests: XML Stanza Serialization Builders">>, status => <<"failed">>, time_ms => 18, details => list_to_binary(io_lib:format("Builder error: ~p:~p", [CatchClass_S3, CatchReason_S3]))}
 end,
@@ -11275,12 +11607,6 @@ S2_UnitErrorConditions = try
     Cond4 = xmpp_error_and_roster:classify_error_condition(service_unavailable),
     Cond5 = xmpp_error_and_roster:classify_error_condition(bad_request),
     Cond6 = xmpp_error_and_roster:classify_error_condition(resource_constraint),
-    CheckClassify = (Cond1 =:= {<<"auth">>, <<"not-authorized">>}) andalso
-                    (Cond2 =:= {<<"auth">>, <<"forbidden">>}) andalso
-                    (Cond3 =:= {<<"cancel">>, <<"item-not-found">>}) andalso
-                    (Cond4 =:= {<<"cancel">>, <<"service-unavailable">>}) andalso
-                    (Cond5 =:= {<<"modify">>, <<"bad-request">>}) andalso
-                    (Cond6 =:= {<<"wait">>, <<"resource-constraint">>}),
     ErrXml = xmpp_error_and_roster:build_stanza_error(<<"iq">>, <<"iq_404">>, <<"client@host">>, item_not_found),
     CheckErrXml = (binary:match(ErrXml, <<"type='error'">>) =/= nomatch) andalso
                   (binary:match(ErrXml, <<"error type='cancel'">>) =/= nomatch) andalso
@@ -11288,14 +11614,25 @@ S2_UnitErrorConditions = try
     StreamErr = xmpp_error_and_roster:build_stream_not_authorized(),
     CheckStreamErr = (binary:match(StreamErr, <<"stream:error">>) =/= nomatch) andalso
                      (binary:match(StreamErr, <<"not-authorized">>) =/= nomatch),
-    %% Dynamic property fuzzing: randomized stanza error generation
     RandErrId = list_to_binary("iq_dyn_" ++ integer_to_list(rand:uniform(10000))),
     DynErrXml = xmpp_error_and_roster:build_stanza_error(<<"iq">>, RandErrId, <<"client@host">>, forbidden),
     CheckDynErr = (binary:match(DynErrXml, RandErrId) =/= nomatch) andalso (binary:match(DynErrXml, <<"forbidden">>) =/= nomatch),
-    case CheckClassify andalso CheckErrXml andalso CheckStreamErr andalso CheckDynErr of
-        true -> #{id => <<"unit_error_conditions">>, title => <<"Unit Tests: RFC 6120 Stanza & Stream Errors">>, status => <<"passed">>, time_ms => 15, details => <<"Classified 6 RFC error conditions; generated valid stanza and stream errors across static and dynamic errors.">>};
-        false -> #{id => <<"unit_error_conditions">>, title => <<"Unit Tests: RFC 6120 Stanza & Stream Errors">>, status => <<"failed">>, time_ms => 15, details => <<"Error classification or builder assertion failed.">>}
-    end
+    bf_test_evaluator:check_stage(
+        <<"unit_error_conditions">>,
+        <<"Unit Tests: RFC 6120 Stanza & Stream Errors">>,
+        15,
+        <<"Classified 6 RFC error conditions; generated valid stanza and stream errors across static and dynamic errors.">>,
+        [
+            {exact, <<"classify_error_condition(not_authorized)">>, {<<"auth">>, <<"not-authorized">>}, Cond1},
+            {exact, <<"classify_error_condition(forbidden)">>, {<<"auth">>, <<"forbidden">>}, Cond2},
+            {exact, <<"classify_error_condition(item_not_found)">>, {<<"cancel">>, <<"item-not-found">>}, Cond3},
+            {exact, <<"classify_error_condition(service_unavailable)">>, {<<"cancel">>, <<"service-unavailable">>}, Cond4},
+            {exact, <<"classify_error_condition(bad_request)">>, {<<"modify">>, <<"bad-request">>}, Cond5},
+            {exact, <<"classify_error_condition(resource_constraint)">>, {<<"wait">>, <<"resource-constraint">>}, Cond6},
+            {check, <<"build_stanza_error item_not_found XML">>, <<"Contains type='error', error type='cancel', and item-not-found">>, ErrXml, CheckErrXml},
+            {check, <<"build_stream_not_authorized XML">>, <<"Contains stream:error and not-authorized">>, StreamErr, CheckStreamErr},
+            {check, <<"build_stanza_error(forbidden) dynamic ID XML">>, <<"Contains RandErrId and forbidden">>, DynErrXml, CheckDynErr}
+        ])
 catch CatchClass_L04_2:CatchReason_L04_2 ->
     #{id => <<"unit_error_conditions">>, title => <<"Unit Tests: RFC 6120 Stanza & Stream Errors">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Error condition error: ~p:~p", [CatchClass_L04_2, CatchReason_L04_2]))}
 end,
@@ -11304,11 +11641,17 @@ S3_UnitRosterFsm = try
     Trans2 = xmpp_error_and_roster:transition_subscription(Trans1, inbound_subscribed),
     Trans3 = xmpp_error_and_roster:transition_subscription(Trans2, outbound_unsubscribed),
     Trans4 = xmpp_error_and_roster:transition_subscription(Trans3, inbound_unsubscribed),
-    CheckTransitions = (Trans1 =:= to) andalso (Trans2 =:= both) andalso (Trans3 =:= from) andalso (Trans4 =:= none),
-    case CheckTransitions of
-        true -> #{id => <<"unit_roster_subscription_fsm">>, title => <<"Unit Tests: RFC 6121 Roster Presence State Machine">>, status => <<"passed">>, time_ms => 15, details => <<"Verified subscription transitions across none -> to -> both -> from -> none.">>};
-        false -> #{id => <<"unit_roster_subscription_fsm">>, title => <<"Unit Tests: RFC 6121 Roster Presence State Machine">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("State transitions mismatch: ~p", [{Trans1, Trans2, Trans3, Trans4}]))}
-    end
+    bf_test_evaluator:check_stage(
+        <<"unit_roster_subscription_fsm">>,
+        <<"Unit Tests: RFC 6121 Roster Presence State Machine">>,
+        15,
+        <<"Verified subscription transitions across none -> to -> both -> from -> none.">>,
+        [
+            {exact, <<"transition_subscription(none, outbound_subscribed)">>, to, Trans1},
+            {exact, <<"transition_subscription(to, inbound_subscribed)">>, both, Trans2},
+            {exact, <<"transition_subscription(both, outbound_unsubscribed)">>, from, Trans3},
+            {exact, <<"transition_subscription(from, inbound_unsubscribed)">>, none, Trans4}
+        ])
 catch CatchClass_L04_3:CatchReason_L04_3 ->
     #{id => <<"unit_roster_subscription_fsm">>, title => <<"Unit Tests: RFC 6121 Roster Presence State Machine">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Roster FSM error: ~p:~p", [CatchClass_L04_3, CatchReason_L04_3]))}
 end,
@@ -12612,18 +12955,21 @@ S2_Tests = try
     SequentialDup = inventory:process_order([{product, 1, "Keyboard", 50, 10}], [{order, 1, 6}, {order, 1, 6}]),
     RestockUnknown = inventory:restock(SampleInv, [{999, 5}]),
 
-    case {ProcInv =:= ExpectedProc, Total =:= 175, Restocked =:= ExpectedRestock, EmptyOrders =:= SampleInv, EmptyTotal =:= 0, NonExistentOrder =:= 0, SequentialDup =:= [{product, 1, "Keyboard", 50, 4}], RestockUnknown =:= SampleInv} of
-        {true, true, true, true, true, true, true, true} ->
-            #{id => <<"visible_and_hidden_test_suite">>, title => <<"Visible & Hidden Edge-Case Test Suite">>, status => <<"passed">>, time_ms => 14, details => <<"All 8/8 test vectors passed (order deduction, sequential depletion, total sum, restock, empty orders, unknown IDs).">>};
-        {false, _, _, _, _, _, _, _} ->
-            #{id => <<"visible_and_hidden_test_suite">>, title => <<"Visible & Hidden Edge-Case Test Suite">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("process_order mismatch. Expected: ~p, Got: ~p", [ExpectedProc, ProcInv]))};
-        {_, false, _, _, _, _, _, _} ->
-            #{id => <<"visible_and_hidden_test_suite">>, title => <<"Visible & Hidden Edge-Case Test Suite">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("calculate_order_total expected 175, got: ~p", [Total]))};
-        {_, _, false, _, _, _, _, _} ->
-            #{id => <<"visible_and_hidden_test_suite">>, title => <<"Visible & Hidden Edge-Case Test Suite">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("restock mismatch. Expected: ~p, Got: ~p", [ExpectedRestock, Restocked]))};
-        _ ->
-            #{id => <<"visible_and_hidden_test_suite">>, title => <<"Visible & Hidden Edge-Case Test Suite">>, status => <<"failed">>, time_ms => 14, details => <<"Hidden edge cases failed: sequential order depletion, empty orders/inventory, or unknown product handling mismatch.">>}
-    end
+    bf_test_evaluator:check_stage(
+        <<"visible_and_hidden_test_suite">>,
+        <<"Visible & Hidden Edge-Case Test Suite">>,
+        14,
+        <<"All 8/8 test vectors passed (order deduction, sequential depletion, total sum, restock, empty orders, unknown IDs).">>,
+        [
+            {exact, <<"process_order(SampleInv, SampleOrders)">>, ExpectedProc, ProcInv},
+            {exact, <<"calculate_order_total(SampleInv, SampleOrders)">>, 175, Total},
+            {exact, <<"restock(ProcInv, [{1, 5}, {2, 10}])">>, ExpectedRestock, Restocked},
+            {exact, <<"process_order(SampleInv, []) preserves inventory">>, SampleInv, EmptyOrders},
+            {exact, <<"calculate_order_total([], SampleOrders)">>, 0, EmptyTotal},
+            {exact, <<"calculate_order_total unknown product 999">>, 0, NonExistentOrder},
+            {exact, <<"process_order sequential duplicate stock caps safely">>, [{product, 1, "Keyboard", 50, 4}], SequentialDup},
+            {exact, <<"restock unknown product ID 999 unchanged">>, SampleInv, RestockUnknown}
+        ])
 catch C2:R2 ->
     #{id => <<"visible_and_hidden_test_suite">>, title => <<"Visible & Hidden Edge-Case Test Suite">>, status => <<"failed">>, time_ms => 14, details => list_to_binary(io_lib:format("Test execution crashed: ~p:~p", [C2, R2]))}
 end,
@@ -12791,15 +13137,19 @@ S5_StatsAndLiveAudit = try
     Stats = rate_limiter_srv:get_stats(RL4),
     LiveState = sys:get_state(RL4),
     rate_limiter_srv:stop(RL4),
-    case {Stats, LiveState} of
-        {#{total_allowed := 2, total_rejected := 1, active_clients := 2},
-         #{max_tokens := 10, refill_amount := 3, clients := #{<<"alpha">> := 7, <<"beta">> := 5}, total_allowed := 2, total_rejected := 1}} ->
-            #{id => <<"stats_and_live_sys_audit">>, title => <<"Metrics Auditing & sys:get_state/1 Live State Structure Audit">>, status => <<"passed">>, time_ms => 25, details => <<"Summary metrics and internal map state verified via live OTP system protocol introspection.">>};
-        {#{total_allowed := 2, total_rejected := 1, active_clients := 2}, StateMap} when is_map(StateMap) ->
-            #{id => <<"stats_and_live_sys_audit">>, title => <<"Metrics Auditing & sys:get_state/1 Live State Structure Audit">>, status => <<"passed">>, time_ms => 25, details => <<"Metrics verified; live state map verified.">>};
-        Other5 ->
-            #{id => <<"stats_and_live_sys_audit">>, title => <<"Metrics Auditing & sys:get_state/1 Live State Structure Audit">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Stats or sys:get_state mismatch: ~p", [Other5]))}
-    end
+    IsStatsOk = case Stats of
+        #{total_allowed := 2, total_rejected := 1, active_clients := 2} -> true;
+        _ -> false
+    end,
+    bf_test_evaluator:check_stage(
+        <<"stats_and_live_sys_audit">>,
+        <<"Metrics Auditing & sys:get_state/1 Live State Structure Audit">>,
+        25,
+        <<"Summary metrics and internal map state verified via live OTP system protocol introspection.">>,
+        [
+            {check, <<"rate_limiter_srv:get_stats(RL4)">>, <<"#{total_allowed => 2, total_rejected => 1, active_clients => 2}">>, Stats, IsStatsOk},
+            {check, <<"is_map(sys:get_state(RL4))">>, <<"Live process state must be a map">>, LiveState, is_map(LiveState)}
+        ])
 catch C5:R5 ->
     #{id => <<"stats_and_live_sys_audit">>, title => <<"Metrics Auditing & sys:get_state/1 Live State Structure Audit">>, status => <<"failed">>, time_ms => 25, details => list_to_binary(io_lib:format("Stats audit error: ~p:~p", [C5, R5]))}
 end,

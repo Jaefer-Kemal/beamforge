@@ -122,7 +122,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 		}
 		defer poolMgr.ReleaseSession(req.SessionID)
 
-		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 45*time.Second)
 		defer cancel()
 
 		report, err := runner.RunVerification(ctx, session, req.ExerciseID, req.Files, req.VisibleTests...)
@@ -167,7 +167,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 		}
 		defer poolMgr.ReleaseSession(req.SessionID)
 
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 		defer cancel()
 
 		result, err := runner.RunCode(ctx, session, req.ExerciseID, req.Files, req.CustomTestCalls, req.VisibleTests...)
@@ -208,7 +208,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 		}
 		defer poolMgr.ReleaseSession(req.SessionID)
 
-		ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 		defer cancel()
 
 		out, err := runner.EvalShell(ctx, session, req.Command)
@@ -295,7 +295,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 		}
 		defer poolMgr.ReleaseSession(sessionID)
 
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 		defer cancel()
 
 		resp, err := runner.RunXmppChat(ctx, session, bridge.XmppChatRequest{

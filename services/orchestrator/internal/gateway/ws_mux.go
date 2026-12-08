@@ -91,7 +91,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
 
 		if messageType == websocket.BinaryMessage && len(data) > 0 {
 			channel := int(data[0])
@@ -161,6 +161,10 @@ func (h *Handler) handleJSONChannel(
 		}
 		_ = json.Unmarshal(frame.Payload, &req)
 		diags, rawOut, err := h.runner.CompileFiles(ctx, session, req.Files)
+		errStr := ""
+		if err != nil {
+			errStr = err.Error()
+		}
 		send(ResponseFrame{
 			Channel: 3, // Emits to diagnostics channel
 			Type:    "diagnostics",
@@ -168,7 +172,7 @@ func (h *Handler) handleJSONChannel(
 			Payload: map[string]interface{}{
 				"diagnostics": diags,
 				"raw_output":  rawOut,
-				"error":       err,
+				"error":       errStr,
 			},
 		})
 
@@ -221,6 +225,25 @@ func (h *Handler) handleJSONChannel(
 			})
 
 			res, err := h.runner.RunCode(ctx, session, req.ExerciseID, req.Files, req.CustomTestCalls, req.VisibleTests...)
+			errStr := ""
+			if err != nil {
+				errStr = err.Error()
+				if res == nil {
+					res = &bridge.RunResult{
+						Mode:       "run",
+						ExerciseID: req.ExerciseID,
+						CompileOk:  false,
+						Stdout:     errStr,
+						Diagnostics: []bridge.Diagnostic{{
+							File:     "Orchestrator",
+							Line:     1,
+							Col:      1,
+							Severity: "error",
+							Message:  errStr,
+						}},
+					}
+				}
+			}
 			send(ResponseFrame{
 				Channel: 5,
 				Type:    "run_result",
@@ -228,7 +251,7 @@ func (h *Handler) handleJSONChannel(
 				Payload: map[string]interface{}{
 					"exercise_id": req.ExerciseID,
 					"result":      res,
-					"error":       err,
+					"error":       errStr,
 				},
 			})
 			return
@@ -252,6 +275,13 @@ func (h *Handler) handleJSONChannel(
 		time.Sleep(100 * time.Millisecond)
 
 		report, err := h.runner.RunVerification(ctx, session, req.ExerciseID, req.Files, req.VisibleTests...)
+		errStr := ""
+		if err != nil {
+			errStr = err.Error()
+			if report == nil {
+				report = h.runner.GenerateFailureReport(req.ExerciseID, errStr)
+			}
+		}
 		send(ResponseFrame{
 			Channel: 5,
 			Type:    "report",
@@ -259,7 +289,7 @@ func (h *Handler) handleJSONChannel(
 			Payload: map[string]interface{}{
 				"exercise_id": req.ExerciseID,
 				"report":      report,
-				"error":       err,
+				"error":       errStr,
 			},
 		})
 	}

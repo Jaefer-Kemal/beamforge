@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff, Copy, Check, FileCode, BookOpen, Maximize2, Minimize2 } from 'lucide-react';
+import { Eye, EyeOff, Copy, Check, FileCode, BookOpen, Maximize2, Minimize2, Play } from 'lucide-react';
 
 interface SolutionViewerTabProps {
   fileName: string;
@@ -10,6 +10,7 @@ interface SolutionViewerTabProps {
   isDark: boolean;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
+  onLoadAndTest?: () => void;
 }
 
 export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
@@ -19,6 +20,7 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
   isDark,
   isExpanded,
   onToggleExpand,
+  onLoadAndTest,
 }) => {
   // Revealed by default once the user has confirmed the Option B unlock modal
   const [isRevealed, setIsRevealed] = useState(true);
@@ -67,7 +69,23 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap flex-shrink-0">
+          {onLoadAndTest && (
+            <button
+              type="button"
+              onClick={onLoadAndTest}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all active:scale-95"
+              style={{
+                background: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
+                color: isDark ? '#34D399' : '#059669',
+                border: '1px solid rgba(16, 185, 129, 0.35)',
+              }}
+              title="Load reference solution into editor and run visible test cases"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Load &amp; Test</span>
+            </button>
+          )}
           {/* Toggle Blur / Reveal Button in Header */}
           <button
             onClick={() => setIsRevealed(!isRevealed)}

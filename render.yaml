@@ -11,7 +11,7 @@ services:
       - key: PORT
         value: 8080
       - key: MAX_CONCURRENT_WORKERS
-        value: 2
+        value: 4
       - key: PROJECT_ROOT
         value: /app
 

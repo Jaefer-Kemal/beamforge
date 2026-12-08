@@ -18,6 +18,7 @@ type Session struct {
 	WorkspaceDir string
 	CreatedAt    time.Time
 	Active       bool
+	RefCount     int
 	mu           sync.Mutex
 }
 
@@ -34,6 +35,7 @@ type Manager struct {
 	harnessDir  string
 	maxPoolSize int
 	workerSem   chan struct{}
+	lintSem     chan struct{}
 }
 
 func NewManager(projectRoot string) (*Manager, error) {
@@ -65,7 +67,7 @@ func NewManager(projectRoot string) (*Manager, error) {
 	}
 	log.Printf("[BeamForge Pool] Erlang harness ebin: %s", harnessEbin)
 
-	maxWorkers := 2
+	maxWorkers := 4
 	if envMax := os.Getenv("MAX_CONCURRENT_WORKERS"); envMax != "" {
 		if val, err := strconv.Atoi(envMax); err == nil && val > 0 {
 			maxWorkers = val
@@ -81,6 +83,7 @@ func NewManager(projectRoot string) (*Manager, error) {
 		harnessDir:  harnessEbin,
 		maxPoolSize: 4,
 		workerSem:   make(chan struct{}, maxWorkers),
+		lintSem:     make(chan struct{}, 2),
 	}
 
 	// Pre-warm initial sandbox sessions
@@ -103,22 +106,32 @@ func (m *Manager) WarmCount() int        { m.mu.RLock(); defer m.mu.RUnlock(); r
 func (m *Manager) MaxWorkers() int       { return cap(m.workerSem) }
 func (m *Manager) ActiveWorkers() int    { return len(m.workerSem) }
 
+// AcquireLint reserves a lightweight compilation slot for background editor linting
+// so keystroke diagnostics never starve interactive Run/Submit worker slots.
+func (m *Manager) AcquireLint(ctx context.Context, timeout time.Duration) (func(), error) {
+	return acquireFromSem(ctx, m.lintSem, timeout, "linter busy; skipping stale request")
+}
+
 // AcquireWorker reserves a compilation/execution slot from the worker pool.
 // If the pool is saturated, it queues the caller up to timeout duration.
 func (m *Manager) AcquireWorker(ctx context.Context, timeout time.Duration) (func(), error) {
+	return acquireFromSem(ctx, m.workerSem, timeout, fmt.Sprintf("grader is currently busy with concurrent requests; queue timed out after %v, please retry in a moment", timeout))
+}
+
+func acquireFromSem(ctx context.Context, sem chan struct{}, timeout time.Duration, busyMsg string) (func(), error) {
 	timer := time.NewTimer(timeout)
 	defer timer.Stop()
 
 	select {
-	case m.workerSem <- struct{}{}:
+	case sem <- struct{}{}:
 		var once sync.Once
 		return func() {
 			once.Do(func() {
-				<-m.workerSem
+				<-sem
 			})
 		}, nil
 	case <-timer.C:
-		return nil, fmt.Errorf("grader is currently busy with concurrent requests; queue timed out after %v, please retry in a moment", timeout)
+		return nil, fmt.Errorf("%s", busyMsg)
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
@@ -130,6 +143,7 @@ func (m *Manager) ClaimSession(sessionID string) (*Session, error) {
 
 	if sess, exists := m.sessions[sessionID]; exists {
 		sess.Active = true
+		sess.RefCount++
 		return sess, nil
 	}
 
@@ -138,6 +152,7 @@ func (m *Manager) ClaimSession(sessionID string) (*Session, error) {
 		m.warmPool = m.warmPool[1:]
 		sess.ID = sessionID
 		sess.Active = true
+		sess.RefCount = 1
 		m.sessions[sessionID] = sess
 		return sess, nil
 	}
@@ -147,6 +162,7 @@ func (m *Manager) ClaimSession(sessionID string) (*Session, error) {
 		return nil, err
 	}
 	sess.Active = true
+	sess.RefCount = 1
 	m.sessions[sessionID] = sess
 	return sess, nil
 }
@@ -156,9 +172,12 @@ func (m *Manager) ReleaseSession(sessionID string) {
 	defer m.mu.Unlock()
 
 	if sess, exists := m.sessions[sessionID]; exists {
-		sess.Active = false
-		delete(m.sessions, sessionID)
-		_ = os.RemoveAll(sess.WorkspaceDir)
+		sess.RefCount--
+		if sess.RefCount <= 0 {
+			sess.Active = false
+			delete(m.sessions, sessionID)
+			_ = os.RemoveAll(sess.WorkspaceDir)
+		}
 	}
 }
 

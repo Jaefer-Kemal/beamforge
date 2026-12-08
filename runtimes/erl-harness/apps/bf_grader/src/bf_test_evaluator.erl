@@ -4,7 +4,8 @@
     run_tests/1,
     run_test/1,
     evaluate_expr_string/1,
-    compare_result/2
+    compare_result/2,
+    check_stage/5
 ]).
 
 %% @doc Run a list of test case maps and return test result maps for JSON serialization
@@ -241,3 +242,84 @@ format_term(Term) ->
 
 normalize_ws(Str) ->
     [C || C <- Str, C =/= $\s, C =/= $\t, C =/= $\r, C =/= $\n].
+
+%% @doc Evaluate a list of named assertions and return a formatted verification StageResult map.
+-spec check_stage(binary(), binary(), integer(), binary(), list()) -> map().
+check_stage(Id, Title, TimeMs, PassDetails, Checks) ->
+    Evaluated = [evaluate_named_check(C) || C <- Checks],
+    Failures = [Msg || {fail, Msg} <- Evaluated],
+    Total = length(Checks),
+    FailedCount = length(Failures),
+    case Failures of
+        [] ->
+            #{
+                id => Id,
+                title => Title,
+                status => <<"passed">>,
+                time_ms => TimeMs,
+                details => PassDetails
+            };
+        _ ->
+            PassedCount = Total - FailedCount,
+            Header = io_lib:format("~p check(s) failed (~p/~p passed):~n", [FailedCount, PassedCount, Total]),
+            ShownFailures = lists:sublist(Failures, 4),
+            Extra = case FailedCount > 4 of
+                true -> io_lib:format("~n... (~p more failed check(s))", [FailedCount - 4]);
+                false -> ""
+            end,
+            Body = string:join(ShownFailures, "\n"),
+            FullMsg = list_to_binary(lists:flatten(Header ++ Body ++ Extra)),
+            #{
+                id => Id,
+                title => Title,
+                status => <<"failed">>,
+                time_ms => TimeMs,
+                details => FullMsg
+            }
+    end.
+
+evaluate_named_check({exact, Label, Expected, Actual}) ->
+    case Actual =:= Expected of
+        true ->
+            ok;
+        false ->
+            Msg = lists:flatten(io_lib:format("- [FAIL] ~s~n    Expected: ~p~n    Got:      ~p", [
+                to_label_str(Label), Expected, Actual
+            ])),
+            {fail, Msg}
+    end;
+evaluate_named_check({one_of, Label, ExpectedList, Actual}) when is_list(ExpectedList) ->
+    case lists:any(fun(Exp) -> Actual =:= Exp end, ExpectedList) of
+        true ->
+            ok;
+        false ->
+            Msg = lists:flatten(io_lib:format("- [FAIL] ~s~n    Expected one of: ~p~n    Got:             ~p", [
+                to_label_str(Label), ExpectedList, Actual
+            ])),
+            {fail, Msg}
+    end;
+evaluate_named_check({check, Label, ExpectedDesc, Actual, true}) ->
+    _ = {Label, ExpectedDesc, Actual},
+    ok;
+evaluate_named_check({check, Label, ExpectedDesc, Actual, false}) ->
+    Msg = lists:flatten(io_lib:format("- [FAIL] ~s~n    Expected: ~s~n    Got:      ~p", [
+        to_label_str(Label), to_label_str(ExpectedDesc), Actual
+    ])),
+    {fail, Msg};
+evaluate_named_check({fuzz, Label, _ExpectedDesc, true}) ->
+    _ = Label,
+    ok;
+evaluate_named_check({fuzz, Label, ExpectedDesc, false}) ->
+    Msg = lists:flatten(io_lib:format("- [FAIL] ~s~n    Expected: ~s~n    Got:      property assertion failed (false)", [
+        to_label_str(Label), to_label_str(ExpectedDesc)
+    ])),
+    {fail, Msg};
+evaluate_named_check({fuzz, Label, ExpectedDesc, {fail, SampleInput, Got}}) ->
+    Msg = lists:flatten(io_lib:format("- [FAIL] ~s~n    Sample Input: ~p~n    Expected:     ~s~n    Got:          ~p", [
+        to_label_str(Label), SampleInput, to_label_str(ExpectedDesc), Got
+    ])),
+    {fail, Msg}.
+
+to_label_str(B) when is_binary(B) -> binary_to_list(B);
+to_label_str(L) when is_list(L) -> L;
+to_label_str(Other) -> lists:flatten(io_lib:format("~p", [Other])).

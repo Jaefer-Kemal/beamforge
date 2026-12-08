@@ -3,8 +3,11 @@ package bridge_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/beamforge/orchestrator/internal/bridge"
 )
 
 func TestChapter2Verification(t *testing.T) {
@@ -1178,6 +1181,106 @@ find_product([_ | T], Id) -> find_product(T, Id).
 		}
 		if !funcFailed {
 			t.Errorf("Expected visible_and_hidden_test_suite stage to fail for stale sequential order bug, stages=%+v", report.Stages)
+		}
+		for _, st := range report.Stages {
+			if st.ID == "visible_and_hidden_test_suite" {
+				if !strings.Contains(st.Details, "[FAIL]") || !strings.Contains(st.Details, "Expected:") || !strings.Contains(st.Details, "Got:") {
+					t.Errorf("Expected per-check [FAIL]/Expected:/Got: diagnostics for ch02-l08, got: %s", st.Details)
+				}
+			}
+		}
+	})
+
+	t.Run("ch02-l01 partial IPv6 failure outputs readable per-check Expected vs Got", func(t *testing.T) {
+		sessionID := "test-ch02-l01-sub1796-repro"
+		session, err := poolMgr.ClaimSession(sessionID)
+		if err != nil {
+			t.Fatalf("Failed to claim session: %v", err)
+		}
+		defer poolMgr.ReleaseSession(sessionID)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+
+		// Reproduce user sub_1796 bug: handles IPv4 cleanly, omits IPv6 clause so version 6 hits unsupported_version
+		buggyIPv6Code := map[string]string{
+			"src/deep_match.erl": `-module(deep_match).
+-export([extract_route/1, repackage_envelope/1]).
+
+extract_route({packet, {header, 4, {route, From, To}}, _Payload}) ->
+    {ok, ipv4, From, To};
+extract_route({packet, {header, OtherVer, {route, _From, _To}}, _Payload}) ->
+    {error, {unsupported_version, OtherVer}};
+extract_route(_) ->
+    {error, malformed_envelope}.
+
+repackage_envelope({packet, {header, 4, {route, _From, Dst}}, _Payload} = FullPacket) ->
+    {forwarded, Dst, FullPacket};
+repackage_envelope(Packet) ->
+    {dropped, Packet}.
+`,
+		}
+		report, err := runner.RunVerification(ctx, session, "ch02-l01", buggyIPv6Code)
+		if err != nil {
+			t.Fatalf("RunVerification error: %v", err)
+		}
+		if report.Verdict == "PASSED" {
+			t.Fatalf("Expected missing IPv6 clause to fail ch02-l01, got PASSED")
+		}
+		var stageDetails string
+		for _, st := range report.Stages {
+			if st.ID == "deep_pattern_matching" {
+				stageDetails = st.Details
+			}
+		}
+		if stageDetails == "" {
+			t.Fatalf("Missing deep_pattern_matching stage in report: %+v", report.Stages)
+		}
+		if strings.Contains(stageDetails, "Mismatch: {{") {
+			t.Fatalf("Opaque mega-tuple Mismatch diagnostic should no longer appear: %s", stageDetails)
+		}
+		for _, needle := range []string{"[FAIL]", "extract_route/1 IPv6 packet", "Expected:", "Got:", "{ok,ipv6,\"fe80::1\",\"fe80::2\"}", "{error,{unsupported_version,6}}"} {
+			if !strings.Contains(stageDetails, needle) {
+				t.Errorf("Expected failure diagnostic to contain %q, got:\n%s", needle, stageDetails)
+			}
+		}
+	})
+
+	t.Run("RunCode VM halt fails explicitly instead of 0/0 passed", func(t *testing.T) {
+		sessionID := "test-run-runtime-abort"
+		session, err := poolMgr.ClaimSession(sessionID)
+		if err != nil {
+			t.Fatalf("Failed to claim session: %v", err)
+		}
+		defer poolMgr.ReleaseSession(sessionID)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+
+		abortCode := map[string]string{
+			"src/deep_match.erl": `-module(deep_match).
+-export([extract_route/1, repackage_envelope/1]).
+
+extract_route(_) ->
+    erlang:halt(1).
+
+repackage_envelope(P) ->
+    {dropped, P}.
+`,
+		}
+		visible := bridge.VisibleTestCaseInput{
+			CallStr:  "deep_match:extract_route({packet, {header, 4, {route, \"a\", \"b\"}}, []})",
+			Expected: "{ok, ipv4, \"a\", \"b\"}",
+		}
+		res, err := runner.RunCode(ctx, session, "ch02-l01", abortCode, nil, visible)
+		if err != nil {
+			t.Fatalf("RunCode returned unexpected transport error: %v", err)
+		}
+		if res.CompileOk {
+			t.Fatalf("Expected CompileOk=false on premature BEAM halt(1) (never 0/0 silent pass), got CompileOk=true (visible=%+v)", res.VisibleTests)
+		}
+		if len(res.Diagnostics) == 0 || !strings.Contains(res.Diagnostics[0].Message, "BEAM runtime error") {
+			t.Errorf("Expected explicit BEAM runtime error diagnostic, got: %+v", res.Diagnostics)
 		}
 	})
 }

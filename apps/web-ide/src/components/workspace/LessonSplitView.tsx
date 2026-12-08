@@ -30,6 +30,7 @@ import {
   Maximize2,
   Minimize2,
   Lock,
+  Server,
 } from 'lucide-react';
 import { useWorkspaceStore, loadUserDraft } from '../../state/useWorkspaceStore';
 import type {
@@ -736,6 +737,23 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
     setActiveSubmissionDetail(null);
   }, [lesson.id, setActiveSubmissionDetail]);
 
+  const [isColdBooting, setIsColdBooting] = useState(false);
+
+  // Render Cold-Start Notification (detects when cloud container is waking up)
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    if (isVerifying || isRunning) {
+      timer = setTimeout(() => {
+        setIsColdBooting(true);
+      }, 3500);
+    } else {
+      setIsColdBooting(false);
+    }
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, [isVerifying, isRunning]);
+
   // Confirmation Modals
   const [isResetModalOpen, setIsResetModalOpen] = useState(false);
   const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false);
@@ -805,6 +823,22 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
     runVerificationSuite(lesson.id, fileMap);
   };
 
+  const handleLoadAndRunSolution = () => {
+    setLessonOutputOpen(true);
+    setLessonOutputTab('test_results');
+    if (typeof window !== 'undefined' && window.innerWidth < 768) {
+      setMobileTab('results');
+    }
+    if (activeExerciseId !== lesson.id) {
+      switchExercise(lesson.id);
+    }
+    loadSolutionForActiveExercise();
+    const updatedFiles = useWorkspaceStore.getState().files;
+    const fileMap: Record<string, string> = {};
+    updatedFiles.forEach((f) => { fileMap[f.path] = f.content; });
+    runCode(false, lesson.id, fileMap);
+  };
+
   const insertTokenAtCursor = (token: string) => {
     if (monacoRef.current?.editor) {
       const editor = monacoRef.current.editor;
@@ -841,10 +875,16 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
 
   // Real-time debounced linter (300ms) calling native BEAM /api/v1/lint
   const lintTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lintAbortRef = useRef<AbortController | null>(null);
+  const lintSessionIdRef = useRef<string>(`lint-${Math.random().toString(36).slice(2, 8)}`);
 
   const runLint = (code: string, filepath: string) => {
     if (lintTimeoutRef.current) {
       clearTimeout(lintTimeoutRef.current);
+    }
+    if (lintAbortRef.current) {
+      lintAbortRef.current.abort();
+      lintAbortRef.current = null;
     }
     lintTimeoutRef.current = setTimeout(async () => {
       if (!monacoRef.current?.editor || !monacoRef.current?.monaco) return;
@@ -852,13 +892,18 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
       const model = editor.getModel();
       if (!model) return;
 
+      const controller = new AbortController();
+      lintAbortRef.current = controller;
+
       try {
         const res = await fetch(`${getOrchestratorHttpUrl()}/api/v1/lint`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             code,
             filename: filepath || 'src/module.erl',
+            session_id: lintSessionIdRef.current,
           }),
         });
         if (res.ok) {
@@ -888,6 +933,9 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
     return () => {
       if (lintTimeoutRef.current) {
         clearTimeout(lintTimeoutRef.current);
+      }
+      if (lintAbortRef.current) {
+        lintAbortRef.current.abort();
       }
     };
   }, []);
@@ -1687,8 +1735,12 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                 key: 'test_results' as const,
                 label: 'Test Suite',
                 icon: FlaskConical,
-                badge: runResult && !runResult.compileOk
+                badge: isRunning
+                  ? { text: 'Running...', color: '#007AFF', bg: 'rgba(0,122,255,0.20)' }
+                  : runResult && !runResult.compileOk
                   ? { text: 'Build Error', color: '#EF4444', bg: 'rgba(239,68,68,0.20)' }
+                  : runResult && runResult.compileOk && runResult.visibleTests.length === 0 && lesson.visibleTestCases.length > 0
+                  ? { text: `0/${lesson.visibleTestCases.length}`, color: '#F59E0B', bg: 'rgba(245,158,11,0.20)' }
                   : runResult && runResult.compileOk
                   ? {
                       text: `${runResult.visibleTests.filter((t) => t.passed).length}/${runResult.visibleTests.length}`,
@@ -1790,6 +1842,18 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                     <AlertCircle className="w-3 h-3" />
                     <span>Compilation Failed</span>
                   </span>
+                ) : runResult.visibleTests.length === 0 && lesson.visibleTestCases.length > 0 ? (
+                  <span
+                    className="px-2 py-0.5 rounded-full font-bold text-[11px] flex items-center gap-1"
+                    style={{
+                      background: 'rgba(245,158,11,0.18)',
+                      color: '#F59E0B',
+                      border: '1px solid rgba(245,158,11,0.30)',
+                    }}
+                  >
+                    <AlertTriangle className="w-3 h-3" />
+                    <span>0/{lesson.visibleTestCases.length} Results Missing</span>
+                  </span>
                 ) : (
                   <span
                     className="px-2 py-0.5 rounded-full font-bold text-[11px] flex items-center gap-1"
@@ -1822,6 +1886,44 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             <div key={`drawer-content-${lesson.id}-${lessonOutputTab}`} className="overflow-y-auto" style={{ height: `${outputDrawerHeight - 44}px`, background: isDark ? 'rgba(11,15,23,0.95)' : 'rgba(248,250,252,0.95)' }}>
               {lessonOutputTab === 'test_results' && (
                 <div className="p-4 space-y-3">
+                  {/* Active Execution / Render Cold-Boot Progress Notice */}
+                  {(isRunning || isVerifying) && !runResult && (
+                    <div
+                      className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border text-xs font-medium"
+                      style={{
+                        background: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.08)',
+                        borderColor: isDark ? 'rgba(59, 130, 246, 0.35)' : 'rgba(59, 130, 246, 0.25)',
+                        color: isDark ? '#93C5FD' : '#1D4ED8',
+                      }}
+                    >
+                      <Server className="w-4 h-4 shrink-0 text-blue-500 animate-spin" />
+                      <div className="flex-1 break-words leading-snug">
+                        <span className="font-bold">
+                          {isColdBooting ? 'Cloud Worker Resuming: ' : 'Compiling & Running Tests: '}
+                        </span>
+                        {isColdBooting
+                          ? 'Waking up Erlang/OTP grading container on Render (~20-40s spin-up)...'
+                          : 'Compiling with erlc and executing BEAM test expressions...'}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Missing Visible Test Results Notice */}
+                  {runResult && runResult.compileOk && runResult.visibleTests.length === 0 && lesson.visibleTestCases.length > 0 && (
+                    <div
+                      className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs"
+                      style={{
+                        background: isDark ? 'rgba(245, 158, 11, 0.12)' : 'rgba(245, 158, 11, 0.08)',
+                        borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)',
+                        color: isDark ? '#FCD34D' : '#B45309',
+                      }}
+                    >
+                      <span className="font-medium break-words leading-snug">
+                        Module compiled, but the BEAM runner did not return test results for this run. Click <strong>Run</strong> to try again.
+                      </span>
+                    </div>
+                  )}
+
                   {/* Compilation Failure Terminal Card if erlc failed */}
                   {runResult && !runResult.compileOk && (
                     <CompilationErrorCard
@@ -1990,7 +2092,25 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                     />
                   )}
 
-                  {verificationStages.length === 0 ? (
+                  {isVerifying && verificationStages.length === 0 ? (
+                    <div
+                      className="p-6 text-center rounded-xl border space-y-2.5"
+                      style={{
+                        background: isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.05)',
+                        borderColor: isDark ? 'rgba(59, 130, 246, 0.30)' : 'rgba(59, 130, 246, 0.22)',
+                      }}
+                    >
+                      <div className="w-8 h-8 mx-auto rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+                      <h3 className="text-sm font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                        {isColdBooting ? 'Waking Cloud Grader Container...' : 'Grading Submission on BEAM OTP 29...'}
+                      </h3>
+                      <p className="text-xs max-w-sm mx-auto leading-relaxed" style={{ color: isDark ? '#93C5FD' : '#1E40AF' }}>
+                        {isColdBooting
+                          ? 'Render free-tier container is spinning up after inactivity (~20-40s). Your submission is in flight.'
+                          : 'Running erlc compilation, AST & bytecode checks, and hidden property tests...'}
+                      </p>
+                    </div>
+                  ) : verificationStages.length === 0 ? (
                     <div
                       className="p-6 text-center rounded-xl border"
                       style={{
@@ -2120,6 +2240,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   isDark={isDark}
                   isExpanded={isDrawerExpanded}
                   onToggleExpand={() => setIsDrawerExpanded((prev) => !prev)}
+                  onLoadAndTest={handleLoadAndRunSolution}
                 />
               )}
             </div>
@@ -2314,14 +2435,34 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                     );
                   })}
                 </div>
+              ) : (isRunning || isVerifying) ? (
+                <div
+                  className="p-6 text-center rounded-2xl border space-y-2.5"
+                  style={{
+                    background: isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.05)',
+                    borderColor: isDark ? 'rgba(59, 130, 246, 0.30)' : 'rgba(59, 130, 246, 0.22)',
+                  }}
+                >
+                  <div className="w-8 h-8 mx-auto rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+                  <h4 className="text-sm font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    {isColdBooting ? 'Cloud Worker Waking Up...' : 'Compiling & Running Tests...'}
+                  </h4>
+                  <p className="text-xs max-w-xs mx-auto leading-relaxed" style={{ color: isDark ? '#93C5FD' : '#1E40AF' }}>
+                    {isColdBooting
+                      ? 'Render grading container is spinning up (~20-40s). Waiting for BEAM test results...'
+                      : 'Executing Erlang/OTP 29 compiler & test assertions...'}
+                  </p>
+                </div>
               ) : (
                 <div className="p-6 text-center rounded-2xl border" style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}>
                   <FlaskConical className="w-8 h-8 mx-auto mb-2 text-blue-400 opacity-70" />
                   <h4 className="text-sm font-bold mb-1" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                    No Tests Executed Yet
+                    {runResult && runResult.compileOk && lesson.visibleTestCases.length > 0 ? 'No Test Results Returned' : 'No Tests Executed Yet'}
                   </h4>
                   <p className="text-xs max-w-xs mx-auto leading-relaxed mb-4" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-                    Tap <strong>Run Tests</strong> below to compile your code and inspect Erlang term diffs.
+                    {runResult && runResult.compileOk && lesson.visibleTestCases.length > 0
+                      ? 'Code compiled, but the BEAM runner did not return test outputs. Tap Run Tests Now to retry.'
+                      : <>Tap <strong>Run Tests</strong> below to compile your code and inspect Erlang term diffs.</>}
                   </p>
                   <button
                     onClick={() => {
@@ -2416,7 +2557,25 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   </span>
                 )}
               </div>
-              {verificationStages.length > 0 ? (
+              {isVerifying && verificationStages.length === 0 ? (
+                <div
+                  className="p-6 text-center rounded-2xl border space-y-2.5"
+                  style={{
+                    background: isDark ? 'rgba(59, 130, 246, 0.08)' : 'rgba(59, 130, 246, 0.05)',
+                    borderColor: isDark ? 'rgba(59, 130, 246, 0.30)' : 'rgba(59, 130, 246, 0.22)',
+                  }}
+                >
+                  <div className="w-8 h-8 mx-auto rounded-full border-2 border-blue-500 border-t-transparent animate-spin" />
+                  <h4 className="text-sm font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    {isColdBooting ? 'Cloud Grader Waking Up...' : 'Grading Submission...'}
+                  </h4>
+                  <p className="text-xs max-w-xs mx-auto leading-relaxed" style={{ color: isDark ? '#93C5FD' : '#1E40AF' }}>
+                    {isColdBooting
+                      ? 'Render worker is resuming (~20-40s). Verification results will appear automatically.'
+                      : 'Running compiler checks, AST verification, and hidden test assertions...'}
+                  </p>
+                </div>
+              ) : verificationStages.length > 0 ? (
                 <div className="space-y-1.5">
                   {verificationStages.map((s) => (
                     <StageRow key={s.id} stage={s} isDark={isDark} />
@@ -2513,6 +2672,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                 isDark={isDark}
                 isExpanded={isDrawerExpanded}
                 onToggleExpand={() => setIsDrawerExpanded((prev) => !prev)}
+                onLoadAndTest={handleLoadAndRunSolution}
               />
             </div>
           )}
