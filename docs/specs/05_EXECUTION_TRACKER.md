@@ -4816,6 +4816,22 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Verified Next.js `npx tsc --noEmit` (0 errors) and `npm run build` (`10/10` routes, 0 errors).
   - Verified full uncached Go suite `go build ./...; go test -count=1 -timeout 900s ./...`: `cmd/server` (`3.825s`), `internal/bridge` (`636.394s`), `internal/pool` (`1.122s`).
 
+## Phase 280: WebSocket Head-of-Line Fix, Keystroke `erlc` Elimination & Automatic HTTP Verify Fallback
+- [x] **280.1: Root-Cause Remediation of Render `ch02-l02` 46s Submit Timeout (`erl_runner.go`, `ws_mux.go`)**:
+  - Inspected live Render logs (`srv-dblioqjbc2fs73ed02qg`, `12:36:40`–`12:39:52`) revealing every keystroke in Monaco sent an un-debounced Channel 2 `sync` WS frame triggering a synchronous ~3.3s `erlc -Wall` subprocess inside `ws_mux.go`'s `conn.ReadMessage()` loop, stalling `ping` heartbeats and Channel 5 `run_verification` frames behind multi-minute keystroke backlogs.
+  - Extracted `writeFilesLocked` and added `Runner.SyncFiles` (`erl_runner.go` L156-L209) so Channel 2 VFS `sync` writes workspace files in <1ms without spawning `erlc` per keystroke.
+  - Refactored `ws_mux.go` (`ServeWS` L88-L120) so `Channel 0` heartbeats and lightweight VFS syncs run inline (<1ms) while `EvalShell`, `RunCode`, `RunVerification`, `RunChaosKill`, and `RunXmppHandshake` run asynchronously in tracked worker goroutines (`55s` timeout).
+- [x] **280.2: Frontend Debounce, Stale-Socket Recovery & 6s WS-Ack HTTP Fallback (`useWorkspaceStore.ts`, `ws-multiplexer.ts`, `LessonSplitView.tsx`, `CapstoneStudioView.tsx`)**:
+  - Debounced `wsMux.syncFiles` (`1200ms` trailing timer in `useWorkspaceStore.ts` `updateFileContent`) and raised `/api/v1/lint` debounce from `300ms` to `850ms` in `LessonSplitView.tsx` and `CapstoneStudioView.tsx` (adding `lintAbortRef` stale request cancellation to Capstone).
+  - Added `pong` latency watchdog (>65s reconnect) and `triggerLiveVerification` request IDs in `ws-multiplexer.ts`.
+  - Added automatic 6s `stage_progress` ack fallback in `useWorkspaceStore.ts` (`runVerificationSuite`) so half-open/stalled WebSockets immediately reconnect and seamlessly complete grading via `POST /api/v1/verify` (`55s` timeout) using a shared `applyVerificationReport` helper.
+- [x] **280.3: Regression Verification**:
+  - Added `TestWSMuxSyncDoesNotBlockVerifyCh02L02` (`services/orchestrator/internal/gateway/ws_mux_test.go`) confirming 20 un-debounced Channel 2 VFS syncs + ping + `ch02-l02` verification complete cleanly (`5.05s`).
+  - Verified `go build ./...` + `go test -count=1 ./cmd/server ./internal/gateway ./internal/pool`: `cmd/server` (`6.784s`), `internal/gateway` (`5.108s`), `internal/pool` (`1.920s`).
+  - Verified `go test -count=1 -timeout 600s ./internal/bridge -run '^(TestChapter2Verification|TestDynamicVisibleTestsCurriculum)$'` (`225.025s`, 0 failures).
+  - Verified `npx tsc --noEmit` (0 errors) and `npm run build` (`10/10` routes, 0 errors).
+
+
 
 
 

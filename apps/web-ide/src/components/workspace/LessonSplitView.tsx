@@ -873,7 +873,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
     }
   };
 
-  // Real-time debounced linter (300ms) calling native BEAM /api/v1/lint
+  // Real-time debounced linter (850ms) calling native BEAM /api/v1/lint
   const lintTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const lintAbortRef = useRef<AbortController | null>(null);
   const lintSessionIdRef = useRef<string>(`lint-${Math.random().toString(36).slice(2, 8)}`);
@@ -926,7 +926,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
       } catch {
         // Silently ignore during offline or live typing
       }
-    }, 300);
+    }, 850);
   };
 
   useEffect(() => {

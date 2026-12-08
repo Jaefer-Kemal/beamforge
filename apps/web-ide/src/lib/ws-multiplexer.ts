@@ -19,6 +19,7 @@ class WSMultiplexer {
   private messageListeners: Array<(frame: WSResponseFrame) => void> = [];
   private reconnectTimer: NodeJS.Timeout | null = null;
   private heartbeatTimer: NodeJS.Timeout | null = null;
+  private lastPongAt: number = 0;
   private reconnectAttempts: number = 0;
   private url: string = getOrchestratorWsUrl();
 
@@ -87,21 +88,27 @@ class WSMultiplexer {
     this.sendFrame(4, 'xmpp_handshake', {});
   }
 
-  public triggerLiveVerification(exerciseId: string, files: Record<string, string>, visibleTests?: any[]): void {
-    this.sendFrame(5, 'run_verification', { exercise_id: exerciseId, files, visible_tests: visibleTests || [] });
+  public triggerLiveVerification(exerciseId: string, files: Record<string, string>, visibleTests?: any[]): string | null {
+    return this.sendFrame(5, 'run_verification', { exercise_id: exerciseId, files, visible_tests: visibleTests || [] });
   }
 
-  private sendFrame(channel: number, type: string, payload: any): void {
+  private sendFrame(channel: number, type: string, payload: any): string | null {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
-      return;
+      return null;
     }
+    const id = `req-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
     const frame = {
       channel,
       type,
-      id: `req-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      id,
       payload,
     };
-    this.ws.send(JSON.stringify(frame));
+    try {
+      this.ws.send(JSON.stringify(frame));
+      return id;
+    } catch {
+      return null;
+    }
   }
 
   private initConnection(): void {
@@ -116,6 +123,7 @@ class WSMultiplexer {
       ws.onopen = () => {
         if (this.ws !== ws) return;
         this.reconnectAttempts = 0;
+        this.lastPongAt = Date.now();
         this.updateStatus('connected');
         if (this.reconnectTimer) {
           clearTimeout(this.reconnectTimer);
@@ -128,6 +136,10 @@ class WSMultiplexer {
         if (this.ws !== ws) return;
         try {
           const frame: WSResponseFrame = JSON.parse(event.data);
+          if (frame.channel === 0 && frame.type === 'pong') {
+            this.lastPongAt = Date.now();
+            return;
+          }
           this.messageListeners.forEach((cb) => cb(frame));
         } catch {
           // Ignore invalid frames silently
@@ -158,6 +170,12 @@ class WSMultiplexer {
     // Keep-alive heartbeat every 25s prevents Render's 100s proxy timeout from dropping the stream
     this.heartbeatTimer = setInterval(() => {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        if (this.lastPongAt > 0 && Date.now() - this.lastPongAt > 65000) {
+          // Half-open proxy socket: force clean reconnect
+          this.disconnect();
+          this.connect();
+          return;
+        }
         this.sendFrame(0, 'ping', { ts: Date.now() });
       }
     }, 25000);

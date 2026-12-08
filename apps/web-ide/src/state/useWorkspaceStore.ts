@@ -446,12 +446,22 @@ function createUniqueSessionId(prefix: string): string {
 }
 
 let verifyWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
+let verifyAckTimer: ReturnType<typeof setTimeout> | null = null;
+let syncFilesTimer: ReturnType<typeof setTimeout> | null = null;
+let activeVerifyMode: 'none' | 'ws' | 'http' = 'none';
+let activeVerifyWsId: string | null = null;
+let activeVerifyFallbackFn: (() => void) | null = null;
 
-function clearVerifyWatchdog() {
+function clearVerifyTimers() {
   if (verifyWatchdogTimer) {
     clearTimeout(verifyWatchdogTimer);
     verifyWatchdogTimer = null;
   }
+  if (verifyAckTimer) {
+    clearTimeout(verifyAckTimer);
+    verifyAckTimer = null;
+  }
+  activeVerifyFallbackFn = null;
 }
 
 export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
@@ -460,6 +470,76 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
   const defaultLesson = getLessonById(lastActiveId) || getLessonById('ch01-l01');
   const defaultEx = ALL_EXERCISES['erl-101-pattern-matching'] || ALL_EXERCISES['otp-04-ets-heir-resilience'];
   const initialFiles: WorkspaceFile[] = (defaultLesson && defaultLesson.files) ? defaultLesson.files : (defaultEx?.files || []);
+
+  const applyVerificationReport = (report: any, targetExerciseId: string, fileMap: Record<string, string>) => {
+    if (report.stages) {
+      const mappedStages: VerificationStage[] = report.stages.map((st: any) => ({
+        id: st.id,
+        title: st.title,
+        status: st.status === 'passed' ? 'passed' : 'failed',
+        timeMs: st.time_ms,
+        assertionDetails: st.details,
+      }));
+      set({ verificationStages: mappedStages, isVerifying: false, isBackendOnline: true });
+    } else {
+      set({ isVerifying: false, isBackendOnline: true });
+    }
+    if (report.visible_tests && report.visible_tests.length > 0) {
+      set({
+        runResult: {
+          mode: 'run',
+          exerciseId: targetExerciseId,
+          compileOk: true,
+          stdout: report.stdout || '',
+          visibleTests: report.visible_tests.map((t: any) => ({
+            callStr: t.call_str || t.callStr || '',
+            expected: t.expected || '',
+            actual: t.actual || '',
+            passed: Boolean(t.passed),
+            timeMs: t.time_ms ?? t.timeMs ?? 0,
+          })),
+          totalDurationMs: report.total_time_ms || 0,
+          diagnostics: [],
+        },
+      });
+    }
+    if (report.beam_footprint || report.beamFootprint) {
+      set({ beamFootprint: report.beam_footprint || report.beamFootprint });
+    }
+    const isPassed = report.score === 100 && report.verdict === 'PASSED';
+    if (isPassed) {
+      get().onLevelCompleted(targetExerciseId);
+    }
+
+    const hasCompileError = report.stages?.some((st: any) => (st.id === 'compile' || st.id === 'compile_and_export_audit') && st.status === 'failed') || (report.diagnostics && report.diagnostics.length > 0);
+    get().recordSubmission({
+      userId: get().currentUser?.id || 'user_alpha',
+      exerciseId: targetExerciseId,
+      status: isPassed ? 'passed' : hasCompileError ? 'compile_error' : 'failed',
+      score: Number(report.score ?? (isPassed ? 100 : 0)),
+      files: fileMap,
+      stagesSummary: report.stages?.map((st: any) => ({
+        id: st.id,
+        title: st.title,
+        status: st.status === 'passed' ? 'passed' : 'failed',
+        timeMs: st.time_ms,
+        details: st.details,
+      })),
+      durationMs: Number(report.total_time_ms || 0),
+    });
+
+    if (isPassed) {
+      get().addTerminalEntry({
+        type: 'output',
+        text: `==> [bf_grader] ALL VERIFICATION STAGES PASSED! (Score: 100/100, Signature: ${report.signature || 'ed25519:verified'})`,
+      });
+    } else {
+      get().addTerminalEntry({
+        type: 'error',
+        text: `==> [bf_grader] Verification failed: score ${report.score ?? 0}/100. Check failed stages & test assertions.`,
+      });
+    }
+  };
 
   // Initialize WebSocket multiplexer listeners
   wsMux.onStatusChange((status) => {
@@ -474,20 +554,27 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       }
     } else if ((status === 'disconnected' || status === 'fallback_sim') && typeof get === 'function') {
       const state = get();
-      if (state?.isVerifying) {
-        clearVerifyWatchdog();
-        set({
-          isVerifying: false,
-          verificationStages: state.verificationStages.length > 0
-            ? state.verificationStages
-            : [{
-                id: 'compile_and_typecheck',
-                title: 'Connection Interrupted During Grading',
-                status: 'failed',
-                timeMs: 0,
-                assertionDetails: 'Live WebSocket connection dropped while waiting for BEAM grading results. Please click Submit again to retry cleanly.',
-              }],
-        });
+      if (state?.isVerifying && activeVerifyMode === 'ws') {
+        const fallbackFn = activeVerifyFallbackFn;
+        clearVerifyTimers();
+        if (fallbackFn) {
+          fallbackFn();
+        } else {
+          activeVerifyMode = 'none';
+          activeVerifyWsId = null;
+          set({
+            isVerifying: false,
+            verificationStages: state.verificationStages.length > 0
+              ? state.verificationStages
+              : [{
+                  id: 'compile_and_typecheck',
+                  title: 'Connection Interrupted During Grading',
+                  status: 'failed',
+                  timeMs: 0,
+                  assertionDetails: 'Live WebSocket connection dropped while waiting for BEAM grading results. Please click Submit again to retry cleanly.',
+                }],
+          });
+        }
       }
       if (state?.isRunning) {
         set({ isRunning: false });
@@ -552,8 +639,22 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
 
     // Channel 5: Grader Pipeline Reports & Run Results
     if (frame.channel === 5) {
+      if (frame.type === 'stage_progress') {
+        if (activeVerifyMode === 'ws' && (!frame.id || !activeVerifyWsId || frame.id === activeVerifyWsId)) {
+          if (verifyAckTimer) {
+            clearTimeout(verifyAckTimer);
+            verifyAckTimer = null;
+          }
+        }
+        return;
+      }
       if (frame.type === 'report') {
-        clearVerifyWatchdog();
+        if (activeVerifyMode === 'http' || (activeVerifyWsId && frame.id && frame.id !== activeVerifyWsId)) {
+          return;
+        }
+        clearVerifyTimers();
+        activeVerifyMode = 'none';
+        activeVerifyWsId = null;
         const report = frame.payload?.report;
         const targetExerciseId = frame.payload?.exercise_id || report?.exercise_id || get().activeExerciseId;
         const rawErr = typeof frame.payload?.error === 'string' ? frame.payload.error : '';
@@ -579,65 +680,9 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
           return;
         }
 
-        if (report.stages) {
-          const mappedStages: VerificationStage[] = report.stages.map((st: any) => ({
-            id: st.id,
-            title: st.title,
-            status: st.status === 'passed' ? 'passed' : 'failed',
-            timeMs: st.time_ms,
-            assertionDetails: st.details,
-          }));
-          set({ verificationStages: mappedStages, isVerifying: false });
-        } else {
-          set({ isVerifying: false });
-        }
-        if (report.visible_tests && report.visible_tests.length > 0) {
-          set({
-            runResult: {
-              mode: 'run',
-              exerciseId: targetExerciseId,
-              compileOk: true,
-              stdout: report.stdout || '',
-              visibleTests: report.visible_tests.map((t: any) => ({
-                callStr: t.call_str || t.callStr || '',
-                expected: t.expected || '',
-                actual: t.actual || '',
-                passed: Boolean(t.passed),
-                timeMs: t.time_ms ?? t.timeMs ?? 0,
-              })),
-              totalDurationMs: report.total_time_ms || 0,
-              diagnostics: [],
-            },
-          });
-        }
-        if (report.beam_footprint || report.beamFootprint) {
-          set({ beamFootprint: report.beam_footprint || report.beamFootprint });
-        }
-        const isPassed = report.score === 100 && report.verdict === 'PASSED';
-        if (isPassed) {
-          get().onLevelCompleted(targetExerciseId);
-        }
-
-        // Record submission from WebSocket verification frame
         const fileMap: Record<string, string> = {};
         get().files.forEach((f) => { fileMap[f.path] = f.content; });
-
-        const hasCompileError = report.stages?.some((st: any) => (st.id === 'compile' || st.id === 'compile_and_export_audit') && st.status === 'failed') || (report.diagnostics && report.diagnostics.length > 0);
-        get().recordSubmission({
-          userId: get().currentUser?.id || 'user_alpha',
-          exerciseId: targetExerciseId,
-          status: isPassed ? 'passed' : hasCompileError ? 'compile_error' : 'failed',
-          score: Number(report.score ?? (isPassed ? 100 : 0)),
-          files: fileMap,
-          stagesSummary: report.stages?.map((st: any) => ({
-            id: st.id,
-            title: st.title,
-            status: st.status === 'passed' ? 'passed' : 'failed',
-            timeMs: st.time_ms,
-            details: st.details,
-          })),
-          durationMs: Number(report.total_time_ms || 0),
-        });
+        applyVerificationReport(report, targetExerciseId, fileMap);
       } else if (frame.type === 'run_result') {
         const payload = frame.payload || {};
         const resObj = payload.result;
@@ -1899,13 +1944,21 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         saveUserDraft(user.id, exId, nextFiles);
       }
 
-      // Sync file change to Go orchestrator if connected
+      // Sync file change to Go orchestrator debounced so keystrokes never flood the WebSocket
+      if (syncFilesTimer) {
+        clearTimeout(syncFilesTimer);
+      }
       if (wsMux.isConnected()) {
         const fileMap: Record<string, string> = {};
         nextFiles.forEach((f) => {
           fileMap[f.path] = f.content;
         });
-        wsMux.syncFiles(fileMap);
+        syncFilesTimer = setTimeout(() => {
+          syncFilesTimer = null;
+          if (wsMux.isConnected()) {
+            wsMux.syncFiles(fileMap);
+          }
+        }, 1200);
       }
     },
 
@@ -2231,164 +2284,126 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         });
       }
 
-      // If connected to Go Orchestrator, trigger live OTP verification over WebSocket
-      if (wsMux.isConnected()) {
-        clearVerifyWatchdog();
-        verifyWatchdogTimer = setTimeout(() => {
-          verifyWatchdogTimer = null;
-          if (get().isVerifying) {
-            set({
-              isVerifying: false,
-              verificationStages: [
-                {
-                  id: 'compile_and_typecheck',
-                  title: 'Verification Request Timed Out',
-                  status: 'failed',
-                  timeMs: 0,
-                  assertionDetails: 'Grading did not finish within 46s over WebSocket (cloud worker may be waking from sleep or overloaded). Please click Submit again.',
-                },
-              ],
-            });
-            get().addTerminalEntry({
-              type: 'error',
-              text: '==> [bf_grader] Timed out waiting 46s for WebSocket verification response. Please retry Submit.',
-            });
-          }
-        }, 46000);
-        wsMux.triggerLiveVerification(activeId, fileMap, visibleTestInputs);
-        return;
-      }
-
-      // If WebSocket is not connected, try HTTP REST verification endpoint with timeout guard
-      const verifyController = new AbortController();
-      const verifyTimeout = setTimeout(() => verifyController.abort(), 48000);
-      try {
-        const res = await fetch(`${getOrchestratorHttpUrl()}/api/v1/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          signal: verifyController.signal,
-          body: JSON.stringify({
-            exercise_id: activeId,
-            session_id: createUniqueSessionId(`verify-${activeId}`),
-            files: fileMap,
-            visible_tests: visibleTestInputs,
-          }),
-        });
-        clearTimeout(verifyTimeout);
-        if (res.ok) {
-          const report = await res.json();
-          if (report.stages) {
-            const mappedStages: VerificationStage[] = report.stages.map((st: any) => ({
-              id: st.id,
-              title: st.title,
-              status: st.status === 'passed' ? 'passed' : 'failed',
-              timeMs: st.time_ms,
-              assertionDetails: st.details,
-            }));
-            set({ verificationStages: mappedStages, isVerifying: false });
-          } else {
-            set({ isVerifying: false });
-          }
-          if (report.beam_footprint || report.beamFootprint) {
-            set({ beamFootprint: report.beam_footprint || report.beamFootprint });
-          }
-          if (report.visible_tests && report.visible_tests.length > 0) {
-            set({
-              runResult: {
-                mode: 'run',
-                exerciseId: activeId,
-                compileOk: true,
-                stdout: report.stdout || '',
-                visibleTests: report.visible_tests.map((t: any) => ({
-                  callStr: t.call_str || t.callStr || '',
-                  expected: t.expected || '',
-                  actual: t.actual || '',
-                  passed: Boolean(t.passed),
-                  timeMs: t.time_ms ?? t.timeMs ?? 0,
-                })),
-                totalDurationMs: report.total_time_ms || 0,
-                diagnostics: [],
-              },
-            });
-          }
-          // Record submission from HTTP REST verification
-          const isPassed = report.score === 100 && report.verdict === 'PASSED';
-          const hasCompileError = report.stages?.some((st: any) => (st.id === 'compile' || st.id === 'compile_and_export_audit') && st.status === 'failed') || (report.diagnostics && report.diagnostics.length > 0);
-          const subStatus: 'passed' | 'failed' | 'compile_error' = isPassed
-            ? 'passed'
-            : hasCompileError
-            ? 'compile_error'
-            : 'failed';
-
-          get().recordSubmission({
-            userId: get().currentUser?.id || 'user_alpha',
-            exerciseId: activeId,
-            status: subStatus,
-            score: Number(report.score ?? (isPassed ? 100 : 0)),
-            files: fileMap,
-            stagesSummary: report.stages?.map((st: any) => ({
-              id: st.id,
-              title: st.title,
-              status: st.status === 'passed' ? 'passed' : 'failed',
-              timeMs: st.time_ms,
-              details: st.details,
-            })),
-            durationMs: Number(report.total_time_ms || 0),
+      const runHttpVerify = async () => {
+        activeVerifyMode = 'http';
+        activeVerifyWsId = null;
+        clearVerifyTimers();
+        const verifyController = new AbortController();
+        const verifyTimeout = setTimeout(() => verifyController.abort(), 55000);
+        try {
+          const res = await fetch(`${getOrchestratorHttpUrl()}/api/v1/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: verifyController.signal,
+            body: JSON.stringify({
+              exercise_id: activeId,
+              session_id: createUniqueSessionId(`verify-${activeId}`),
+              files: fileMap,
+              visible_tests: visibleTestInputs,
+            }),
           });
-
-          if (isPassed) {
-            get().onLevelCompleted(activeId);
-            get().addTerminalEntry({
-              type: 'output',
-              text: `==> [bf_grader] ALL VERIFICATION STAGES PASSED! (Score: 100/100, Signature: ${report.signature || 'ed25519:verified'})`,
-            });
+          clearTimeout(verifyTimeout);
+          if (res.ok) {
+            const report = await res.json();
+            activeVerifyMode = 'none';
+            applyVerificationReport(report, activeId, fileMap);
+            return;
           } else {
-            get().addTerminalEntry({
-              type: 'error',
-              text: `==> [bf_grader] Verification failed: score ${report.score ?? 0}/100. Check failed stages & test assertions.`,
-            });
+            let errText = `HTTP ${res.status}`;
+            try {
+              const errJson = await res.json();
+              if (errJson?.error) errText = String(errJson.error);
+            } catch {}
+            throw new Error(errText);
           }
+        } catch (e: any) {
+          clearTimeout(verifyTimeout);
+          activeVerifyMode = 'none';
+          const isAbort = e?.name === 'AbortError';
+          if (!isAbort) {
+            scheduleBackendHealthRetry();
+          }
+          const errMessage = e?.message || 'Unknown connection error';
+          set({
+            isBackendOnline: isAbort ? get().isBackendOnline : false,
+            isVerifying: false,
+            verificationStages: [
+              {
+                id: 'compile_and_typecheck',
+                title: isAbort ? 'Verification Timed Out' : '1. Backend Runtime Connection',
+                status: 'failed',
+                timeMs: 0,
+                assertionDetails: isAbort
+                  ? 'Verification timed out after 55s while waiting for BEAM grading (cloud worker waking or busy). Please click Submit again.'
+                  : `Cannot complete verification with Go Orchestrator (${getOrchestratorHttpUrl()}): ${errMessage}`,
+                hintOnFail: 'Wait a few seconds for Render cold start to finish, or ensure the local Go Orchestrator is running.',
+              },
+            ],
+            beamFootprint: null,
+          });
+          get().addTerminalEntry({
+            type: 'error',
+            text: isAbort
+              ? '==> [bf_grader] Verification timed out after 55s waiting for backend worker. Please retry Submit.'
+              : `==> [bf_grader] VERIFICATION ABORTED: ${errMessage}`,
+          });
           return;
-        } else {
-          let errText = `HTTP ${res.status}`;
-          try {
-            const errJson = await res.json();
-            if (errJson?.error) errText = String(errJson.error);
-          } catch {}
-          throw new Error(errText);
         }
-      } catch (e: any) {
-        clearTimeout(verifyTimeout);
-        const isAbort = e?.name === 'AbortError';
-        if (!isAbort) {
-          scheduleBackendHealthRetry();
+      };
+
+      // Prefer WebSocket when healthy, but fall back automatically to HTTP /api/v1/verify if no ack arrives within 6s
+      if (wsMux.isConnected()) {
+        clearVerifyTimers();
+        if (syncFilesTimer) {
+          clearTimeout(syncFilesTimer);
+          syncFilesTimer = null;
         }
-        const errMessage = e?.message || 'Unknown connection error';
-        set({
-          isBackendOnline: isAbort ? get().isBackendOnline : false,
-          isVerifying: false,
-          verificationStages: [
-            {
-              id: 'compile_and_typecheck',
-              title: isAbort ? 'Verification Timed Out' : '1. Backend Runtime Connection',
-              status: 'failed',
-              timeMs: 0,
-              assertionDetails: isAbort
-                ? 'Verification timed out after 48s while waiting for BEAM grading (cloud worker waking or busy). Please click Submit again.'
-                : `Cannot complete verification with Go Orchestrator (${getOrchestratorHttpUrl()}): ${errMessage}`,
-              hintOnFail: 'Wait a few seconds for Render cold start to finish, or ensure the local Go Orchestrator is running.',
-            },
-          ],
-          beamFootprint: null,
-        });
-        get().addTerminalEntry({
-          type: 'error',
-          text: isAbort
-            ? '==> [bf_grader] Verification timed out after 48s waiting for backend worker. Please retry Submit.'
-            : `==> [bf_grader] VERIFICATION ABORTED: ${errMessage}`,
-        });
-        return;
+        const wsReqId = wsMux.triggerLiveVerification(activeId, fileMap, visibleTestInputs);
+        if (wsReqId) {
+          activeVerifyMode = 'ws';
+          activeVerifyWsId = wsReqId;
+          let fallbackTriggered = false;
+          const triggerHttpFallback = () => {
+            if (fallbackTriggered || activeVerifyMode !== 'ws' || !get().isVerifying) return;
+            fallbackTriggered = true;
+            clearVerifyTimers();
+            activeVerifyMode = 'http';
+            activeVerifyWsId = null;
+            wsMux.disconnect();
+            setTimeout(() => wsMux.connect(), 500);
+            void runHttpVerify();
+          };
+          activeVerifyFallbackFn = triggerHttpFallback;
+          verifyAckTimer = setTimeout(triggerHttpFallback, 6000);
+          verifyWatchdogTimer = setTimeout(() => {
+            verifyWatchdogTimer = null;
+            if (activeVerifyMode === 'ws' && get().isVerifying) {
+              activeVerifyMode = 'none';
+              activeVerifyWsId = null;
+              clearVerifyTimers();
+              set({
+                isVerifying: false,
+                verificationStages: [
+                  {
+                    id: 'compile_and_typecheck',
+                    title: 'Verification Request Timed Out',
+                    status: 'failed',
+                    timeMs: 0,
+                    assertionDetails: 'Grading did not finish within 58s over WebSocket (cloud worker may be waking from sleep or overloaded). Please click Submit again.',
+                  },
+                ],
+              });
+              get().addTerminalEntry({
+                type: 'error',
+                text: '==> [bf_grader] Timed out waiting 58s for WebSocket verification response. Please retry Submit.',
+              });
+            }
+          }, 58000);
+          return;
+        }
       }
+
+      await runHttpVerify();
     },
 
     // XMPP Inspector

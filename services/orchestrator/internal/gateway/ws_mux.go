@@ -85,26 +85,45 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 		},
 	})
 
+	connCtx, connCancel := context.WithCancel(context.Background())
+	defer connCancel()
+
+	var wg sync.WaitGroup
+	defer wg.Wait()
+
 	for {
 		messageType, data, err := conn.ReadMessage()
 		if err != nil {
 			break
 		}
 
-		ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
-
 		if messageType == websocket.BinaryMessage && len(data) > 0 {
 			channel := int(data[0])
 			payload := string(data[1:])
-			h.handleBinaryChannel(ctx, channel, payload, session, sendResponse)
+			wg.Add(1)
+			go func(ch int, p string) {
+				defer wg.Done()
+				ctx, cancel := context.WithTimeout(connCtx, 55*time.Second)
+				defer cancel()
+				h.handleBinaryChannel(ctx, ch, p, session, sendResponse)
+			}(channel, payload)
 		} else {
 			var frame Frame
 			if err := json.Unmarshal(data, &frame); err == nil {
-				h.handleJSONChannel(ctx, frame, session, sendResponse)
+				// Answer heartbeats & lightweight file sync inline without blocking on OTP subprocesses
+				if frame.Channel == 0 || (frame.Channel == 2 && frame.Type != "lint") {
+					h.handleJSONChannel(connCtx, frame, session, sendResponse)
+					continue
+				}
+				wg.Add(1)
+				go func(f Frame) {
+					defer wg.Done()
+					ctx, cancel := context.WithTimeout(connCtx, 55*time.Second)
+					defer cancel()
+					h.handleJSONChannel(ctx, f, session, sendResponse)
+				}(frame)
 			}
 		}
-
-		cancel()
 	}
 }
 
@@ -160,21 +179,33 @@ func (h *Handler) handleJSONChannel(
 			Files map[string]string `json:"files"`
 		}
 		_ = json.Unmarshal(frame.Payload, &req)
-		diags, rawOut, err := h.runner.CompileFiles(ctx, session, req.Files)
-		errStr := ""
-		if err != nil {
-			errStr = err.Error()
+		if frame.Type == "lint" {
+			diags, rawOut, err := h.runner.CompileFiles(ctx, session, req.Files)
+			errStr := ""
+			if err != nil {
+				errStr = err.Error()
+			}
+			send(ResponseFrame{
+				Channel: 3, // Emits to diagnostics channel
+				Type:    "diagnostics",
+				ID:      frame.ID,
+				Payload: map[string]interface{}{
+					"diagnostics": diags,
+					"raw_output":  rawOut,
+					"error":       errStr,
+				},
+			})
+			return
 		}
-		send(ResponseFrame{
-			Channel: 3, // Emits to diagnostics channel
-			Type:    "diagnostics",
-			ID:      frame.ID,
-			Payload: map[string]interface{}{
-				"diagnostics": diags,
-				"raw_output":  rawOut,
-				"error":       errStr,
-			},
-		})
+		// File sync writes to disk in <1ms without spawning erlc per keystroke (diagnostics come from debounced /api/v1/lint)
+		if err := h.runner.SyncFiles(session, req.Files); err != nil {
+			send(ResponseFrame{
+				Channel: 2,
+				Type:    "sync_error",
+				ID:      frame.ID,
+				Payload: map[string]string{"error": err.Error()},
+			})
+		}
 
 	case 4: // 0x04 Telemetry / Chaos Faults
 		switch frame.Type {

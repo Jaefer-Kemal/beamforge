@@ -153,6 +153,15 @@ func (r *Runner) EvalShell(ctx context.Context, session *pool.Session, expr stri
 	return strings.TrimSpace(output), err
 }
 
+// SyncFiles writes updated workspace files cleanly to disk without invoking erlc.
+func (r *Runner) SyncFiles(session *pool.Session, files map[string]string) error {
+	session.Lock()
+	defer session.Unlock()
+
+	_, err := r.writeFilesLocked(session, files)
+	return err
+}
+
 // CompileFiles writes files to workspace and compiles them with erlc (locks session and acquires lint worker)
 func (r *Runner) CompileFiles(ctx context.Context, session *pool.Session, files map[string]string) ([]Diagnostic, string, error) {
 	session.Lock()
@@ -167,7 +176,7 @@ func (r *Runner) CompileFiles(ctx context.Context, session *pool.Session, files 
 	return r.compileFilesLocked(ctx, session, files)
 }
 
-func (r *Runner) compileFilesLocked(ctx context.Context, session *pool.Session, files map[string]string) ([]Diagnostic, string, error) {
+func (r *Runner) writeFilesLocked(session *pool.Session, files map[string]string) ([]string, error) {
 	srcDir := filepath.Join(session.WorkspaceDir, "src")
 	incDir := filepath.Join(session.WorkspaceDir, "include")
 	ebinDir := filepath.Join(session.WorkspaceDir, "ebin")
@@ -181,7 +190,7 @@ func (r *Runner) compileFilesLocked(ctx context.Context, session *pool.Session, 
 		targetPath := filepath.Join(session.WorkspaceDir, path)
 		_ = os.MkdirAll(filepath.Dir(targetPath), 0755)
 		if err := os.WriteFile(targetPath, []byte(content), 0644); err != nil {
-			return nil, "", err
+			return nil, err
 		}
 		if !strings.Contains(path, "/") && !strings.Contains(path, "\\") && strings.HasSuffix(path, ".erl") {
 			srcMirror := filepath.Join(srcDir, path)
@@ -190,6 +199,17 @@ func (r *Runner) compileFilesLocked(ctx context.Context, session *pool.Session, 
 		if strings.HasSuffix(path, ".erl") {
 			erlFiles = append(erlFiles, targetPath)
 		}
+	}
+	return erlFiles, nil
+}
+
+func (r *Runner) compileFilesLocked(ctx context.Context, session *pool.Session, files map[string]string) ([]Diagnostic, string, error) {
+	incDir := filepath.Join(session.WorkspaceDir, "include")
+	ebinDir := filepath.Join(session.WorkspaceDir, "ebin")
+
+	erlFiles, err := r.writeFilesLocked(session, files)
+	if err != nil {
+		return nil, "", err
 	}
 
 	if len(erlFiles) == 0 {

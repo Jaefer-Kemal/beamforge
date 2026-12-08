@@ -421,6 +421,7 @@ export function CapstoneStudioView() {
   const monacoRef = useRef<Monaco | null>(null);
   const editorRef = useRef<any>(null);
   const lintTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lintAbortRef = useRef<AbortController | null>(null);
 
   const insertTokenAtCursor = (token: string) => {
     if (editorRef.current) {
@@ -446,18 +447,26 @@ export function CapstoneStudioView() {
     checkBackendHealth();
   }, [checkBackendHealth]);
 
-  // Real-time debounced Erlang linter (300ms)
+  // Real-time debounced Erlang linter (850ms)
   const runLint = (code: string, filepath: string) => {
     if (lintTimeoutRef.current) clearTimeout(lintTimeoutRef.current);
+    if (lintAbortRef.current) {
+      lintAbortRef.current.abort();
+      lintAbortRef.current = null;
+    }
     lintTimeoutRef.current = setTimeout(async () => {
       if (!editorRef.current || !monacoRef.current) return;
       const model = editorRef.current.getModel();
       if (!model) return;
 
+      const controller = new AbortController();
+      lintAbortRef.current = controller;
+
       try {
         const res = await fetch(`${getOrchestratorHttpUrl()}/api/v1/lint`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({ code, filename: filepath || 'src/module.erl' }),
         });
         if (res.ok) {
@@ -480,12 +489,13 @@ export function CapstoneStudioView() {
       } catch {
         // Silently ignore during offline or live typing
       }
-    }, 300);
+    }, 850);
   };
 
   useEffect(() => {
     return () => {
       if (lintTimeoutRef.current) clearTimeout(lintTimeoutRef.current);
+      if (lintAbortRef.current) lintAbortRef.current.abort();
     };
   }, []);
 
