@@ -4836,6 +4836,11 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Updated `apps/web-ide/src/data/chapters/ch02.ts` (`ch02-l03` `conceptMarkdown`) so the comparison between `case...of` and `if...end` explicitly documents **both** non-exhaustive runtime exceptions (`if_clause` when `if...end` lacks a matching guard/`true ->` AND `{case_clause, Value}` when `case...of` lacks a matching pattern/`_ ->`).
   - Added a catch-all `Other ->` example to the `disk_storage:read/1` `case...of` snippet and clarified in the callout why experienced Erlang engineers still prefer `case...of` ~95% of the time (arbitrary expressions + pattern destructuring, richer `{case_clause, Value}` crash diagnostics, and explicit choice between `_ ->` fallback and fail-fast semantics).
 
+## Phase 282: Audit & Fix `ch02-l03` 1-Arity Diagnostic Labels in `erl_runner_chapters.go`
+- [x] **282.1: Diagnostic Label Audit & Fix (`ch02-l03`)**:
+  - Audited all 646 `{exact, ...}` labels across `services/orchestrator/internal/bridge/erl_runner_chapters.go` and confirmed `ch02-l03` lines `5824-5831` were the only case where `{http_response, Code, Body}` tuple arguments were unwrapped into fake 2-arity labels (`handle_http_response(Code, Body)`).
+  - Updated `services/orchestrator/internal/bridge/erl_runner_chapters.go` lines `5824-5831` so all 8 `handle_http_response` labels show the exact 1-arity `{http_response, ...}` tuple call.
+
 
 
 
