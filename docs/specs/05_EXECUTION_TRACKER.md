@@ -4831,6 +4831,11 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Verified `go test -count=1 -timeout 600s ./internal/bridge -run '^(TestChapter2Verification|TestDynamicVisibleTestsCurriculum)$'` (`225.025s`, 0 failures).
   - Verified `npx tsc --noEmit` (0 errors) and `npm run build` (`10/10` routes, 0 errors).
 
+## Phase 281: Chapter 2 Lecture 3 (`ch02-l03`) `case...of` vs `if...end` Crash & Pros Clarification
+- [x] **281.1: Balanced Branching Crash & Rationale Explanation (`ch02-l03`)**:
+  - Updated `apps/web-ide/src/data/chapters/ch02.ts` (`ch02-l03` `conceptMarkdown`) so the comparison between `case...of` and `if...end` explicitly documents **both** non-exhaustive runtime exceptions (`if_clause` when `if...end` lacks a matching guard/`true ->` AND `{case_clause, Value}` when `case...of` lacks a matching pattern/`_ ->`).
+  - Added a catch-all `Other ->` example to the `disk_storage:read/1` `case...of` snippet and clarified in the callout why experienced Erlang engineers still prefer `case...of` ~95% of the time (arbitrary expressions + pattern destructuring, richer `{case_clause, Value}` crash diagnostics, and explicit choice between `_ ->` fallback and fail-fast semantics).
+
 
 
 

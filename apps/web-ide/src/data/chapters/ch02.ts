@@ -601,12 +601,12 @@ safe_ratio(_, _) ->
 
 While multi-clause function heads are the primary dispatch mechanism in Erlang, real-world systems frequently need to branch **in the middle of a function body** based on the result of an intermediate computation (such as calling a database, decoding a JSON envelope, or parsing an HTTP response).
 
-In Erlang, inline branching is handled with \`case...of\` and \`if...end\`. Understanding the operational differences between them will prevent runtime \`if_clause\` crashes in production services.
+In Erlang, inline branching is handled with \`case...of\` and \`if...end\`. Understanding how both constructs match branches—and how both fail at runtime when no branch matches—will prevent unexpected \`{case_clause, Value}\` and \`if_clause\` crashes in production services.
 
 ## Deep Concept Breakdown & Under the Hood
 
 ### 1. \`case Expression of\` (The Workhorse of Erlang)
-The \`case...of\` construct evaluates an arbitrary expression, and then pattern-matches the resulting value against one or more branches:
+The \`case...of\` construct evaluates an arbitrary expression, and then pattern-matches the resulting value from top to bottom against one or more clauses:
 
 \`\`\`erlang
 case disk_storage:read(SectorId) of
@@ -615,11 +615,13 @@ case disk_storage:read(SectorId) of
     {error, checksum_mismatch} ->
         {retry, SectorId};
     {error, unreadable} ->
-        {quarantine, SectorId}
+        {quarantine, SectorId};
+    Other ->
+        {error, {unexpected_read_result, Other}}
 end
 \`\`\`
 
-Clauses inside \`case...of\` support all features of function heads: nested pattern destructuring, guard clauses (\`when\`), and wildcard matching (\`_\`).
+Clauses inside \`case...of\` support all features of function heads: nested pattern destructuring, guard clauses (\`when\`), and wildcard/catch-all matching (\`_\` or a variable like \`Other\`).
 
 ### 2. \`if...end\` (Pure Guard Evaluation)
 Unlike \`if\` in languages like C, Java, or JavaScript, **Erlang's \`if\` statement does NOT evaluate truthy/falsy booleans**. It evaluates **Guard Expressions**!
@@ -633,13 +635,17 @@ assess_battery_level(Percent) ->
     end.
 \`\`\`
 
-### 3. The Dreaded \`if_clause\` Runtime Crash
-In Erlang, if none of the guard conditions in an \`if...end\` block evaluate to \`true\`, the BEAM VM crashes immediately with an \`if_clause\` runtime error!
+### 3. Non-Exhaustive Branch Crashes: \`{case_clause, Value}\` vs \`if_clause\`
+In Erlang, **neither** \`case...of\` nor \`if...end\` silently falls through or returns \`undefined\`. Both crash immediately at runtime if no branch matches:
 
-To prevent this, Erlang programs using \`if\` must always include a final **\`true ->\` branch** as the fallback catch-all.
+- **\`if...end\` raises \`if_clause\`**: If none of the guard conditions evaluate to \`true\`, the BEAM raises an \`if_clause\` runtime error. Whenever an \`if...end\` block must always return a value, include a final **\`true ->\`** catch-all branch.
+- **\`case...of\` raises \`{case_clause, Value}\`**: If the evaluated expression does not match any pattern (and its \`when\` guard), the BEAM raises \`{case_clause, Value}\` carrying the exact unmatched term. Add a final **\`_ ->\`** (or \`Other ->\`) catch-all branch whenever you want to handle arbitrary/unknown inputs safely; omit it only when you intentionally want to "let it crash" on unexpected data.
 
-> [!warning] Common Beginner Syntax Trap: Why Erlang Pros Avoid if...end
-> Because \`if...end\` can only evaluate guard BIFs (and not pattern matching or arbitrary expressions), and crashes if \`true ->\` is omitted, experienced Erlang engineers use \`case...of\` or multi-clause functions 95% of the time.
+> [!warning] Common Misconception: Why Erlang Pros Still Prefer case...of
+> \`case...of\` does **not** avoid runtime crashes—missing a catch-all still raises \`{case_clause, Value}\`! Experienced Erlang engineers still use \`case...of\` (or multi-clause functions) ~95% of the time because:
+> 1. **Pattern matching + destructuring**: \`case...of\` evaluates any expression and unpacks tuples, lists, and tagged errors directly, whereas \`if...end\` can only run guard BIFs and cannot bind variables.
+> 2. **Actionable crash diagnostics**: An unhandled \`case...of\` reports \`{case_clause, Value}\` with the exact offending term, whereas \`if...end\` only reports a bare \`if_clause\`.
+> 3. **Intentional fail-fast vs fallback**: You explicitly choose between adding \`_ ->\` for a safe fallback or omitting it to fail fast on impossible states.
 
 ## Parallel Worked Example
 
