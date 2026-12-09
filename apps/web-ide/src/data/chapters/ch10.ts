@@ -908,7 +908,7 @@ solutionExplanation: `### Solution Breakdown: Low-Latency Socket Configuration
     references: [
       {
         title: 'Erlang Efficiency Guide: Binary Handling & Socket Options',
-        url: 'https://www.erlang.org/doc/efficiency_guide/binaryhandling.html',
+        url: 'https://www.erlang.org/doc/system/binaryhandling.html',
         category: 'erlang_docs',
         description: 'Official guide on zero-copy binaries and socket buffer tuning.',
       },

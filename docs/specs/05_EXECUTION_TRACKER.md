@@ -4841,6 +4841,12 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Audited all 646 `{exact, ...}` labels across `services/orchestrator/internal/bridge/erl_runner_chapters.go` and confirmed `ch02-l03` lines `5824-5831` were the only case where `{http_response, Code, Body}` tuple arguments were unwrapped into fake 2-arity labels (`handle_http_response(Code, Body)`).
   - Updated `services/orchestrator/internal/bridge/erl_runner_chapters.go` lines `5824-5831` so all 8 `handle_http_response` labels show the exact 1-arity `{http_response, ...}` tuple call.
 
+## Phase 283: Fix Dead `erlang.org/doc/efficiency_guide/` Links (`ch02.ts` & `ch10.ts`)
+- [x] **283.1: Update Efficiency Guide URLs to Live `200 OK` `/doc/system/` Endpoints**:
+  - Replaced `https://www.erlang.org/doc/efficiency_guide/myths.html#tail_recursive` (`ch02.ts:1294`) with `https://www.erlang.org/doc/system/eff_guide_functions.html`.
+  - Replaced `https://www.erlang.org/doc/efficiency_guide/processes.html` (`ch02.ts:2081`) with `https://www.erlang.org/doc/system/eff_guide_processes.html`.
+  - Replaced `https://www.erlang.org/doc/efficiency_guide/binaryhandling.html` (`ch10.ts:911`) with `https://www.erlang.org/doc/system/binaryhandling.html`.
+
 
 
 
