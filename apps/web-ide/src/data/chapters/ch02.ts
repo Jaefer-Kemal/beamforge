@@ -1291,7 +1291,7 @@ Implement tail-recursive accumulator functions in \`tco_counter.erl\` to process
         typesSpec: ['Instruction = beam_opcode()'],
         description: 'BEAM opcode that reuses the current stack frame for recursive iterations.',
         complexityNote: 'Guarantees O(1) stack space regardless of list length.',
-        officialUrl: 'https://www.erlang.org/doc/system/eff_guide_functions.html',
+        officialUrl: 'https://www.erlang.org/doc/system/ref_man_functions.html#tail-recursion',
       },
     ],
     mentalModelCheck: {
@@ -2078,7 +2078,7 @@ Implement the core order fulfillment engine in \`inventory.erl\`:
         typesSpec: ['Data = [term()]', 'Acc = term()'],
         description: 'Multi-list tail-recursive state progression.',
         complexityNote: 'Zero-copy garbage collection with bounded O(1) process stack.',
-        officialUrl: 'https://www.erlang.org/doc/system/eff_guide_processes.html',
+        officialUrl: 'https://www.erlang.org/doc/system/listhandling.html#recursive-list-functions',
       },
     ],
     mentalModelCheck: {

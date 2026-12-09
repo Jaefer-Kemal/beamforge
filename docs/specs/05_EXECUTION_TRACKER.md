@@ -4843,8 +4843,8 @@ We execute the platform overhaul incrementally so every single piece is built to
 
 ## Phase 283: Fix Dead `erlang.org/doc/efficiency_guide/` Links (`ch02.ts` & `ch10.ts`)
 - [x] **283.1: Update Efficiency Guide URLs to Live `200 OK` `/doc/system/` Endpoints**:
-  - Replaced `https://www.erlang.org/doc/efficiency_guide/myths.html#tail_recursive` (`ch02.ts:1294`) with `https://www.erlang.org/doc/system/eff_guide_functions.html`.
-  - Replaced `https://www.erlang.org/doc/efficiency_guide/processes.html` (`ch02.ts:2081`) with `https://www.erlang.org/doc/system/eff_guide_processes.html`.
+  - Replaced `https://www.erlang.org/doc/efficiency_guide/myths.html#tail_recursive` (`ch02.ts:1294`, `ch02-l05` `tail_call_optimization`) with `https://www.erlang.org/doc/system/ref_man_functions.html#tail-recursion` (verified `HTTP/1.1 200 OK`, directly documents tail-recursive call stack reuse).
+  - Replaced `https://www.erlang.org/doc/efficiency_guide/processes.html` (`ch02.ts:2081`, `ch02-l08` `pure_recursion_composition`) with `https://www.erlang.org/doc/system/listhandling.html#recursive-list-functions` (verified `HTTP/1.1 200 OK`, directly documents recursive list functions).
   - Replaced `https://www.erlang.org/doc/efficiency_guide/binaryhandling.html` (`ch10.ts:911`) with `https://www.erlang.org/doc/system/binaryhandling.html`.
 
 
