@@ -4847,6 +4847,12 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Replaced `https://www.erlang.org/doc/efficiency_guide/processes.html` (`ch02.ts:2081`, `ch02-l08` `pure_recursion_composition`) with `https://www.erlang.org/doc/system/listhandling.html#recursive-list-functions` (verified `HTTP/1.1 200 OK`, directly documents recursive list functions).
   - Replaced `https://www.erlang.org/doc/efficiency_guide/binaryhandling.html` (`ch10.ts:911`) with `https://www.erlang.org/doc/system/binaryhandling.html`.
 
+## Phase 284: Chapter 3 Lecture 1 (`ch03-l01`) First-Class Functions & Closures Pedagogy Upgrade
+- [x] **284.1: Beginner-Friendly Closures, Usage Examples & Spec Alignment (`ch03.ts`)**:
+  - Expanded `ch03-l01` (`conceptMarkdown`) to explain *why* higher-order functions matter (passing behavior in vs returning configured closures) and *how* closures are bound to variables (`Add10 = make_offset(10)`), invoked (`Add10(5)` -> `15`), and remain independent across heap environment vectors.
+  - Aligned `is_function/2` guard guidance (`fallback` `{error, bad_function}` vs omitting fallback to fail fast with `function_clause`) so Section 5 matches `apply_twice/2` semantics.
+  - Upgraded `sensor_pipeline` Parallel Worked Example (`build_calibrator/2`, `normalize_hook/0`, `apply_stage/2`, `demo/0`) to demonstrate direct remote capture without lambda wrappers and end-to-end caller invocation, plus added odd-integer example `Wholesale15(15) -> 10` to `choose_pricing_strategy/1`.
+
 
 
 

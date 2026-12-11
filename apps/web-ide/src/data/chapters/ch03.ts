@@ -12,89 +12,107 @@ export const CHAPTER_3_LESSONS: LessonContent[] = [
     xpReward: 100,
     conceptMarkdown: `## Why This Matters in Production
 
-In distributed systems, microservices, and asynchronous event-driven pipelines, hardcoding business logic inside rigid control flow leads to brittle, repetitive code. For example, a logistics billing engine needs swappable rate calculators across priority, contract, and standard freight shipments; a payment gateway needs configurable validation hooks before authorizing a charge.
+In distributed systems and event pipelines, you often know **the outer workflow** (read a reading, validate an input, retry on timeout), while **the inner rule** varies by customer, endpoint, or tier. Without first-class functions, changing one calculation forces you to duplicate the surrounding workflow or maintain huge \`case\` branches everywhere.
 
-In imperative languages, passing functions around often involves verbose interface declarations, function pointers, or anonymous delegates.
-
-In Erlang, functions are **First-Class Citizens** (of primitive data type \`fun()\`). A function is a value just like an integer, an atom, or a tuple:
-1. You can bind a function to a variable.
-2. You can pass a function as an argument to another function.
-3. You can return a function from another function (a function factory).
-4. You can store functions inside tuples and lists.
+When functions are **First-Class Citizens** (\`fun()\`), a function becomes an ordinary value—just like an integer or a tuple. That solves two problems cleanly:
+- **Passing behavior in**: A reusable helper (like a retry loop or transformer) accepts a \`fun\` parameter so the caller supplies the custom step at call time.
+- **Returning configured behavior**: A factory function builds and returns a specialized \`fun\` once (capturing its configuration), and callers invoke that returned function later wherever needed.
 
 ## Deep Concept Breakdown & Under the Hood
 
-### 1. Anonymous Functions (\`fun (...) -> ... end\`) & Lexical Closures
-An anonymous function (or *lambda*) is declared using the \`fun\` keyword:
+### 1. Anonymous Functions (\`fun(...) -> ... end\`): Creating & Calling
+An anonymous function (or *lambda*) lets you define a function inline without a top-level name:
 
 \`\`\`erlang
+%% Bind the anonymous function to a variable, then call it like a normal function:
 Double = fun(X) -> X * 2 end,
 Double(5).  %% => 10
 \`\`\`
 
-When an anonymous function references a variable defined outside its own argument list, it **closes over** that variable. This construct is called a **Lexical Closure**:
+Notice the two distinct steps:
+1. \`fun(X) -> X * 2 end\` **creates** the function value—it does *not* execute the body yet.
+2. \`Double(5)\` **invokes** it with \`X = 5\`, producing \`10\`.
+
+You can also pass an anonymous function directly as an argument without assigning it to a variable first (shown in \`sensor_pipeline:demo/0\` below).
+
+### 2. Lexical Closures: How They Remember Data & How You Use Them
+When an anonymous \`fun\` uses a variable from the enclosing function, it **closes over** (captures) that variable. Functions that return a closure are called **function factories**:
 
 \`\`\`erlang
 make_offset(Offset) ->
-    %% Offset is captured from the enclosing scope:
+    %% Offset lives in the enclosing scope; the returned fun captures it:
     fun(Val) -> Val + Offset end.
 \`\`\`
 
-Under the hood, the BEAM VM allocates a special closure header on the process heap containing:
-- An entry pointer to the compiled bytecode for the lambda.
-- An **environment vector** holding pointers to all captured immutable variables (\`Offset\`).
-Because Erlang data terms are strictly immutable, closures are 100% thread-safe and free from race conditions!
+**How a caller uses a returned closure:**
+\`make_offset(10)\` returns a *function value* (\`#Fun<...>\`), **not** a number. To run it, bind the returned function to a variable and call that variable with its own argument:
 
-### 2. Multi-Clause Anonymous Functions
-Just like top-level named functions, anonymous \`fun\` expressions can have multiple pattern-matching clauses separated by semicolons (\`;\`):
+\`\`\`erlang
+Add10 = make_offset(10),   %% Captures Offset = 10
+Add20 = make_offset(20),   %% Captures Offset = 20 in an independent closure
+Add10(5).                  %% => 15  (runs 5 + 10)
+Add20(5).                  %% => 25  (runs 5 + 20)
+\`\`\`
+
+**Why \`Offset\` survives after \`make_offset/1\` returns:**
+Under the hood, the BEAM allocates a closure header on the process heap containing:
+- An entry pointer to the compiled bytecode for the \`fun\` body.
+- An immutable **environment vector** storing each captured variable (\`Offset\`).
+Even though \`make_offset/1\`'s stack frame pops immediately, \`Add10\` carries its own private environment vector (\`Offset = 10\`), while \`Add20\` carries its own (\`Offset = 20\`). Because Erlang terms are immutable, closures are completely safe from shared-state race conditions.
+
+### 3. Multi-Clause Anonymous Functions
+Just like named functions, anonymous \`fun\` expressions support multiple pattern-matching clauses separated by semicolons (\`;\`):
 
 \`\`\`erlang
 SafeUnwrap = fun
     ({ok, Value}) -> Value;
     ({error, _Reason}) -> default_value
-end.
+end,
+SafeUnwrap({ok, 42}).  %% => 42
 \`\`\`
 
 > [!warning] Common Beginner Syntax Trap: The Punctuation of fun Clauses
-> In a multi-clause \`fun\`, you do NOT repeat the \`fun\` keyword for subsequent clauses.
-> Separate clauses with semicolons (\`;\`), and terminate the entire construct with \`end\`.
-> Note that in anonymous functions, all clauses must have the exact same arity!
+> In a multi-clause \`fun\`, do **not** repeat the \`fun\` keyword before later clauses.
+> Separate clauses with semicolons (\`;\`), terminate the entire block with a single \`end\`, and ensure every clause has the exact same arity.
 
-### 3. Function Captures (\`fun Local/Arity\` and \`fun Mod:Fun/Arity\`)
-Frequently, you want to pass an existing named function as an argument. Instead of wrapping it in a redundant closure like \`fun(X) -> erlang:round(X) end\`, Erlang provides the **Function Capture Operator**:
+### 4. Function Captures (\`fun Local/Arity\` and \`fun Mod:Fun/Arity\`)
+When you already have a named function you want to return or pass around, wrapping it inside \`fun(X) -> erlang:round(X) end\` allocates an unnecessary extra lambda wrapper. Instead, capture the function directly with \`fun Module:Function/Arity\`:
 
 \`\`\`erlang
-%% Local function capture:
-LocalRef = fun my_helper/1,
-
-%% Remote function capture:
+%% Direct remote capture (preferred over fun(X) -> erlang:round(X) end):
 RoundRef = fun erlang:round/1,
 RoundRef(4.7).  %% => 5
 \`\`\`
 
 **Why Remote Captures Matter for Hot Code Reloading:**
-When you capture a remote function using \`fun Module:Function/Arity\`, the BEAM VM does not resolve the bytecode to a static address. Instead, it performs dynamic dispatch through the BEAM export table. If \`Module\` is recompiled and reloaded in a live production node, future invocations of that capture automatically execute the **newest code version** without restarting the process!
+\`fun Module:Function/Arity\` dispatches dynamically through the BEAM export table rather than hardcoding a static bytecode address. If \`Module\` is hot-reloaded in production, existing captures automatically invoke the newest code version on subsequent calls without an extra wrapper stack frame.
 
-### 4. Guard Checking with \`is_function/2\`
-When accepting functions as arguments in production, always guard your function heads using the \`is_function/2\` BIF to verify both that the argument is a function and that it expects the correct number of arguments:
+### 5. Guard Checking with \`is_function/2\` (Fallback vs Fail-Fast)
+Always validate caller-supplied functions at the function head with \`is_function(F, Arity)\` so wrong types or wrong arities are caught immediately:
 
 \`\`\`erlang
-execute_unary_operation(F, Arg) when is_function(F, 1) ->
+%% Option A: Reject invalid hooks explicitly with a fallback clause
+try_unary(F, Arg) when is_function(F, 1) ->
     F(Arg);
-execute_unary_operation(_Invalid, _Arg) ->
+try_unary(_Invalid, _Arg) ->
     {error, bad_function}.
+
+%% Option B: Fail fast with function_clause (omit the fallback clause)
+strict_unary(F, Arg) when is_function(F, 1) ->
+    F(Arg).
+%% strict_unary(not_a_fun, 10) or strict_unary(fun(A, B) -> A + B end, 10)
+%% immediately raises error:function_clause before entering the body!
 \`\`\`
 
 ## Parallel Worked Example
 
-Consider an industrial telemetry sensor pipeline calibrating raw readings and applying either a built-in rounding hook or a caller-supplied unary filter:
+Consider a telemetry \`sensor_pipeline\` module demonstrating a closure factory, a remote capture helper, a fail-fast higher-order dispatcher, **and an end-to-end \`demo/0\` caller showing how every piece is invoked**:
 
 \`\`\`erlang
 -module(sensor_pipeline).
--export([build_calibrator/2, apply_stage/2]).
+-export([build_calibrator/2, normalize_hook/0, apply_stage/2, demo/0]).
 
-%% ── Phase 1: Lexical Closure Factory & Mode Dispatch ───────────────────────
-%% Captures Bias on custom offsets or returns mode-specific transformation closures.
+%% 1. Lexical Closure Factory: returns a 1-arg function remembering Bias / scaling mode
 build_calibrator(custom, Bias) when is_integer(Bias) ->
     fun(RawReading) -> RawReading + Bias end;
 build_calibrator(kilo, _Unused) ->
@@ -102,18 +120,37 @@ build_calibrator(kilo, _Unused) ->
 build_calibrator(_Default, _Unused) ->
     fun(RawReading) -> RawReading end.
 
-%% ── Phase 2: Guarded HOF Dispatch & Hot-Reload-Safe Remote Capture ─────────
-%% Applies a standard library capture directly or verifies custom unary hooks via guard.
-apply_stage(Sample, normalize) ->
-    RoundFun = fun erlang:round/1,
-    RoundFun(Sample);
-apply_stage(Sample, CustomHook) when is_function(CustomHook, 1) ->
-    CustomHook(Sample).
+%% 2. Direct Remote Capture: returns erlang:round/1 directly without a wrapper lambda
+normalize_hook() ->
+    fun erlang:round/1.
+
+%% 3. Guarded HOF Dispatch: verifies Hook takes 1 arg (raises function_clause otherwise)
+apply_stage(Sample, Hook) when is_function(Hook, 1) ->
+    Hook(Sample).
+
+%% 4. End-to-End Caller Usage: binding, invoking, and passing returned/inline funs
+demo() ->
+    %% A) Call the factory, bind the returned closure, then invoke it directly
+    OffsetBy5 = build_calibrator(custom, 5),
+    105 = OffsetBy5(100),
+
+    %% B) Pass a factory-returned closure into another higher-order function
+    KiloHook = build_calibrator(kilo, ignored),
+    4 = apply_stage(4200, KiloHook),
+
+    %% C) Fetch a remote capture and pass it cleanly into apply_stage/2
+    RoundHook = normalize_hook(),
+    5 = apply_stage(4.7, RoundHook),
+
+    %% D) Pass an inline anonymous function directly without naming it first
+    20 = apply_stage(10, fun(V) -> V * 2 end),
+    {105, 4, 5, 20}.
 \`\`\`
 
-How the BEAM executes both stages:
-- **Phase 1 (\`build_calibrator/2\`)**: Pattern matching on the first argument selects a transformation closure; for \`custom\`, \`Bias\` is stored in the closure's immutable heap environment vector so the returned function remains self-contained.
-- **Phase 2 (\`apply_stage/2\`)**: The \`normalize\` branch captures \`fun erlang:round/1\` through the export table (no extra wrapper frame), while the second clause checks the argument's closure header with \`is_function(CustomHook, 1)\` in $O(1)$ before invoking \`CustomHook(Sample)\`.
+Notice how a caller uses each construct in \`demo/0\`:
+- \`OffsetBy5 = build_calibrator(custom, 5)\` returns a standalone \`fun(RawReading)\` closure carrying \`Bias = 5\` in its heap environment vector; calling \`OffsetBy5(100)\` produces \`105\`.
+- \`normalize_hook/0\` returns \`fun erlang:round/1\` straight from the export table, which satisfies \`when is_function(Hook, 1)\` inside \`apply_stage/2\`.
+- Passing \`4200\` with \`KiloHook\`, \`4.7\` with \`RoundHook\`, or \`10\` with \`fun(V) -> V * 2 end\` reuses the exact same \`apply_stage/2\` dispatcher, while passing a non-function or 2-arity \`fun\` fails fast with \`function_clause\`.
 
 ## Official Erlang Docs & Function Reference
 
@@ -147,7 +184,7 @@ Implement four foundational higher-order functions in \`src/hof_basics.erl\`:
 - **Input**:
   - \`F\` — A unary function expecting 1 argument.
   - \`X\` — An initial value of any type compatible with \`F\`.
-- **Behavior**: Protects execution with a function-head guard verifying that \`F\` is a 1-argument function so non-function terms or functions of any other arity fail immediately with a clause error instead of attempting invocation. For valid unary functions, evaluates \`F\` on \`X\` and applies \`F\` once more to the intermediate result.
+- **Behavior**: Protects execution with a function-head guard verifying that \`F\` is a 1-argument function (omitting any catch-all clause so non-function terms or functions of any other arity fail immediately with \`function_clause\`). For valid unary functions, evaluates \`F\` on \`X\` and applies \`F\` once more to the intermediate result.
 - **Examples**:
   - \`hof_basics:apply_twice(fun(N) -> N + 10 end, 5)\` returns \`25\`.
   - \`hof_basics:apply_twice(fun(N) -> N * 3 end, 2)\` returns \`18\`.
@@ -168,6 +205,7 @@ Implement four foundational higher-order functions in \`src/hof_basics.erl\`:
 - **Examples**:
   - \`Vip = hof_basics:choose_pricing_strategy(vip), Vip(100)\` returns \`80\`.
   - \`Wholesale = hof_basics:choose_pricing_strategy(wholesale), Wholesale(100)\` returns \`70\`.
+  - \`Wholesale15 = hof_basics:choose_pricing_strategy(wholesale), Wholesale15(15)\` returns \`10\`.
   - \`Regular = hof_basics:choose_pricing_strategy(retail), Regular(100)\` returns \`100\`.
 
 ## Rules & Verification Constraints
