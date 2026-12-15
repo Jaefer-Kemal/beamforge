@@ -1,493 +1,304 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import {
-  Trophy,
-  X,
-  Flame,
-  Zap,
-  CheckCircle2,
-  RefreshCw,
-  Award,
-  Lock,
-  Sparkles,
-  RotateCcw,
-  Layers,
-  Cpu,
-  ShieldAlert,
-  Server,
-  GitFork,
-  Database,
-  Network,
-  Radio,
-  AlertTriangle,
-} from 'lucide-react';
-import { BADGE_CATALOG, getUserBadgesSummary, RARITY_STYLES, Badge } from '../../types/badges';
-import { BadgeCelebrationModal } from './BadgeCelebrationModal';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { X, RefreshCw, Check, Award } from 'lucide-react';
+import { BADGE_CATALOG, getUserBadgesSummary, Badge } from '../../types/badges';
+import { BADGE_ICONS } from './BadgeCelebrationModal';
 import { useWorkspaceStore } from '../../state/useWorkspaceStore';
+import { chapterProgress, completedTotal, COURSE_TOTAL } from '../../lib/courseStats';
 
 interface LeaderboardEntry {
   id: string;
   name: string;
-  role: string;
   level: number;
   totalXp: number;
-  streakDays: number;
   completedCount: number;
 }
 
 interface LeaderboardDrawerProps {
   isOpen: boolean;
   currentUserId: string;
-  isDark: boolean;
+  isDark?: boolean;
   initialTab?: 'rankings' | 'badges';
   onClose: () => void;
 }
 
-const ICON_MAP: Record<string, React.ElementType> = {
-  Sparkles,
-  RotateCcw,
-  Layers,
-  Cpu,
-  Zap,
-  ShieldAlert,
-  Server,
-  GitFork,
-  Database,
-  Network,
-  Radio,
-  Award,
-  Flame,
-  AlertTriangle,
-};
+type Tab = 'rankings' | 'badges';
+
+const fmt = (n: number) => n.toLocaleString('en-US');
 
 export const LeaderboardDrawer: React.FC<LeaderboardDrawerProps> = ({
   isOpen,
   currentUserId,
-  isDark,
   initialTab = 'rankings',
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<'rankings' | 'badges'>(initialTab);
-  const [badgeFilter, setBadgeFilter] = useState<'all' | 'unlocked' | 'locked'>('all');
-  const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [isDbConnected, setIsDbConnected] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [sampleData, setSampleData] = useState(false);
+  const closeRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (isOpen) {
-      setActiveTab(initialTab);
-    }
-  }, [isOpen, initialTab]);
+  const { currentUser, completedLevelIds, totalXp, setIsAuthModalOpen } = useWorkspaceStore();
+  const isGuest = !currentUser || currentUser.isGuest || currentUser.id === 'guest';
 
-  const { currentUser, completedLevelIds, totalXp } = useWorkspaceStore();
-
-  const fetchLeaderboard = async () => {
-    setIsLoading(true);
+  const load = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
     try {
       const res = await fetch('/api/user-progress?mode=leaderboard');
-      if (res.ok) {
-        const data = await res.json();
-        setEntries(data.leaderboard || []);
-        setIsDbConnected(!!data.dbConnected);
-      }
-    } catch (err) {
-      console.error('Failed to fetch leaderboard:', err);
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      setEntries(Array.isArray(data.leaderboard) ? data.leaderboard : []);
+      setSampleData(!data.dbConnected);
+    } catch {
+      setFailed(true);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (isOpen) {
-      fetchLeaderboard();
-      if (initialTab) setActiveTab(initialTab);
-    }
-  }, [isOpen, initialTab]);
+    if (!isOpen) return;
+    setTab(initialTab);
+    load();
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isOpen, initialTab, load, onClose]);
 
   if (!isOpen) return null;
 
-  const badgesSummary = getUserBadgesSummary(currentUser, completedLevelIds);
-  const displayedBadges = BADGE_CATALOG.filter((b) => {
-    const isUnlocked = badgesSummary.unlocked.some((u) => u.id === b.id);
-    if (badgeFilter === 'unlocked') return isUnlocked;
-    if (badgeFilter === 'locked') return !isUnlocked;
-    return true;
-  });
+  const summary = getUserBadgesSummary(currentUser, completedLevelIds);
+  const chapters = chapterProgress(completedLevelIds);
+  const earnedIds = new Set(summary.unlocked.map((b) => b.id));
+  const streak = currentUser?.streakDays || 1;
+
+  const myIndex = entries.findIndex((e) => e.id === currentUserId);
+  const myLevel = currentUser?.level || 1;
+
+  const detail = (b: Badge): string => {
+    if (earnedIds.has(b.id)) return b.description;
+    if (b.category === 'chapter' && b.chapterNumber) {
+      const c = chapters[b.chapterNumber - 1];
+      const unit = b.chapterNumber === 12 ? 'milestones' : 'lessons';
+      return `${b.criteria}. ${c.done} of ${c.total} ${unit} done.`;
+    }
+    if (b.id === 'badge_streak_7d') return `${b.criteria}. Current streak: ${streak} ${streak === 1 ? 'day' : 'days'}.`;
+    return b.criteria;
+  };
+
+  const BadgeRow = ({ b }: { b: Badge }) => {
+    const earned = earnedIds.has(b.id);
+    const Icon = BADGE_ICONS[b.iconName] || Award;
+    return (
+      <li className="flex gap-3 px-5 py-3 border-b border-bf-rule/70">
+        <span
+          className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md border ${
+            earned ? 'border-bf-pass text-bf-pass' : 'border-bf-rule text-bf-muted'
+          }`}
+        >
+          {earned ? <Check className="h-4 w-4" aria-hidden /> : <Icon className="h-4 w-4" aria-hidden />}
+          <span className="sr-only">{earned ? 'Earned' : 'Not earned yet'}</span>
+        </span>
+        <div className="min-w-0">
+          <div className={`text-sm font-medium ${earned ? 'text-bf-ink' : 'text-bf-ink-2'}`}>{b.title}</div>
+          <p className="text-sm text-bf-muted leading-snug">{detail(b)}</p>
+        </div>
+      </li>
+    );
+  };
+
+  const chapterBadges = BADGE_CATALOG.filter((b) => b.category === 'chapter');
+  const otherBadges = BADGE_CATALOG.filter((b) => b.category !== 'chapter');
 
   return (
-    <>
-      <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm animate-fade-in">
-        <div
-          className="w-full max-w-md h-full flex flex-col shadow-2xl relative overflow-hidden animate-slide-left"
-          style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-            borderLeft: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.10)',
-          }}
-        >
-          {/* Header */}
-          <div
-            className="p-5 border-b flex items-center justify-between"
-            style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}
+    <div
+      className="fixed inset-0 z-50 flex justify-end bg-black/50 animate-fade-in"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label="Leaderboard and achievements"
+        className="flex h-full w-full max-w-md flex-col border-l border-bf-rule-strong bg-bf-surface animate-slide-left"
+      >
+        <header className="flex items-center justify-between px-5 h-14 border-b border-bf-rule shrink-0">
+          <h2 className="text-base font-semibold text-bf-ink">{tab === 'rankings' ? 'Leaderboard' : 'Achievements'}</h2>
+          <button
+            ref={closeRef}
+            onClick={onClose}
+            aria-label="Close"
+            className="grid h-9 w-9 place-items-center rounded-md text-bf-muted hover:bg-bf-surface-2 hover:text-bf-ink"
           >
-            <div className="flex items-center gap-2.5">
-              <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center"
-                style={{
-                  background: activeTab === 'rankings' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(139, 92, 246, 0.15)',
-                  border: activeTab === 'rankings' ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(139, 92, 246, 0.35)',
-                  color: activeTab === 'rankings' ? '#F59E0B' : '#A78BFA',
-                }}
-              >
-                {activeTab === 'rankings' ? <Trophy className="w-5 h-5" /> : <Award className="w-5 h-5" />}
-              </div>
-              <div>
-                <h2 className="text-base font-bold tracking-tight" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
-                  {activeTab === 'rankings' ? 'Global Leaderboard' : 'Badges & Trophies'}
-                </h2>
-                <div className="flex items-center gap-2 text-[11px] font-medium" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-                  <span>{isDbConnected ? 'Cloud Live Rankings' : 'Local Standings'}</span>
-                  <span>•</span>
-                  <span>{activeTab === 'rankings' ? 'Updated in real-time' : `${badgesSummary.unlockedCount} of ${badgesSummary.total} Unlocked`}</span>
-                </div>
-              </div>
-            </div>
+            <X className="h-4 w-4" />
+          </button>
+        </header>
 
-            <div className="flex items-center gap-1.5">
-              {activeTab === 'rankings' && (
+        <div role="tablist" aria-label="Leaderboard sections" className="flex px-5 border-b border-bf-rule shrink-0">
+          {(
+            [
+              ['rankings', 'Rankings'],
+              ['badges', `Achievements (${summary.unlockedCount}/${summary.total})`],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              id={`drawer-tab-${k}`}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              className={`relative h-11 pr-6 text-sm font-medium ${tab === k ? 'text-bf-ink' : 'text-bf-muted hover:text-bf-ink'}`}
+            >
+              {label}
+              {tab === k && <span className="absolute inset-x-0 bottom-0 h-0.5 bg-bf-accent" style={{ right: '1.5rem' }} />}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto" role="tabpanel">
+          {tab === 'rankings' && (
+            <>
+              <div className="flex items-center justify-between px-5 py-3 text-sm text-bf-muted">
+                <span>Top learners by XP</span>
                 <button
-                  onClick={fetchLeaderboard}
-                  disabled={isLoading}
-                  title="Refresh Leaderboard"
-                  className="p-2 rounded-xl text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-                  style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.05)' }}
+                  onClick={load}
+                  disabled={loading}
+                  aria-label="Refresh rankings"
+                  className="grid h-8 w-8 place-items-center rounded-md hover:bg-bf-surface-2 hover:text-bf-ink disabled:opacity-50"
                 >
-                  <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
                 </button>
+              </div>
+
+              {sampleData && !failed && (
+                <p className="mx-5 mb-3 rounded-md border border-bf-rule bg-bf-surface-2 px-3 py-2 text-sm text-bf-ink-2">
+                  The database is offline, so these are sample profiles. Your own progress is still saved.
+                </p>
               )}
-              <button
-                onClick={onClose}
-                className="p-2 rounded-xl text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-                style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.05)' }}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
 
-          {/* Navigation Dual-Tabs */}
-          <div
-            className="px-5 pt-3 border-b flex items-center gap-2"
-            style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)' }}
-          >
-            <button
-              id="drawer-tab-rankings"
-              onClick={() => setActiveTab('rankings')}
-              className="flex items-center gap-1.5 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer"
-              style={{
-                borderColor: activeTab === 'rankings' ? '#F59E0B' : 'transparent',
-                color: activeTab === 'rankings' ? (isDark ? '#F59E0B' : '#D97706') : (isDark ? '#94A3B8' : '#64748B'),
-              }}
-            >
-              <Trophy className="w-3.5 h-3.5" />
-              <span>Rankings</span>
-            </button>
-
-            <button
-              id="drawer-tab-badges"
-              onClick={() => setActiveTab('badges')}
-              className="flex items-center gap-1.5 pb-2.5 px-3 text-xs font-bold border-b-2 transition-all cursor-pointer"
-              style={{
-                borderColor: activeTab === 'badges' ? '#8B5CF6' : 'transparent',
-                color: activeTab === 'badges' ? (isDark ? '#C4B5FD' : '#7C3AED') : (isDark ? '#94A3B8' : '#64748B'),
-              }}
-            >
-              <Award className="w-3.5 h-3.5" />
-              <span>Badges & Trophies</span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded-full font-mono bg-purple-500/20 text-purple-400">
-                {badgesSummary.unlockedCount}/{badgesSummary.total}
-              </span>
-            </button>
-          </div>
-
-          {/* TAB 1: RANKINGS */}
-          {activeTab === 'rankings' && (
-            <div className="flex-1 flex flex-col min-h-0">
-              {/* Podium Summary */}
-              {entries.length >= 3 && (
-                <div
-                  className="p-4 border-b grid grid-cols-3 gap-2 text-center"
-                  style={{
-                    background: isDark ? 'rgba(30, 41, 59, 0.30)' : 'rgba(241, 245, 249, 0.50)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
-                  }}
-                >
-                  {/* 2nd Place */}
-                  <div className="flex flex-col items-center pt-3">
-                    <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-slate-400/20 text-slate-300 border border-slate-400/30 mb-1">
-                      2
-                    </span>
-                    <span className="text-xs font-bold truncate max-w-[90px]" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
-                      {entries[1]?.name.split(' ')[0]}
-                    </span>
-                    <span className="text-[11px] font-mono text-amber-500 font-bold">
-                      {entries[1]?.totalXp.toLocaleString()} XP
-                    </span>
-                  </div>
-
-                  {/* 1st Place */}
-                  <div className="flex flex-col items-center">
-                    <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold bg-amber-500/20 text-amber-400 border border-amber-500/40 mb-1 shadow-md shadow-amber-500/20">
-                      <Trophy className="w-4 h-4 text-amber-400" />
-                    </div>
-                    <span className="text-xs font-extrabold truncate max-w-[100px] text-amber-400">
-                      {entries[0]?.name.split(' ')[0]}
-                    </span>
-                    <span className="text-xs font-mono text-amber-500 font-bold">
-                      {entries[0]?.totalXp.toLocaleString()} XP
-                    </span>
-                  </div>
-
-                  {/* 3rd Place */}
-                  <div className="flex flex-col items-center pt-4">
-                    <span className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-amber-700/20 text-amber-600 border border-amber-700/30 mb-1">
-                      3
-                    </span>
-                    <span className="text-xs font-bold truncate max-w-[90px]" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
-                      {entries[2]?.name.split(' ')[0]}
-                    </span>
-                    <span className="text-[11px] font-mono text-amber-500 font-bold">
-                      {entries[2]?.totalXp.toLocaleString()} XP
-                    </span>
-                  </div>
+              {failed && (
+                <div className="mx-5 rounded-md border border-bf-rule px-4 py-5 text-sm text-bf-ink-2">
+                  <p className="font-medium text-bf-ink">Rankings could not be loaded.</p>
+                  <p className="mt-1 text-bf-muted">Check your connection and try again.</p>
+                  <button onClick={load} className="mt-3 h-9 rounded-md border border-bf-rule px-3 font-medium text-bf-ink hover:bg-bf-surface-2">
+                    Try again
+                  </button>
                 </div>
               )}
 
-              {/* Leaderboard List */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-2">
-                {entries.map((entry, idx) => {
-                  const rank = idx + 1;
-                  const isSelf = entry.id === currentUserId;
+              {!failed && loading && entries.length === 0 && (
+                <ul aria-hidden>
+                  {[0, 1, 2, 3, 4].map((i) => (
+                    <li key={i} className="mx-5 my-3 h-10 animate-pulse rounded bg-bf-surface-2" />
+                  ))}
+                </ul>
+              )}
 
-                  return (
-                    <div
-                      key={entry.id}
-                      className="flex items-center justify-between p-3 rounded-xl transition-all"
-                      style={{
-                        background: isSelf
-                          ? (isDark ? 'rgba(59, 130, 246, 0.18)' : 'rgba(59, 130, 246, 0.10)')
-                          : (isDark ? 'rgba(30, 41, 59, 0.40)' : 'rgba(248, 250, 252, 0.80)'),
-                        border: isSelf
-                          ? '1px solid rgba(59, 130, 246, 0.40)'
-                          : (isDark ? '1px solid rgba(255, 255, 255, 0.05)' : '1px solid rgba(15, 23, 42, 0.05)'),
-                      }}
-                    >
-                      {/* Rank & User Info */}
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-6 text-center font-mono font-extrabold text-xs ${
-                            rank === 1
-                              ? 'text-amber-400'
-                              : rank === 2
-                              ? 'text-slate-300'
-                              : rank === 3
-                              ? 'text-amber-600'
-                              : 'text-slate-500'
-                          }`}
-                        >
-                          #{rank}
-                        </span>
+              {!failed && !loading && entries.length === 0 && (
+                <div className="mx-5 rounded-md border border-bf-rule px-4 py-5 text-sm">
+                  <p className="font-medium text-bf-ink">No one is on the board yet.</p>
+                  <p className="mt-1 text-bf-muted">Pass a lesson to earn XP and take the first place.</p>
+                </div>
+              )}
 
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold truncate" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
-                              {entry.name}
-                            </span>
-                            {isSelf && (
-                              <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">
-                                You
-                              </span>
-                            )}
+              {entries.length > 0 && (
+                <ol>
+                  {entries.map((e, i) => {
+                    const me = e.id === currentUserId;
+                    return (
+                      <li
+                        key={e.id}
+                        aria-current={me ? 'true' : undefined}
+                        className={`flex items-center gap-3 px-5 py-3 border-b border-bf-rule/70 ${me ? 'bg-bf-surface-2' : ''}`}
+                      >
+                        <span className="w-7 text-right font-mono text-sm tabular-nums text-bf-muted">{i + 1}</span>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-medium text-bf-ink">
+                            {e.name}
+                            {me && <span className="ml-2 text-xs font-medium text-bf-accent">You</span>}
                           </div>
-                          <div className="text-[11px] truncate opacity-70" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-                            {entry.role}
+                          <div className="text-xs text-bf-muted tabular-nums">
+                            Level {e.level} · {e.completedCount} of {COURSE_TOTAL} done
                           </div>
                         </div>
-                      </div>
-
-                      {/* Score & Streak */}
-                      <div className="flex items-center gap-3 flex-shrink-0 text-right">
-                        <div className="flex items-center gap-1 text-[11px] font-bold text-orange-500" title={`${entry.streakDays} day streak`}>
-                          <Flame className="w-3.5 h-3.5 fill-orange-500" />
-                          <span>{entry.streakDays}d</span>
-                        </div>
-
-                        <div className="flex items-center gap-1 text-xs font-mono font-extrabold text-amber-500">
-                          <Zap className="w-3.5 h-3.5 fill-amber-500" />
-                          <span>{entry.totalXp.toLocaleString()}</span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
+                        <span className="text-sm font-semibold tabular-nums text-bf-ink">{fmt(e.totalXp)} XP</span>
+                      </li>
+                    );
+                  })}
+                </ol>
+              )}
+            </>
           )}
 
-          {/* TAB 2: BADGES & TROPHY SHELF */}
-          {activeTab === 'badges' && (
-            <div className="flex-1 flex flex-col min-h-0">
-              {/* Progress Summary Card */}
-              <div
-                className="p-4 border-b space-y-3"
-                style={{
-                  background: isDark ? 'rgba(30, 41, 59, 0.30)' : 'rgba(241, 245, 249, 0.50)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
-                }}
-              >
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-bold" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
-                      {currentUser?.name || 'Alpha Tester'}
-                    </div>
-                    <div className="text-[11px] text-purple-400 font-medium">
-                      Lv{currentUser?.level || 1} · {currentUser?.role || 'BEAM Newcomer'}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 text-xs font-mono font-bold text-amber-500">
-                      <Zap className="w-3.5 h-3.5 fill-amber-500" />
-                      <span>{totalXp} XP</span>
-                    </div>
-                    <div className="flex items-center gap-1 text-xs font-bold text-orange-500">
-                      <Flame className="w-3.5 h-3.5 fill-orange-500" />
-                      <span>{currentUser?.streakDays || 1}d</span>
-                    </div>
-                  </div>
+          {tab === 'badges' && (
+            <>
+              <div className="px-5 pt-4 pb-3">
+                <div className="flex items-baseline justify-between text-sm">
+                  <span className="font-medium text-bf-ink">
+                    {summary.unlockedCount} of {summary.total} earned
+                  </span>
+                  <span className="text-bf-muted tabular-nums">{completedTotal(completedLevelIds)} of {COURSE_TOTAL} items done</span>
                 </div>
-
-                {/* Progress Bar to 100% Badges */}
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[11px] font-semibold" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-                    <span>Curriculum Mastery</span>
-                    <span>{badgesSummary.percentage}% Completed</span>
-                  </div>
-                  <div className="w-full h-2 rounded-full overflow-hidden bg-slate-500/20">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{
-                        width: `${badgesSummary.percentage}%`,
-                        background: 'linear-gradient(90deg, #8B5CF6 0%, #3B82F6 100%)',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Filter Pills */}
-                <div className="flex items-center gap-1.5 pt-1">
-                  {(['all', 'unlocked', 'locked'] as const).map((f) => (
-                    <button
-                      key={f}
-                      id={`badge-filter-${f}`}
-                      onClick={() => setBadgeFilter(f)}
-                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold capitalize transition-all cursor-pointer"
-                      style={{
-                        background: badgeFilter === f
-                          ? (isDark ? 'rgba(139, 92, 246, 0.25)' : 'rgba(139, 92, 246, 0.15)')
-                          : 'transparent',
-                        color: badgeFilter === f
-                          ? (isDark ? '#C4B5FD' : '#7C3AED')
-                          : (isDark ? '#94A3B8' : '#64748B'),
-                        border: badgeFilter === f ? '1px solid rgba(139, 92, 246, 0.35)' : '1px solid transparent',
-                      }}
-                    >
-                      {f} ({f === 'all' ? badgesSummary.total : f === 'unlocked' ? badgesSummary.unlockedCount : badgesSummary.total - badgesSummary.unlockedCount})
-                    </button>
-                  ))}
+                <div className="mt-2 h-1.5 rounded-full bg-bf-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={summary.total} aria-valuenow={summary.unlockedCount} aria-label="Achievements earned">
+                  <div className="h-full rounded-full bg-bf-accent" style={{ width: `${summary.percentage}%` }} />
                 </div>
               </div>
 
-              {/* Badges Grid */}
-              <div className="flex-1 overflow-y-auto p-4 grid grid-cols-2 gap-2.5">
-                {displayedBadges.map((badge) => {
-                  const isUnlocked = badgesSummary.unlocked.some((u) => u.id === badge.id);
-                  const Icon = ICON_MAP[badge.iconName] || Award;
-                  const style = RARITY_STYLES[badge.rarity];
-
-                  return (
-                    <button
-                      key={badge.id}
-                      id={`badge-card-${badge.id}`}
-                      onClick={() => setSelectedBadge(badge)}
-                      className="p-3 rounded-2xl flex flex-col items-center text-center transition-all cursor-pointer group relative overflow-hidden"
-                      style={{
-                        background: isUnlocked
-                          ? (isDark ? 'rgba(30, 41, 59, 0.50)' : 'rgba(255, 255, 255, 0.85)')
-                          : (isDark ? 'rgba(15, 23, 42, 0.35)' : 'rgba(241, 245, 249, 0.60)'),
-                        border: isUnlocked ? `1px solid ${style.border}` : (isDark ? '1px solid rgba(255, 255, 255, 0.06)' : '1px solid rgba(15, 23, 42, 0.06)'),
-                        boxShadow: isUnlocked ? style.glow : 'none',
-                        opacity: isUnlocked ? 1 : 0.65,
-                      }}
-                    >
-                      {/* Icon Bubble */}
-                      <div
-                        className="w-12 h-12 rounded-xl flex items-center justify-center mb-2 transition-transform group-hover:scale-110"
-                        style={{
-                          background: isUnlocked ? style.bg : (isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.05)'),
-                          border: isUnlocked ? `1px solid ${style.border}` : '1px solid transparent',
-                        }}
-                      >
-                        <Icon className="w-6 h-6" style={{ color: isUnlocked ? style.text : '#64748B' }} />
-                      </div>
-
-                      {/* Title */}
-                      <div className="text-xs font-bold truncate max-w-full mb-1" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
-                        {badge.title}
-                      </div>
-
-                      {/* Rarity Pill */}
-                      <div className={`text-[9px] font-mono font-bold uppercase tracking-wider px-1.5 py-0.2 rounded-md mb-1.5 ${isUnlocked ? style.badgePill : 'bg-slate-500/10 text-slate-500'}`}>
-                        {style.name}
-                      </div>
-
-                      {/* Status indicator */}
-                      <div className="mt-auto flex items-center gap-1 text-[10px] font-semibold"
-                        style={{ color: isUnlocked ? '#10B981' : (isDark ? '#64748B' : '#94A3B8') }}>
-                        {isUnlocked ? (
-                          <>
-                            <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                            <span>Unlocked</span>
-                          </>
-                        ) : (
-                          <>
-                            <Lock className="w-3 h-3" />
-                            <span>Locked</span>
-                          </>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+              <h3 className="px-5 pt-3 pb-1 text-sm font-semibold text-bf-ink">Chapters</h3>
+              <ul className="border-t border-bf-rule/70">
+                {chapterBadges.map((b) => (
+                  <BadgeRow key={b.id} b={b} />
+                ))}
+              </ul>
+              <h3 className="px-5 pt-5 pb-1 text-sm font-semibold text-bf-ink">Other</h3>
+              <ul className="border-t border-bf-rule/70">
+                {otherBadges.map((b) => (
+                  <BadgeRow key={b.id} b={b} />
+                ))}
+              </ul>
+            </>
           )}
         </div>
-      </div>
 
-      {/* LeetCode-Style Shareable Modal */}
-      {selectedBadge && (
-        <BadgeCelebrationModal
-          badge={selectedBadge}
-          isUnlocked={badgesSummary.unlocked.some((u) => u.id === selectedBadge.id)}
-          userName={currentUser?.name || 'Alpha Tester'}
-          userRole={currentUser?.role || 'BEAM Newcomer'}
-          userLevel={currentUser?.level || 1}
-          isDark={isDark}
-          onClose={() => setSelectedBadge(null)}
-        />
-      )}
-    </>
+        {/* Your standing is always visible on the rankings tab. */}
+        {tab === 'rankings' && (
+          <footer className="shrink-0 border-t border-bf-rule bg-bf-surface-2 px-5 py-3 text-sm">
+            {isGuest ? (
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-bf-ink-2">Sign in to appear on the leaderboard.</span>
+                <button
+                  onClick={() => {
+                    onClose();
+                    setIsAuthModalOpen(true);
+                  }}
+                  className="h-9 shrink-0 rounded-md bg-bf-accent px-3 font-semibold text-bf-on-accent hover:bg-bf-accent-hover"
+                >
+                  Sign in
+                </button>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-3 tabular-nums">
+                <span className="text-bf-ink">
+                  <span className="font-medium">You</span>
+                  <span className="text-bf-muted">
+                    {' '}
+                    · Level {myLevel} ·{' '}
+                    {myIndex >= 0 ? `rank ${myIndex + 1}` : entries.length > 0 ? 'outside the top 20' : 'not ranked yet'}
+                  </span>
+                </span>
+                <span className="font-semibold text-bf-ink">{fmt(totalXp)} XP</span>
+              </div>
+            )}
+          </footer>
+        )}
+      </aside>
+    </div>
   );
 };
