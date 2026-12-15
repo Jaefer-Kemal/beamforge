@@ -1,5 +1,6 @@
 'use client';
 
+import '../../lib/monacoLoader';
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -1086,10 +1087,6 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
           }}
         >
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            <span className="text-xs px-2 py-0.5 rounded-md font-bold"
-              style={{ background: 'rgba(102, 113, 106,0.18)', color: '#66716a' }}>
-              CH{lesson.chapterNumber}·L{lesson.lessonNumber}
-            </span>
             <span className="text-xs font-bold px-2 py-0.5 rounded-md flex items-center gap-1"
               style={{
                 background: lesson.lessonType === 'incident_triage'
@@ -1200,27 +1197,19 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
         {/* Left Scrollable Content */}
         {leftTab === 'guide' ? (
           <div key={`guide-${lesson.id}`} className="flex-1 overflow-y-auto overflow-x-hidden break-words px-3.5 sm:px-5 py-3 sm:py-4">
-            {/* Slot 0A: In-Pane Locked Lesson Alert Card */}
+            <div className="mx-auto w-full max-w-[72ch]">
+            {/* Slot 0A: the single lock message for this lesson */}
             {!isLessonUnlocked && accessResult.prerequisite && (
               <div
                 id="in-pane-locked-lesson-banner"
-                className="mb-4 p-3.5 sm:p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md"
-                style={{
-                  background: isDark ? 'rgba(169, 5, 51, 0.12)' : 'rgba(248, 225, 231, 0.7)',
-                  borderColor: isDark ? 'rgba(169, 5, 51, 0.35)' : 'rgba(169, 5, 51, 0.5)',
-                }}
+                role="status"
+                className="mb-5 flex flex-col gap-3 rounded-md border border-bf-rule-strong bg-bf-surface-2 p-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center flex-shrink-0 text-amber-500">
-                    <Lock className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                      Prerequisite Required
-                    </h4>
-                    <p className="text-xs text-slate-700 dark:text-slate-300">
-                      {accessResult.prerequisite.message}
-                    </p>
+                <div className="flex min-w-0 items-start gap-3">
+                  <Lock className="mt-0.5 h-4 w-4 flex-shrink-0 text-bf-muted" aria-hidden />
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-semibold text-bf-ink">This lesson is locked</h4>
+                    <p className="text-sm text-bf-ink-2">{accessResult.prerequisite.message}</p>
                   </div>
                 </div>
                 <button
@@ -1231,11 +1220,10 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                       router.push(`/learn/${accessResult.prerequisite.prereqLessonId}`);
                     }
                   }}
-                  className="px-3.5 py-1.5 rounded-xl text-xs font-bold text-white shadow transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 flex-shrink-0 cursor-pointer"
-                  style={{ background: '#a90533' }}
+                  className="inline-flex h-9 flex-shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-bf-accent px-3.5 text-sm font-semibold text-bf-on-accent hover:bg-bf-accent-hover"
                 >
-                  <span>{accessResult.prerequisite?.type === 'auth_required' ? 'Sign In to Unlock' : 'Go to Prerequisite'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <span>{accessResult.prerequisite?.type === 'auth_required' ? 'Sign in' : 'Go to prerequisite'}</span>
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden />
                 </button>
               </div>
             )}
@@ -1309,6 +1297,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             </div>
 
             <div className="h-8" />
+            </div>
           </div>
         ) : activeSubmissionDetail ? (
           <LessonSubmissionDetail
@@ -1603,7 +1592,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             ) : (
               <Play className="w-3.5 h-3.5 fill-current" />
             )}
-            <span>{isRunning ? 'Running...' : !isLessonUnlocked ? 'Locked' : !isBackendOnline ? 'Run (Waking)' : 'Run'}</span>
+            <span>{isRunning ? 'Running...' : !isBackendOnline ? 'Run (Waking)' : 'Run'}</span>
           </button>
 
           {/* ▶ Submit */}
@@ -1638,7 +1627,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             ) : (
               <ShieldCheck className="w-3.5 h-3.5" />
             )}
-            <span>{isVerifying ? 'Grading...' : !isLessonUnlocked ? 'Locked' : !isBackendOnline ? 'Submit (Waking)' : 'Submit'}</span>
+            <span>{isVerifying ? 'Grading...' : !isBackendOnline ? 'Submit (Waking)' : 'Submit'}</span>
           </button>
 
           {/* Solution */}
@@ -1693,7 +1682,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             style={{ color: isDark ? '#9aa59d' : '#66716a' }}
           >
             <FlaskConical className="w-3.5 h-3.5" />
-            <span>Test Cases</span>
+            <span>Tests</span>
           </button>
 
           {/* Keyboard shortcut hint */}
@@ -1729,7 +1718,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             {([ 
               {
                 key: 'test_results' as const,
-                label: 'Test Suite',
+                label: 'Tests',
                 icon: FlaskConical,
                 badge: isRunning
                   ? { text: 'Running...', color: '#3a433e', bg: 'rgba(58, 67, 62,0.20)' }
@@ -1747,7 +1736,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
               },
               {
                 key: 'console' as const,
-                label: 'Console Output',
+                label: 'Console',
                 icon: Terminal,
                 badge: runResult && !runResult.compileOk
                   ? { text: 'Error', color: '#c4321f', bg: 'rgba(196, 50, 31,0.20)' }
@@ -1755,7 +1744,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
               },
               {
                 key: 'verification' as const,
-                label: 'Submit Verification',
+                label: 'Checks',
                 icon: ShieldCheck,
                 badge: isVerifying
                   ? { text: 'Checking...', color: '#3a433e', bg: 'rgba(58, 67, 62,0.20)' }
@@ -1769,7 +1758,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
               },
               {
                 key: 'solution' as const,
-                label: `Solution (${activeFile?.name || 'File'})`,
+                label: 'Solution',
                 icon: Eye,
                 badge: isSolved
                   ? { text: 'Solved', color: '#2f7d4f', bg: 'rgba(47, 125, 79,0.20)' }
@@ -2479,7 +2468,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                     ) : (
                       <Play className="w-3.5 h-3.5 fill-current" />
                     )}
-                    <span>{isRunning ? 'Running...' : !isLessonUnlocked ? 'Locked' : 'Run Tests Now'}</span>
+                    <span>{isRunning ? 'Running...' : 'Run Tests Now'}</span>
                   </button>
                 </div>
               )}
@@ -2644,7 +2633,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                     ) : (
                       <ShieldCheck className="w-3.5 h-3.5" />
                     )}
-                    <span>{isVerifying ? 'Grading...' : !isLessonUnlocked ? 'Locked' : 'Submit for Grading'}</span>
+                    <span>{isVerifying ? 'Grading...' : 'Submit for Grading'}</span>
                   </button>
                 </div>
               )}
@@ -2715,7 +2704,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             ) : (
               <Play className="w-3.5 h-3.5 fill-current" />
             )}
-            <span>{isRunning ? 'Running...' : !isLessonUnlocked ? 'Locked' : !isBackendOnline ? 'Run (Waking)' : 'Run Again'}</span>
+            <span>{isRunning ? 'Running...' : !isBackendOnline ? 'Run (Waking)' : 'Run Again'}</span>
           </button>
 
           <button
@@ -2738,7 +2727,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             ) : (
               <ShieldCheck className="w-3.5 h-3.5" />
             )}
-            <span>{isVerifying ? 'Grading...' : !isLessonUnlocked ? 'Locked' : !isBackendOnline ? 'Submit (Waking)' : 'Submit'}</span>
+            <span>{isVerifying ? 'Grading...' : !isBackendOnline ? 'Submit (Waking)' : 'Submit'}</span>
           </button>
         </div>
       </div>

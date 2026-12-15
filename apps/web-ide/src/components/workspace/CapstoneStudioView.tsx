@@ -1,5 +1,6 @@
 'use client';
 
+import '../../lib/monacoLoader';
 import React, { useState, useRef, useMemo, useEffect } from 'react';
 import Editor, { Monaco } from '@monaco-editor/react';
 import { useWorkspaceStore } from '../../state/useWorkspaceStore';
@@ -1316,7 +1317,7 @@ export function CapstoneStudioView() {
             }}
           >
             <FlaskConical className="w-3.5 h-3.5" />
-            <span>Test Cases</span>
+            <span>Tests</span>
           </button>
 
           {/* Right: Keyboard Hint & Drawer Chevron */}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { Lock, ArrowRight, Sparkles } from 'lucide-react';
+import { Lock, ArrowRight } from 'lucide-react';
 import { BootDevTopBar } from '../../../components/navigation/BootDevTopBar';
 import { checkLessonAccessById } from '../../../lib/curriculumAccess';
 import { LessonSplitView } from '../../../components/workspace/LessonSplitView';
@@ -124,50 +124,34 @@ export default function LessonPage() {
       {/* Top Floating Glass Bar */}
       <BootDevTopBar />
 
-      {/* Locked Lesson Warning Banner for direct URL navigation */}
-      {!currentAccess.isUnlocked && currentAccess.prerequisite && (
+      {/* Lock notice for capstone studio only; lessons show it inside the guide pane. */}
+      {!currentAccess.isUnlocked && currentAccess.prerequisite && (activeChapter === 12 || rawLessonId?.startsWith('ch12-')) && (
         <div
           id="locked-lesson-banner"
-          className="fixed top-16 left-1/2 -translate-x-1/2 z-40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-2.5 rounded-2xl shadow-xl animate-slide-down border transition-all duration-300 max-w-2xl w-[94vw] sm:w-auto"
-          style={{
-            background: isDark ? 'rgba(26, 36, 32, 0.92)' : 'rgba(255, 255, 255, 0.94)',
-            borderColor: isDark ? 'rgba(169, 5, 51, 0.35)' : 'rgba(169, 5, 51, 0.40)',
-            boxShadow: isDark
-              ? '0 16px 36px rgba(0, 0, 0, 0.6), 0 0 20px rgba(169, 5, 51, 0.15)'
-              : '0 12px 30px rgba(26, 36, 32, 0.10), 0 0 15px rgba(169, 5, 51, 0.12)',
-          }}
+          role="status"
+          className="fixed bottom-4 left-4 z-40 flex w-[min(34rem,calc(100vw-2rem))] flex-col items-start justify-between gap-3 rounded-md border border-bf-rule-strong bg-bf-surface p-3.5 shadow-glass-popover"
         >
-          <div className="flex items-start sm:items-center gap-2.5 min-w-0 pr-1">
-            <div className="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center flex-shrink-0 text-amber-500 mt-0.5 sm:mt-0">
-              <Lock className="w-3.5 h-3.5" />
-            </div>
-            <p className="text-xs text-slate-700 dark:text-slate-300 break-words leading-snug">
-              <strong className="font-bold text-amber-600 dark:text-amber-400">Locked Lesson Preview: </strong>
-              <span className="opacity-90">{currentAccess.prerequisite.message}</span>
+          <div className="flex min-w-0 items-start gap-2.5">
+            <Lock className="mt-0.5 h-4 w-4 flex-shrink-0 text-bf-muted" aria-hidden />
+            <p className="break-words text-sm leading-snug text-bf-ink-2">
+              <strong className="font-semibold text-bf-ink">This milestone is locked. </strong>
+              {currentAccess.prerequisite.message}
             </p>
           </div>
-
           {currentAccess.prerequisite.type === 'auth_required' ? (
             <button
               onClick={() => setIsAuthModalOpen(true)}
-              className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 cursor-pointer"
-              style={{
-                background: '#a90533',
-              }}
+              className="inline-flex h-9 flex-shrink-0 cursor-pointer items-center rounded-md bg-bf-accent px-3.5 text-sm font-semibold text-bf-on-accent hover:bg-bf-accent-hover"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-              <span>Sign In to Unlock</span>
+              Sign in
             </button>
           ) : (
             <button
               onClick={() => router.push(`/learn/${currentAccess.prerequisite!.prereqLessonId}`)}
-              className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-1 cursor-pointer"
-              style={{
-                background: '#a90533',
-              }}
+              className="inline-flex h-9 flex-shrink-0 cursor-pointer items-center gap-1.5 rounded-md bg-bf-accent px-3.5 text-sm font-semibold text-bf-on-accent hover:bg-bf-accent-hover"
             >
-              <span>Go to next lesson</span>
-              <ArrowRight className="w-3 h-3" />
+              <span>Go to prerequisite</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </button>
           )}
         </div>
