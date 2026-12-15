@@ -32,7 +32,7 @@ export function VerificationDrawer() {
   const hasFailed = verificationStages.some((s) => s.status === 'failed');
 
   return (
-    <div className="border-t border-slate-200/80 bg-white/80 backdrop-blur-xl shrink-0 transition-all">
+    <div className="border-t border-slate-200/80 bg-white/80 shrink-0 transition-all">
       {/* Drawer Bar Header */}
       <div 
         onClick={() => setIsExpanded(!isExpanded)}
@@ -77,7 +77,7 @@ export function VerificationDrawer() {
           {hasFailed && (
             <button
               onClick={() => {
-                if (confirm('Load verified solution to inspect the working OTP 29 implementation?')) {
+                if (confirm('Load verified solution to inspect the working implementation?')) {
                   loadSolutionForActiveExercise();
                 }
               }}
@@ -116,7 +116,7 @@ export function VerificationDrawer() {
                   activeTab === 'terminal' ? 'bg-white text-ios-blue shadow-sm' : 'text-ios-muted hover:text-ios-slate'
                 }`}
               >
-                OTP 29 Output Logs ({terminalEntries.length})
+                Output logs ({terminalEntries.length})
               </button>
             </div>
 

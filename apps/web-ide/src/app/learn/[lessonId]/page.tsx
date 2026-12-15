@@ -120,7 +120,7 @@ export default function LessonPage() {
   };
 
   return (
-    <main className="flex flex-col h-screen h-dvh w-screen overflow-hidden relative bg-[#E8ECF2] dark:bg-[#060810] text-[#0A0F1E] dark:text-[#F0F4FC] transition-colors duration-300">
+    <main className="flex flex-col h-screen h-dvh w-screen overflow-hidden relative bg-[#eceee8] dark:bg-[#121915] text-[#18212b] dark:text-[#F0F4FC] transition-colors duration-300">
       {/* Top Floating Glass Bar */}
       <BootDevTopBar />
 
@@ -130,12 +130,11 @@ export default function LessonPage() {
           id="locked-lesson-banner"
           className="fixed top-16 left-1/2 -translate-x-1/2 z-40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3 px-4 py-2.5 rounded-2xl shadow-xl animate-slide-down border transition-all duration-300 max-w-2xl w-[94vw] sm:w-auto"
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.92)' : 'rgba(255, 255, 255, 0.94)',
-            borderColor: isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.40)',
-            backdropFilter: 'blur(24px)',
+            background: isDark ? 'rgba(26, 36, 32, 0.92)' : 'rgba(255, 255, 255, 0.94)',
+            borderColor: isDark ? 'rgba(169, 5, 51, 0.35)' : 'rgba(169, 5, 51, 0.40)',
             boxShadow: isDark
-              ? '0 16px 36px rgba(0, 0, 0, 0.6), 0 0 20px rgba(245, 158, 11, 0.15)'
-              : '0 12px 30px rgba(15, 23, 42, 0.10), 0 0 15px rgba(245, 158, 11, 0.12)',
+              ? '0 16px 36px rgba(0, 0, 0, 0.6), 0 0 20px rgba(169, 5, 51, 0.15)'
+              : '0 12px 30px rgba(26, 36, 32, 0.10), 0 0 15px rgba(169, 5, 51, 0.12)',
           }}
         >
           <div className="flex items-start sm:items-center gap-2.5 min-w-0 pr-1">
@@ -153,7 +152,7 @@ export default function LessonPage() {
               onClick={() => setIsAuthModalOpen(true)}
               className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-1.5 cursor-pointer"
               style={{
-                background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+                background: '#a90533',
               }}
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-200" />
@@ -164,10 +163,10 @@ export default function LessonPage() {
               onClick={() => router.push(`/learn/${currentAccess.prerequisite!.prereqLessonId}`)}
               className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold text-white shadow-sm transition-all hover:scale-105 active:scale-95 flex items-center gap-1 cursor-pointer"
               style={{
-                background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+                background: '#a90533',
               }}
             >
-              <span>Go to Prerequisite</span>
+              <span>Go to next lesson</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           )}

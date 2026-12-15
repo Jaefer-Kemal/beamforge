@@ -26,8 +26,7 @@ import {
   Sparkles,
   User,
   LogOut,
-  AlignLeft,
-  WrapText,
+  Check,
 } from 'lucide-react';
 import { BeamForgeLogo } from './BeamForgeLogo';
 import { UserAvatar } from './UserAvatar';
@@ -41,20 +40,8 @@ import { AuthModal } from '../workspace/AuthModal';
 import { checkLessonAccess, LessonPrerequisiteInfo } from '../../lib/curriculumAccess';
 
 // ── Chapter metadata for the 12-chapter curriculum ──────────────────────────
-export const CHAPTERS = [
-  { num: 1, title: 'Functional Foundations' },
-  { num: 2, title: 'Control Flow, Guards & Tail Recursion' },
-  { num: 3, title: 'Higher-Order Functions' },
-  { num: 4, title: 'Maps, Records & Binary Parsing' },
-  { num: 5, title: 'Concurrency & Actor Model' },
-  { num: 6, title: 'Links, Monitors & my_gen_server' },
-  { num: 7, title: 'OTP gen_server & gen_statem' },
-  { num: 8, title: 'Supervision Trees & OTP Releases' },
-  { num: 9, title: 'ETS, Mnesia & Distributed State' },
-  { num: 10, title: 'Raw TCP Backends & Acceptor Pools' },
-  { num: 11, title: 'Guided XMPP Protocol Deep Dive' },
-  { num: 12, title: 'Final XMPP Server Capstone' },
-];
+export { CHAPTERS } from '../../data/chapterMeta';
+import { CHAPTERS } from '../../data/chapterMeta';
 
 // 8 lessons in Ch. 1, expandable across curriculum
 export const LESSONS_PER_CHAPTER: Record<number, string[]> = {
@@ -180,77 +167,6 @@ export const LESSONS_PER_CHAPTER: Record<number, string[]> = {
 /**
  * Reusable segmented control for Editor Word Wrap shared across desktop popover and mobile drawer.
  */
-function EditorWordWrapToggle({
-  editorWordWrap,
-  setEditorWordWrap,
-  isDark,
-  idPrefix = '',
-}: {
-  editorWordWrap: 'on' | 'off';
-  setEditorWordWrap: (wrap: 'on' | 'off') => void;
-  isDark: boolean;
-  idPrefix?: string;
-}) {
-  return (
-    <div>
-      <div className="flex items-center justify-between mb-2">
-        <div className="text-[11px] font-semibold" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-          Editor Word Wrap
-        </div>
-        <span
-          className="text-[10px] font-mono px-1.5 py-0.5 rounded"
-          style={{
-            background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-            color: isDark ? '#94A3B8' : '#64748B',
-          }}
-        >
-          {editorWordWrap === 'on' ? 'Soft Wrap' : 'Horizontal Scroll'}
-        </span>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          id={`${idPrefix}wrap-off-btn`}
-          onClick={() => setEditorWordWrap('off')}
-          className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${editorWordWrap === 'off' ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
-          style={{
-            background: editorWordWrap === 'off'
-              ? (isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.12)')
-              : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)'),
-            borderColor: editorWordWrap === 'off'
-              ? (isDark ? 'rgba(56, 189, 248, 0.40)' : 'rgba(2, 132, 199, 0.40)')
-              : 'transparent',
-            color: editorWordWrap === 'off'
-              ? (isDark ? '#7DD3FC' : '#0284C7')
-              : (isDark ? '#94A3B8' : '#64748B'),
-          }}
-        >
-          <AlignLeft className="w-4 h-4 text-sky-400" />
-          <span>Off (Scroll)</span>
-        </button>
-        <button
-          id={`${idPrefix}wrap-on-btn`}
-          onClick={() => setEditorWordWrap('on')}
-          className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${editorWordWrap === 'on' ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
-          style={{
-            background: editorWordWrap === 'on'
-              ? (isDark ? 'rgba(56, 189, 248, 0.18)' : 'rgba(2, 132, 199, 0.12)')
-              : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)'),
-            borderColor: editorWordWrap === 'on'
-              ? (isDark ? 'rgba(56, 189, 248, 0.40)' : 'rgba(2, 132, 199, 0.40)')
-              : 'transparent',
-            color: editorWordWrap === 'on'
-              ? (isDark ? '#7DD3FC' : '#0284C7')
-              : (isDark ? '#94A3B8' : '#64748B'),
-          }}
-        >
-          <WrapText className="w-4 h-4 text-sky-400" />
-          <span>On (Wrap)</span>
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function BootDevTopBar() {
   const {
     theme,
@@ -292,6 +208,8 @@ export function BootDevTopBar() {
   const currentLessonNum = routeLesson ? routeLesson.lessonNumber : activeLesson;
   const [chapterOpen, setChapterOpen] = useState(false);
   const [lessonOpen, setLessonOpen] = useState(false);
+  const [previewChapter, setPreviewChapter] = useState<number>(1);
+  const [pickerStep, setPickerStep] = useState<'chapters' | 'lessons'>('lessons');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -333,8 +251,15 @@ export function BootDevTopBar() {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) setUserMenuOpen(false);
       if (settingsRef.current && !settingsRef.current.contains(e.target as Node)) setSettingsOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { setChapterOpen(false); setUserMenuOpen(false); }
+    };
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      document.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const { level, role } = xpToRole(totalXp);
@@ -465,1098 +390,417 @@ export function BootDevTopBar() {
       )
     : false;
 
+  const isCapstone = currentChapterNum === 12;
+  const lessonLabel = isCapstone ? `Milestone ${currentLessonNum}` : `Lesson ${currentLessonNum}`;
+  const chapterLabel = isCapstone ? 'Capstone' : `Chapter ${currentChapterNum}`;
+  const doneInChapter = chapterLessons.filter((_, i) => {
+    const l = (ALL_CURRICULUM_CHAPTERS as any)[currentChapterNum]?.[i];
+    return l ? isLessonDone(l.id) : false;
+  }).length;
+  const totalInChapter = chapterLessons.length;
+  const streak = mounted ? currentUser?.streakDays || 1 : 1;
+  const showDevProfiles = process.env.NODE_ENV !== 'production';
+
+  const openPicker = () => {
+    setPreviewChapter(currentChapterNum);
+    setPickerStep('lessons');
+    setChapterOpen((o) => !o);
+    setUserMenuOpen(false);
+  };
+  const openAccount = () => {
+    setUserMenuOpen((o) => !o);
+    setChapterOpen(false);
+  };
+
+  // Go to any lesson, honouring the same access rules as the old dropdowns.
+  const goToLesson = (chNum: number, lessonNum: number) => {
+    const lessons = (ALL_CURRICULUM_CHAPTERS as any)[chNum] || [];
+    const target = lessons[lessonNum - 1];
+    if (!target) return;
+    const done = isLessonDone(target.id);
+    const access = checkLessonAccess(chNum, lessonNum, completedLevelIds, devModeUnlockedAll, isAuthed);
+    setChapterOpen(false);
+    if (access.isUnlocked || done) {
+      setActiveChapter(chNum);
+      setActiveLesson(lessonNum);
+      switchExercise(target.id);
+      if (bootDevView !== 'lesson') setBootDevView('lesson');
+      router.push(`/learn/${target.id}`);
+    } else if (access.prerequisite) {
+      setPrereqModalData(access.prerequisite);
+      setIsPrereqModalOpen(true);
+    }
+  };
+
+  const viewActive = (k: 'lesson' | 'syllabus') =>
+    k === 'syllabus' ? !!pathname?.startsWith('/syllabus') : !!pathname?.startsWith('/learn');
+
+  const goToView = (key: 'lesson' | 'syllabus') => {
+    setBootDevView(key);
+    setUserMenuOpen(false);
+    router.push(key === 'syllabus' ? '/syllabus' : `/learn/${activeExerciseId || 'ch01-l01'}`);
+  };
+
+  // ── Shared class names (tokens come from globals.css / tailwind.config.ts) ──
+  const iconBtn =
+    'inline-flex items-center justify-center h-9 w-9 rounded-md border border-bf-rule bg-bf-surface text-bf-ink hover:bg-bf-surface-2 disabled:opacity-40 disabled:cursor-not-allowed';
+  const panelBase =
+    'z-50 bg-bf-surface border border-bf-rule-strong shadow-glass-popover flex flex-col overflow-hidden';
+  const sheetPos =
+    'fixed inset-x-0 bottom-0 top-14 md:top-auto md:bottom-auto md:inset-x-auto md:absolute md:mt-2 md:rounded-lg';
+
+  const previewLessons: any[] = (ALL_CURRICULUM_CHAPTERS as any)[previewChapter] || [];
+
+  const NavTab = ({ k, label, icon: Icon }: { k: 'lesson' | 'syllabus'; label: string; icon: any }) => {
+    const active = viewActive(k);
+    return (
+      <button
+        id={`view-switcher-${k}`}
+        onClick={() => goToView(k)}
+        aria-current={active ? 'page' : undefined}
+        className={`relative inline-flex items-center gap-1.5 h-14 px-3 text-sm font-medium ${
+          active ? 'text-bf-ink' : 'text-bf-muted hover:text-bf-ink'
+        }`}
+      >
+        <Icon className="w-4 h-4" />
+        {label}
+        {active && <span className="absolute inset-x-3 bottom-0 h-0.5 bg-bf-accent" />}
+      </button>
+    );
+  };
+
   return (
     <>
       <header
         id="beamforge-topbar"
-        className="fixed top-0 left-0 right-0 w-full z-50 h-14 px-3 sm:px-4 flex items-center justify-between gap-2 select-none"
-        style={{
-          background: isDark
-            ? 'rgba(11, 15, 23, 0.72)'
-            : 'rgba(255, 255, 255, 0.78)',
-          backdropFilter: 'blur(28px) saturate(200%)',
-          WebkitBackdropFilter: 'blur(28px) saturate(200%)',
-          borderBottom: isDark
-            ? '1px solid rgba(255, 255, 255, 0.12)'
-            : '1px solid rgba(255, 255, 255, 0.85)',
-          boxShadow: isDark
-            ? '0 12px 36px -10px rgba(0, 0, 0, 0.65), inset 0 1px 0 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 0 rgba(0, 0, 0, 0.35)'
-            : '0 10px 30px -8px rgba(15, 23, 42, 0.08), inset 0 1px 0 0 rgba(255, 255, 255, 0.90), inset 0 -1px 0 0 rgba(15, 23, 42, 0.05)',
-        }}
+        className="fixed top-0 inset-x-0 z-50 h-14 border-b border-bf-rule bg-bf-surface select-none"
       >
-        {/* ── LEFT ZONE: Brand + Gamified Stats + Leaderboard ─────────────────── */}
-        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-shrink-0">
-          {/* Logo */}
-          <div
-            className="flex items-center gap-2 cursor-pointer group flex-shrink-0"
-            onClick={() => router.push('/')}
-            title="BeamForge — Return to Home"
-          >
-            <BeamForgeLogo size={26} />
-            <span
-              className="font-black text-sm tracking-tight hidden lg:block group-hover:text-blue-500 transition-colors"
-              style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}
-            >
-              BeamForge
-            </span>
+        <div className="h-full flex items-center gap-2 px-3 sm:px-4">
+          {/* Brand */}
+          <Link href="/" className="flex items-center gap-2 mr-1 h-9 shrink-0" aria-label="BeamForge home">
+            <BeamForgeLogo size={24} />
+            <span className="hidden sm:block font-semibold text-[15px] tracking-tight text-bf-ink">BeamForge</span>
+          </Link>
+
+          {/* Primary views (desktop); on small screens they live in the account sheet */}
+          <nav className="hidden lg:flex items-center ml-2" aria-label="Primary">
+            <NavTab k="lesson" label="Lesson" icon={BookOpen} />
+            <NavTab k="syllabus" label="Syllabus" icon={Compass} />
+          </nav>
+
+          <div className="flex-1 min-w-0" />
+
+          {/* Where am I: previous, one picker, next */}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <button id="prev-lesson-btn" onClick={handlePrevLesson} title="Previous lesson" aria-label="Previous lesson"
+              disabled={currentChapterNum === 1 && currentLessonNum === 1} className={`${iconBtn} hidden sm:inline-flex`}>
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <div ref={chapterRef} className="relative min-w-0">
+              <button
+                id="lesson-picker-btn"
+                onClick={openPicker}
+                aria-haspopup="dialog"
+                aria-expanded={chapterOpen}
+                className="inline-flex items-center gap-2 h-9 px-3 max-w-full rounded-md border border-bf-rule bg-bf-surface text-sm font-medium text-bf-ink hover:bg-bf-surface-2"
+              >
+                <span className="truncate">
+                  {chapterLabel}
+                  <span className="text-bf-muted"> · </span>
+                  {lessonLabel}
+                </span>
+                <span className="hidden xl:inline text-xs font-normal text-bf-muted tabular-nums">
+                  {doneInChapter}/{totalInChapter}
+                </span>
+                <ChevronDown className={`w-4 h-4 text-bf-muted shrink-0 transition-transform ${chapterOpen ? 'rotate-180' : ''}`} />
+              </button>
+
+              {chapterOpen && (
+                <>
+                  <div className="fixed inset-0 top-14 bg-black/40 md:hidden" onClick={() => setChapterOpen(false)} />
+                  <div
+                    id="lesson-picker-panel"
+                    role="dialog"
+                    aria-label="Choose a lesson"
+                    className={`${panelBase} ${sheetPos} md:right-0 md:w-[44rem] md:max-h-[min(40rem,calc(100vh-5rem))]`}
+                  >
+                    <div className="flex flex-1 min-h-0">
+                      {/* Chapters */}
+                      <div
+                        className={`${pickerStep === 'lessons' ? 'hidden' : 'flex'} md:flex flex-col w-full md:w-64 md:border-r border-bf-rule overflow-y-auto`}
+                      >
+                        <div className="px-3 py-2 text-xs font-medium text-bf-muted border-b border-bf-rule flex items-center justify-between">
+                          <span>Chapters</span>
+                          {devModeUnlockedAll && <span className="text-bf-warn">Tester mode: all unlocked</span>}
+                        </div>
+                        {CHAPTERS.map((ch) => {
+                          const lessons: any[] = (ALL_CURRICULUM_CHAPTERS as any)[ch.num] || [];
+                          const done = lessons.filter((l) => isLessonDone(l.id)).length;
+                          const unlocked =
+                            done > 0 ||
+                            checkLessonAccess(ch.num, 1, completedLevelIds, devModeUnlockedAll, isAuthed).isUnlocked;
+                          const selected = previewChapter === ch.num;
+                          return (
+                            <button
+                              key={ch.num}
+                              id={`chapter-option-${ch.num}`}
+                              onClick={() => { setPreviewChapter(ch.num); setPickerStep('lessons'); }}
+                              aria-current={ch.num === currentChapterNum ? 'true' : undefined}
+                              className={`flex items-center gap-3 px-3 py-2.5 min-h-11 text-left text-sm border-b border-bf-rule/60 ${
+                                selected ? 'bg-bf-surface-2' : 'hover:bg-bf-surface-2'
+                              }`}
+                            >
+                              <span className="w-5 font-mono text-xs text-bf-muted tabular-nums shrink-0">{ch.num}</span>
+                              <span className={`flex-1 min-w-0 ${unlocked ? 'text-bf-ink' : 'text-bf-muted'}`}>{ch.title}</span>
+                              {unlocked ? (
+                                <span className="text-xs text-bf-muted tabular-nums shrink-0">{done}/{lessons.length}</span>
+                              ) : (
+                                <Lock className="w-3.5 h-3.5 text-bf-muted shrink-0" aria-label="Locked" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {/* Lessons of the selected chapter */}
+                      <div className={`${pickerStep === 'chapters' ? 'hidden' : 'flex'} md:flex flex-1 flex-col min-w-0 overflow-y-auto`}>
+                        <div className="px-3 py-2 text-xs font-medium text-bf-muted border-b border-bf-rule flex items-center gap-2">
+                          <button onClick={() => setPickerStep('chapters')} className="md:hidden inline-flex items-center gap-1 text-bf-ink">
+                            <ChevronLeft className="w-4 h-4" /> Chapters
+                          </button>
+                          <span className="truncate">
+                            {previewChapter === 12 ? 'Capstone' : `Chapter ${previewChapter}`}:{' '}
+                            {(CHAPTERS.find((c) => c.num === previewChapter) || CHAPTERS[0]).title}
+                          </span>
+                        </div>
+                        {previewLessons.map((l, i) => {
+                          const n = i + 1;
+                          const done = isLessonDone(l.id);
+                          const unlocked =
+                            done || checkLessonAccess(previewChapter, n, completedLevelIds, devModeUnlockedAll, isAuthed).isUnlocked;
+                          const current = previewChapter === currentChapterNum && n === currentLessonNum;
+                          return (
+                            <button
+                              key={l.id}
+                              id={`lesson-option-${previewChapter}-${n}`}
+                              onClick={() => goToLesson(previewChapter, n)}
+                              aria-current={current ? 'true' : undefined}
+                              className={`flex items-start gap-3 px-3 py-2.5 min-h-11 text-left text-sm border-b border-bf-rule/60 ${
+                                current ? 'bg-bf-surface-2' : 'hover:bg-bf-surface-2'
+                              }`}
+                            >
+                              <span className="w-5 pt-0.5 shrink-0 flex justify-center">
+                                {done ? (
+                                  <Check className="w-4 h-4 text-bf-pass" aria-label="Completed" />
+                                ) : !unlocked ? (
+                                  <Lock className="w-3.5 h-3.5 text-bf-muted mt-0.5" aria-label="Locked" />
+                                ) : (
+                                  <span className="font-mono text-xs text-bf-muted tabular-nums">{n}</span>
+                                )}
+                              </span>
+                              <span className={`flex-1 min-w-0 line-clamp-2 ${unlocked ? 'text-bf-ink' : 'text-bf-muted'}`}>{l.title}</span>
+                              {current && <span className="text-xs font-medium text-bf-accent shrink-0">Current</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <button id="next-lesson-btn" onClick={handleNextLesson} aria-label="Next lesson"
+              title={isNextLessonUnlocked || !nextTarget ? 'Next lesson' : 'Next lesson is locked'}
+              disabled={!nextTarget} className={`${iconBtn} hidden sm:inline-flex`}>
+              <ChevronRight className="w-4 h-4" />
+            </button>
           </div>
 
-          {/* Separator */}
-          <div className="w-px h-4 opacity-20 hidden sm:block" style={{ background: isDark ? '#F8FAFC' : '#0F172A' }} />
-
-          {/* XP Badge */}
-          <div
-            id="xp-badge"
-            suppressHydrationWarning
-            className="xp-badge-glow flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold"
-            style={{
-              background: 'linear-gradient(135deg, rgba(245,158,11,0.18) 0%, rgba(217,119,6,0.12) 100%)',
-              border: '1px solid rgba(245,158,11,0.35)',
-              color: '#F59E0B',
-            }}
-          >
-            <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500 flex-shrink-0" />
-            <span suppressHydrationWarning>{mounted ? totalXp.toLocaleString() : '0'} XP</span>
-          </div>
-
-          {/* Leaderboard Trophy Button — Desktop only */}
+          {/* XP: one quiet figure */}
           <button
-            id="leaderboard-btn"
-            onClick={() => {
-              setDrawerTab('rankings');
-              setIsLeaderboardOpen(true);
-            }}
-            title="Global Leaderboard"
-            className="hidden md:flex items-center justify-center w-7 h-7 rounded-full transition-all cursor-pointer hover:scale-105"
-            style={{
-              background: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.12)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              color: '#F59E0B',
-            }}
+            id="xp-badge"
+            onClick={() => { setDrawerTab('rankings'); setIsLeaderboardOpen(true); }}
+            title="Leaderboard and badges"
+            suppressHydrationWarning
+            className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-bf-rule text-sm font-medium text-bf-ink hover:bg-bf-surface-2 tabular-nums"
           >
-            <Trophy className="w-3.5 h-3.5 fill-amber-500/20" />
+            <Zap className="w-4 h-4 text-bf-accent" />
+            <span suppressHydrationWarning>{mounted ? totalXp.toLocaleString() : '0'} XP</span>
           </button>
 
-          {/* Streak Badge — Desktop only (accessible via mobile hamburger menu) */}
-          <div
-            id="streak-badge"
-            suppressHydrationWarning
-            title={`${currentUser?.streakDays || 1} day active streak! Complete a lesson daily to keep your flame lit.`}
-            className="hidden md:flex items-center gap-1 px-2 py-1 rounded-full text-xs font-bold transition-all"
-            style={{
-              background: 'linear-gradient(135deg, rgba(239,68,68,0.18) 0%, rgba(249,115,22,0.12) 100%)',
-              border: '1px solid rgba(239,68,68,0.35)',
-              color: '#F97316',
-            }}
-          >
-            <Flame className="w-3.5 h-3.5 text-orange-500 fill-orange-500 flex-shrink-0" />
-            <span suppressHydrationWarning>{mounted ? (currentUser?.streakDays || 1) : 1}d</span>
-          </div>
-
-          {/* View Switcher Pill */}
-          <div
-            className="hidden lg:flex items-center gap-0.5 p-0.5 rounded-xl"
-            style={{
-              background: isDark ? 'rgba(30,41,59,0.60)' : 'rgba(255,255,255,0.60)',
-              border: isDark ? '1px solid rgba(255,255,255,0.10)' : '1px solid rgba(255,255,255,0.80)',
-            }}
-          >
-            {[
-              { key: 'lesson' as const, label: 'Lesson', icon: BookOpen },
-              { key: 'syllabus' as const, label: 'Syllabus', icon: Compass },
-            ].map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                id={`view-switcher-${key}`}
-                onClick={() => {
-                  setBootDevView(key);
-                  if (key === 'syllabus') {
-                    router.push('/syllabus');
-                  } else {
-                    router.push(`/learn/${activeExerciseId || 'ch01-l01'}`);
-                  }
-                }}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all duration-200 cursor-pointer"
-                style={{
-                  background: bootDevView === key
-                    ? (isDark ? 'rgba(139,92,246,0.30)' : 'rgba(245,158,11,0.15)')
-                    : 'transparent',
-                  color: bootDevView === key
-                    ? (isDark ? '#C4B5FD' : '#D97706')
-                    : (isDark ? '#94A3B8' : '#64748B'),
-                }}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ── CENTER ZONE: Modern Segmented Chapter Progress Bar ──────── */}
-        <div className="hidden lg:flex flex-1 items-center justify-center min-w-0 px-3 max-w-sm">
-          <div className="w-full flex flex-col gap-1.5 py-1 px-3 rounded-xl bg-slate-100/60 dark:bg-slate-800/40 border border-slate-200/60 dark:border-white/10">
-            <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-              <span className="font-mono text-amber-600 dark:text-amber-400">CH {currentChapterNum}</span>
-              <span>
-                {chapterLessons.filter((_, i) => {
-                  const lObj = (ALL_CURRICULUM_CHAPTERS as any)[currentChapterNum]?.[i];
-                  return lObj ? isLessonDone(lObj.id) : false;
-                }).length} of {chapterLessons.length} Completed
-              </span>
-            </div>
-            {/* Segmented Progress Track */}
-            <div className="flex items-center gap-1 w-full h-1.5">
-              {chapterLessons.map((lessonTitle, idx) => {
-                const lessonNum = idx + 1;
-                const lessonObj = (ALL_CURRICULUM_CHAPTERS as any)[currentChapterNum]?.[idx];
-                const isCompleted = lessonObj ? isLessonDone(lessonObj.id) : false;
-                const isActive = lessonNum === currentLessonNum;
-                const access = checkLessonAccess(currentChapterNum, lessonNum, completedLevelIds, devModeUnlockedAll, isAuthed);
-                const isUnlocked = access.isUnlocked || isCompleted;
-
-                return (
-                  <button
-                    key={lessonNum}
-                    id={`lesson-segment-${lessonNum}`}
-                    title={
-                      isCompleted
-                        ? `Completed: Lesson ${lessonNum} - ${lessonTitle}`
-                        : isUnlocked
-                        ? `Lesson ${lessonNum}: ${lessonTitle}`
-                        : `Locked: Lesson ${lessonNum} - ${lessonTitle}`
-                    }
-                    onClick={() => handleSelectLesson(lessonNum)}
-                    className={`flex-1 h-full rounded-full transition-all duration-300 cursor-pointer ${
-                      isActive ? 'ring-2 ring-emerald-400 dark:ring-emerald-300' : 'hover:opacity-100'
-                    }`}
-                    style={{
-                      background: isCompleted
-                        ? '#10B981'
-                        : isActive
-                        ? (isDark ? '#34D399' : '#10B981')
-                        : (isDark ? 'rgba(255,255,255,0.15)' : 'rgba(15,23,42,0.12)'),
-                      opacity: isUnlocked || isActive ? 1 : 0.4,
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* ── RIGHT ZONE: Chapter & Lesson Dropdowns + Nav + Profile + Settings ── */}
-        <div className="hidden md:flex items-center gap-1.5 flex-shrink-0">
-          {/* Chapter Selector Dropdown */}
-          <div ref={chapterRef} className="relative">
-            <button
-              id="chapter-dropdown-btn"
-              onClick={() => { setChapterOpen((o) => !o); setLessonOpen(false); setUserMenuOpen(false); setSettingsOpen(false); }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer"
-              style={{
-                background: isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)',
-                border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-                color: isDark ? '#CBD5E1' : '#334155',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-              }}
-            >
-              <span className="font-bold" style={{ color: isDark ? '#A78BFA' : '#7C3AED' }}>
-                CH{currentChapterNum}:
-              </span>
-              <span className="hidden xl:inline max-w-24 truncate">{currentChapter?.title}</span>
-              <ChevronDown className={`w-3 h-3 transition-transform ${chapterOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {chapterOpen && (
-              <div
-                id="chapter-dropdown-menu"
-                className="absolute right-0 top-full mt-2 w-72 rounded-2xl overflow-hidden animate-slide-down z-50"
-                style={{
-                  background: isDark ? 'rgba(11,15,23,0.95)' : 'rgba(255,255,255,0.95)',
-                  border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(203,213,225,0.80)',
-                  boxShadow: isDark ? '0 24px 60px rgba(0,0,0,0.60)' : '0 20px 50px rgba(15,23,42,0.12)',
-                  backdropFilter: 'blur(40px)',
-                }}
-              >
-                <div
-                  className="px-4 py-2.5 border-b text-xs font-bold uppercase tracking-widest flex items-center justify-between"
-                  style={{ color: isDark ? '#64748B' : '#94A3B8', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)' }}
-                >
-                  <span>Select Chapter</span>
-                  {devModeUnlockedAll && (
-                    <span className="text-[10px] text-amber-500 font-mono font-normal">Unlocked (Tester)</span>
-                  )}
-                </div>
-                <div className="max-h-80 overflow-y-auto py-1">
-                  {CHAPTERS.map((ch) => {
-                    const isSelected = ch.num === currentChapterNum;
-                    const isUnlocked = checkLessonAccess(ch.num, 1, completedLevelIds, devModeUnlockedAll, isAuthed).isUnlocked;
-                    return (
-                      <button
-                        key={ch.num}
-                        id={`chapter-option-${ch.num}`}
-                        onClick={() => handleSelectChapter(ch.num)}
-                        className="w-full flex items-center gap-3 px-4 py-2 text-left transition-colors duration-150 cursor-pointer"
-                        style={{
-                          background: isSelected
-                            ? (isDark ? 'rgba(139,92,246,0.20)' : 'rgba(139,92,246,0.08)')
-                            : 'transparent',
-                          color: isSelected
-                            ? (isDark ? '#C4B5FD' : '#7C3AED')
-                            : (isDark ? '#CBD5E1' : '#334155'),
-                          opacity: isUnlocked ? 1 : 0.65,
-                        }}
-                        onMouseEnter={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.03)'; }}
-                        onMouseLeave={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                      >
-                        <span
-                          className="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0"
-                          style={{
-                            background: isSelected ? 'rgba(139,92,246,0.20)' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'),
-                            color: isSelected ? '#8B5CF6' : (isDark ? '#94A3B8' : '#64748B'),
-                          }}
-                        >
-                          {ch.num}
-                        </span>
-                        <span className="text-sm font-medium flex-1 break-words leading-snug text-left">{ch.title}</span>
-                        {!isUnlocked && (
-                          <Lock className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                        )}
-                        {ch.num === 12 && isUnlocked && (
-                          <span
-                            className="ml-auto text-xs px-1.5 py-0.5 rounded-md font-semibold"
-                            style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}
-                          >
-                            Capstone
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Lesson Selector Dropdown */}
-          <div ref={lessonRef} className="relative">
-            <button
-              id="lesson-dropdown-btn"
-              onClick={() => { setLessonOpen((o) => !o); setChapterOpen(false); setUserMenuOpen(false); setSettingsOpen(false); }}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer"
-              style={{
-                background: isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)',
-                border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-                color: isDark ? '#CBD5E1' : '#334155',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-              }}
-            >
-              <span className="font-bold" style={{ color: isDark ? '#34D399' : '#059669' }}>
-                L{currentLessonNum}:
-              </span>
-              <span className="hidden xl:inline max-w-28 truncate">
-                {ALL_CURRICULUM_CHAPTERS[currentChapterNum]?.[currentLessonNum - 1]?.lessonType === 'incident_triage' && (
-                  <AlertTriangle className="w-3 h-3 text-rose-500 inline mr-1 -mt-0.5 flex-shrink-0" />
-                )}
-                {chapterLessons[currentLessonNum - 1] || `Lesson ${currentLessonNum}`}
-              </span>
-              <ChevronDown className={`w-3 h-3 transition-transform ${lessonOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {lessonOpen && (
-              <div
-                id="lesson-dropdown-menu"
-                className="absolute right-0 top-full mt-2 w-72 rounded-2xl overflow-hidden animate-slide-down z-50"
-                style={{
-                  background: isDark ? 'rgba(11,15,23,0.95)' : 'rgba(255,255,255,0.95)',
-                  border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(203,213,225,0.80)',
-                  boxShadow: isDark ? '0 24px 60px rgba(0,0,0,0.60)' : '0 20px 50px rgba(15,23,42,0.12)',
-                  backdropFilter: 'blur(40px)',
-                }}
-              >
-                <div
-                  className="px-4 py-2.5 border-b text-xs font-bold uppercase tracking-widest"
-                  style={{ color: isDark ? '#64748B' : '#94A3B8', borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)' }}
-                >
-                  CH{currentChapterNum} — {currentChapter?.title}
-                </div>
-                <div className="max-h-72 overflow-y-auto py-1">
-                  {chapterLessons.map((lessonTitle, idx) => {
-                    const lessonNum = idx + 1;
-                    const isSelected = lessonNum === currentLessonNum;
-                    const lessonObj = ALL_CURRICULUM_CHAPTERS[currentChapterNum]?.[idx];
-                    const isCompleted = lessonObj ? isLessonDone(lessonObj.id) : false;
-                    const isUnlocked = isCompleted || checkLessonAccess(currentChapterNum, lessonNum, completedLevelIds, devModeUnlockedAll, isAuthed).isUnlocked;
-                    const isIncident = lessonObj?.lessonType === 'incident_triage' || !!lessonObj?.incidentAlert;
-                    return (
-                      <button
-                        key={lessonNum}
-                        id={`lesson-option-${lessonNum}`}
-                        onClick={() => handleSelectLesson(lessonNum)}
-                        className={`w-full flex items-center gap-3 px-4 py-2 text-left transition-colors duration-150 cursor-pointer ${
-                          !isUnlocked && !isSelected ? 'opacity-60 hover:opacity-100' : ''
-                        }`}
-                        style={{
-                          background: isSelected ? (isDark ? 'rgba(52,211,153,0.15)' : 'rgba(16,185,129,0.08)') : 'transparent',
-                          color: isSelected ? (isDark ? '#34D399' : '#059669') : (isDark ? '#CBD5E1' : '#334155'),
-                        }}
-                        onMouseEnter={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.03)'; }}
-                        onMouseLeave={(e) => { if (!isSelected) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                      >
-                        <div
-                          className="w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0"
-                          style={{
-                            background: isCompleted ? '#10B981' : isSelected ? 'rgba(52,211,153,0.20)' : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)'),
-                          }}
-                        >
-                          {isCompleted ? (
-                            <svg className="w-2.5 h-2.5" viewBox="0 0 10 10" fill="none">
-                              <path d="M2 5l2 2 4-4" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                            </svg>
-                          ) : (
-                            <span className="text-xs font-bold" style={{ color: isSelected ? '#10B981' : (isDark ? '#64748B' : '#94A3B8') }}>
-                              {lessonNum}
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-sm flex-1 min-w-0 flex items-start gap-1.5 text-left">
-                          {isIncident && <AlertTriangle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0 mt-0.5" />}
-                          <span className="break-words leading-snug">{lessonTitle}</span>
-                        </span>
-                        {!isUnlocked && !isCompleted && (
-                          <Lock className="w-3 h-3 text-slate-400 opacity-60 ml-auto flex-shrink-0" />
-                        )}
-                        {isIncident && (
-                          <span
-                            className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 flex-shrink-0"
-                            style={{
-                              background: isDark ? 'rgba(244,63,94,0.20)' : 'rgba(239,68,68,0.12)',
-                              color: isDark ? '#FDA4AF' : '#BE123C',
-                              border: isDark ? '1px solid rgba(244,63,94,0.35)' : '1px solid rgba(239,68,68,0.30)',
-                            }}
-                          >
-                            <AlertTriangle className="w-2.5 h-2.5" />
-                            <span>Incident</span>
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Prev / Next Arrows */}
-          <div className="flex items-center gap-0.5">
-            <button
-              id="prev-lesson-btn"
-              onClick={handlePrevLesson}
-              title="Previous Lesson"
-              disabled={currentChapterNum === 1 && currentLessonNum === 1}
-              className="w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-              style={{
-                background: isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)',
-                border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-                color: isDark ? '#CBD5E1' : '#334155',
-              }}
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <button
-              id="next-lesson-btn"
-              onClick={handleNextLesson}
-              title={
-                currentChapterNum === 12 && currentLessonNum === (chapterLessons.length || 6)
-                  ? 'Course Completed!'
-                  : isNextLessonUnlocked
-                  ? 'Next Lesson'
-                  : 'Locked: Complete current lesson first'
-              }
-              disabled={currentChapterNum === 12 && currentLessonNum === (chapterLessons.length || 6)}
-              className={`w-7 h-7 rounded-lg flex items-center justify-center transition-all duration-200 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
-                !isNextLessonUnlocked ? 'opacity-50 hover:opacity-100' : ''
-              }`}
-              style={{
-                background: isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)',
-                border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-                color: isDark ? (isNextLessonUnlocked ? '#CBD5E1' : '#64748B') : (isNextLessonUnlocked ? '#334155' : '#94A3B8'),
-              }}
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-
-          {/* Guest Sign-In CTA button */}
-          {!isAuthed && (
+          {/* Guests get one clear call to action */}
+          {mounted && !isAuthed && (
             <button
               id="topbar-signin-btn"
               onClick={() => setIsAuthModalOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold text-amber-500 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 transition-all shadow-xs cursor-pointer hover:scale-105 active:scale-95 flex-shrink-0"
+              className="hidden md:inline-flex items-center h-9 px-3 rounded-md bg-bf-accent text-bf-on-accent text-sm font-semibold hover:bg-bf-accent-hover"
             >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Sign In</span>
+              Sign in
             </button>
           )}
 
-          {/* User Profile Switcher */}
-          <div ref={userMenuRef} className="relative">
+          {/* Account */}
+          <div ref={userMenuRef} className="relative shrink-0">
             <button
               id="user-switcher-btn"
-              onClick={() => { setUserMenuOpen((o) => !o); setChapterOpen(false); setLessonOpen(false); setSettingsOpen(false); }}
-              title={isAuthed ? `Profile: ${currentUser?.name}` : 'Guest Profile'}
-              className="flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 cursor-pointer"
-              style={{
-                background: isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)',
-                border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-                color: isDark ? '#CBD5E1' : '#334155',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-              }}
+              onClick={openAccount}
+              aria-haspopup="dialog"
+              aria-expanded={userMenuOpen}
+              aria-label="Account and settings"
+              className="inline-flex items-center gap-2 h-9 pl-1.5 pr-2 rounded-md border border-bf-rule bg-bf-surface hover:bg-bf-surface-2"
             >
-              <UserAvatar user={isAuthed ? currentUser : null} size="xs" />
-              <span className="hidden xl:inline max-w-24 truncate font-medium">
+              <UserAvatar user={isAuthed ? currentUser : null} size="sm" />
+              <span className="hidden xl:block max-w-[8rem] truncate text-sm font-medium text-bf-ink">
                 {isAuthed ? currentUser?.name : 'Guest'}
               </span>
-              <ChevronDown className={`w-3 h-3 opacity-60 transition-transform ${userMenuOpen ? 'rotate-180' : ''}`} />
+              <Menu className="w-4 h-4 text-bf-muted lg:hidden" />
+              <ChevronDown className="hidden lg:block w-4 h-4 text-bf-muted" />
             </button>
 
             {userMenuOpen && (
-              <div
-                id="user-switcher-menu"
-                className="absolute right-0 top-full mt-2 w-72 rounded-2xl overflow-hidden animate-slide-down z-50 p-3 space-y-3"
-                style={{
-                  background: isDark ? 'rgba(11,15,23,0.95)' : 'rgba(255,255,255,0.95)',
-                  border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(203,213,225,0.80)',
-                  boxShadow: isDark ? '0 24px 60px rgba(0,0,0,0.60)' : '0 20px 50px rgba(15,23,42,0.12)',
-                  backdropFilter: 'blur(40px)',
-                }}
-              >
-                {!isAuthed ? (
-                  <>
-                    {/* Guest Header Card */}
-                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-100/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10">
-                      <div className="w-8 h-8 rounded-full bg-slate-400/20 dark:bg-slate-500/20 flex items-center justify-center text-slate-500 dark:text-slate-400 flex-shrink-0">
-                        <User className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                          <span>Guest Session</span>
-                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500">Local Only</span>
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          Progress saved in browser storage
-                        </div>
+              <>
+                <div className="fixed inset-0 top-14 bg-black/40 md:hidden" onClick={() => setUserMenuOpen(false)} />
+                <div
+                  id="account-panel"
+                  role="dialog"
+                  aria-label="Account and settings"
+                  className={`${panelBase} ${sheetPos} md:right-0 md:w-80 md:max-h-[calc(100vh-5rem)] overflow-y-auto`}
+                >
+                  {/* Identity */}
+                  <div className="flex items-center gap-3 p-4 border-b border-bf-rule">
+                    <UserAvatar user={isAuthed ? currentUser : null} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-bf-ink truncate">{isAuthed ? currentUser?.name : 'Guest'}</div>
+                      <div className="text-xs text-bf-muted">
+                        {isAuthed ? currentUser?.email || 'Signed in' : 'Progress is saved in this browser only'}
                       </div>
                     </div>
+                  </div>
 
-                    {/* Sign In CTA */}
-                    <button
-                      onClick={() => {
-                        setUserMenuOpen(false);
-                        setIsAuthModalOpen(true);
-                      }}
-                      className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
-                      style={{
-                        background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-                        boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
-                      }}
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                      <span>Sign In with Google or Email</span>
-                    </button>
-
-                    {/* Test Profiles Collapsible / Switcher (Preserved for local development) */}
-                    <div className="pt-2 border-t border-slate-200/60 dark:border-white/10">
-                      <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5 flex items-center justify-between px-1">
-                        <span>Developer Profiles</span>
-                        <span className="font-mono text-[9px]">Dev Mode</span>
+                  <dl className="grid grid-cols-3 text-center border-b border-bf-rule">
+                    {[
+                      ['XP', mounted ? totalXp.toLocaleString() : '0'],
+                      ['Level', String(mounted ? level : 1)],
+                      ['Streak', `${streak}d`],
+                    ].map(([k, v]) => (
+                      <div key={k} className="py-3">
+                        <dd className="text-sm font-semibold text-bf-ink tabular-nums">{v}</dd>
+                        <dt className="text-xs text-bf-muted">{k}</dt>
                       </div>
-                      <div className="space-y-1">
-                        {Object.values(DEFAULT_USERS).map((u) => (
+                    ))}
+                  </dl>
+
+                  {/* Views on small screens */}
+                  <div className="lg:hidden border-b border-bf-rule p-2 grid grid-cols-2 gap-2">
+                    <button onClick={() => goToView('lesson')} className={`h-10 rounded-md border text-sm font-medium ${viewActive('lesson') ? 'border-bf-accent text-bf-ink' : 'border-bf-rule text-bf-muted'}`}>Lesson</button>
+                    <button onClick={() => goToView('syllabus')} className={`h-10 rounded-md border text-sm font-medium ${viewActive('syllabus') ? 'border-bf-accent text-bf-ink' : 'border-bf-rule text-bf-muted'}`}>Syllabus</button>
+                  </div>
+
+                  <div className="p-2 border-b border-bf-rule">
+                    <button
+                      id="leaderboard-btn"
+                      onClick={() => { setDrawerTab('rankings'); setIsLeaderboardOpen(true); setUserMenuOpen(false); }}
+                      className="w-full flex items-center gap-3 px-2 h-10 rounded-md text-sm text-bf-ink hover:bg-bf-surface-2"
+                    >
+                      <Trophy className="w-4 h-4 text-bf-muted" /> Leaderboard
+                    </button>
+                    <button
+                      id="role-badge"
+                      onClick={() => { setDrawerTab('badges'); setIsLeaderboardOpen(true); setUserMenuOpen(false); }}
+                      className="w-full flex items-center gap-3 px-2 h-10 rounded-md text-sm text-bf-ink hover:bg-bf-surface-2"
+                    >
+                      <Award className="w-4 h-4 text-bf-muted" /> Badges
+                    </button>
+                    {isAuthed && (
+                      <Link
+                        href="/profile"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="w-full flex items-center gap-3 px-2 h-10 rounded-md text-sm text-bf-ink hover:bg-bf-surface-2"
+                      >
+                        <User className="w-4 h-4 text-bf-muted" /> Profile and progress
+                      </Link>
+                    )}
+                  </div>
+
+                  {/* Preferences */}
+                  <div className="p-4 space-y-4 border-b border-bf-rule">
+                    <div>
+                      <div className="text-xs font-medium text-bf-muted mb-2">Theme</div>
+                      <div role="radiogroup" aria-label="Theme" className="grid grid-cols-2 gap-2">
+                        {(['light', 'dark'] as const).map((t) => (
                           <button
-                            key={u.id}
-                            onClick={() => {
-                              switchUser(u.id);
-                              setUserMenuOpen(false);
-                            }}
-                            className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-xs transition-colors hover:bg-slate-100/60 dark:hover:bg-white/5 cursor-pointer"
+                            key={t}
+                            id={t === 'light' ? 'theme-daylight-btn' : 'theme-midnight-btn'}
+                            role="radio"
+                            aria-checked={theme === t}
+                            onClick={() => setTheme(t)}
+                            className={`inline-flex items-center justify-center gap-2 h-9 rounded-md border text-sm font-medium ${
+                              theme === t ? 'border-bf-accent text-bf-ink' : 'border-bf-rule text-bf-muted hover:text-bf-ink'
+                            }`}
                           >
-                            <div className="w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold text-white flex-shrink-0" style={{ background: u.avatarColor }}>
-                              {u.name[0]}
-                            </div>
-                            <span className="truncate flex-1 text-slate-700 dark:text-slate-300 font-medium">{u.name}</span>
-                            <span className="font-mono text-[10px] text-amber-500 font-bold">{u.totalXp} XP</span>
+                            {t === 'light' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+                            {t === 'light' ? 'Light' : 'Dark'}
                           </button>
                         ))}
                       </div>
                     </div>
-                  </>
-                ) : (
-                  <>
-                    {/* Authenticated User Header Card */}
-                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-100/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10">
-                      <UserAvatar user={currentUser} size="md" />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                          {currentUser?.name}
-                        </div>
-                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {currentUser?.email || 'Verified Account'}
-                        </div>
-                        <div className="text-[10px] font-mono text-amber-500 font-bold mt-0.5">
-                          {totalXp} XP • Level {currentUser?.level || 1} {currentUser?.role}
-                        </div>
-                      </div>
+                    <label className="flex items-center justify-between gap-3 text-sm text-bf-ink cursor-pointer">
+                      <span>Wrap long lines in the editor</span>
+                      <input
+                        id="wrap-on-btn"
+                        type="checkbox"
+                        role="switch"
+                        checked={editorWordWrap === 'on'}
+                        onChange={(e) => setEditorWordWrap(e.target.checked ? 'on' : 'off')}
+                        className="h-4 w-4 accent-[var(--bf-accent)]"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Account actions */}
+                  <div className="p-3">
+                    {isAuthed ? (
+                      <button
+                        onClick={handleSignOut}
+                        className="w-full inline-flex items-center justify-center gap-2 h-10 rounded-md border border-bf-rule text-sm font-medium text-bf-ink hover:bg-bf-surface-2"
+                      >
+                        <LogOut className="w-4 h-4" /> Sign out
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => { setUserMenuOpen(false); setIsAuthModalOpen(true); }}
+                        className="w-full h-10 rounded-md bg-bf-accent text-bf-on-accent text-sm font-semibold hover:bg-bf-accent-hover"
+                      >
+                        Sign in to save your progress
+                      </button>
+                    )}
+                  </div>
+
+                  {showDevProfiles && (
+                    <div className="p-3 border-t border-bf-rule">
+                      <div className="text-xs font-medium text-bf-muted mb-1">Local test profiles (development only)</div>
+                      {Object.values(DEFAULT_USERS).map((u) => (
+                        <button
+                          key={u.id}
+                          onClick={() => { switchUser(u.id); setUserMenuOpen(false); }}
+                          className="w-full flex items-center justify-between gap-2 px-2 h-9 rounded-md text-sm text-bf-ink hover:bg-bf-surface-2"
+                        >
+                          <span className="truncate">{u.name}</span>
+                          <span className="text-xs text-bf-muted tabular-nums">{u.totalXp} XP</span>
+                        </button>
+                      ))}
                     </div>
-
-                    {/* View Profile & Analytics Link */}
-                    <Link
-                      href="/profile"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold text-sky-600 dark:text-sky-400 bg-sky-500/10 hover:bg-sky-500/15 border border-sky-500/20 transition-colors"
-                    >
-                      <User className="w-3.5 h-3.5" />
-                      <span>View Profile & Analytics</span>
-                    </Link>
-
-                    {/* Cloud Sync Active Indicator */}
-                    <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
-                      <span className="truncate">Cloud Sync Active</span>
-                    </div>
-
-                    {/* Sign Out Button */}
-                    <button
-                      onClick={handleSignOut}
-                      className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-rose-500 dark:hover:text-rose-400 bg-slate-100/60 dark:bg-slate-800/60 hover:bg-rose-500/10 dark:hover:bg-rose-500/15 border border-slate-200/60 dark:border-white/10 transition-colors cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" />
-                      <span>Sign Out</span>
-                    </button>
-                  </>
-                )}
-              </div>
+                  )}
+                </div>
+              </>
             )}
           </div>
-
-          {/* ── SETTINGS POPOVER (Dual Theme, BEAM Status, Tester Mode, Reset) ── */}
-          <div ref={settingsRef} className="relative">
-            <button
-              id="settings-dropdown-btn"
-              onClick={() => {
-                setSettingsOpen((o) => !o);
-                setChapterOpen(false);
-                setLessonOpen(false);
-                setUserMenuOpen(false);
-              }}
-              title="Settings & System Status"
-              className="w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer hover:rotate-45"
-              style={{
-                background: settingsOpen
-                  ? (isDark ? 'rgba(139,92,246,0.30)' : 'rgba(139,92,246,0.15)')
-                  : (isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)'),
-                border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-                color: isDark ? '#CBD5E1' : '#334155',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.08)',
-              }}
-            >
-              <Settings className="w-4 h-4" />
-            </button>
-
-            {settingsOpen && (
-              <div
-                id="settings-popover-menu"
-                className="absolute right-0 top-full mt-2 w-80 rounded-2xl overflow-hidden animate-slide-down z-50 p-4 space-y-4"
-                style={{
-                  background: isDark ? 'rgba(11,15,23,0.96)' : 'rgba(255,255,255,0.98)',
-                  border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(203,213,225,0.80)',
-                  boxShadow: isDark ? '0 24px 60px rgba(0,0,0,0.70)' : '0 20px 50px rgba(15,23,42,0.15)',
-                  backdropFilter: 'blur(40px)',
-                }}
-              >
-                {/* Header */}
-                <div
-                  className="flex items-center justify-between border-b pb-2.5"
-                  style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)' }}
-                >
-                  <div className="flex items-center gap-2">
-                    <Settings className="w-4 h-4 text-purple-400" />
-                    <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
-                      Settings & Preferences
-                    </span>
-                  </div>
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-400">
-                    OTP 29
-                  </span>
-                </div>
-
-                {/* Learner Role & Badges Shelf Card */}
-                <button
-                  id="role-badge"
-                  suppressHydrationWarning
-                  onClick={() => {
-                    setDrawerTab('badges');
-                    setIsLeaderboardOpen(true);
-                    setSettingsOpen(false);
-                  }}
-                  className="w-full p-3 rounded-xl flex items-center justify-between transition-all cursor-pointer hover:border-purple-400/60 group text-left"
-                  style={{
-                    background: isDark ? 'rgba(139, 92, 246, 0.14)' : 'rgba(139, 92, 246, 0.08)',
-                    border: isDark ? '1px solid rgba(139, 92, 246, 0.35)' : '1px solid rgba(139, 92, 246, 0.25)',
-                  }}
-                  title="Click to view Badges & Trophies Shelf"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div
-                      className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                      style={{
-                        background: isDark ? 'rgba(139, 92, 246, 0.25)' : 'rgba(139, 92, 246, 0.18)',
-                        border: '1px solid rgba(139, 92, 246, 0.35)',
-                        color: '#A78BFA',
-                      }}
-                    >
-                      <Award className="w-4 h-4 text-purple-400" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">
-                          Lv{mounted ? level : 1}
-                        </span>
-                        <span className="text-xs font-bold truncate" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
-                          {mounted ? role : 'BEAM Newcomer'}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-purple-400/90 font-medium truncate flex items-center gap-1 mt-0.5">
-                        <span>View Badges & Trophy Shelf</span>
-                      </div>
-                    </div>
-                  </div>
-                  <ChevronRight className="w-4 h-4 text-purple-400 opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all flex-shrink-0" />
-                </button>
-
-                {/* Appearance / Theme Toggle */}
-                <div>
-                  <div className="text-[11px] font-semibold mb-2" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-                    Appearance Theme
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      id="theme-daylight-btn"
-                      onClick={() => setTheme('light')}
-                      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${!isDark ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
-                      style={{
-                        background: !isDark ? 'rgba(245, 158, 11, 0.12)' : 'rgba(255,255,255,0.05)',
-                        borderColor: !isDark ? 'rgba(245, 158, 11, 0.40)' : 'transparent',
-                        color: !isDark ? '#D97706' : '#94A3B8',
-                      }}
-                    >
-                      <Sun className="w-4 h-4 text-amber-500" />
-                      <span>Daylight Glass</span>
-                    </button>
-                    <button
-                      id="theme-midnight-btn"
-                      onClick={() => setTheme('dark')}
-                      className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${isDark ? 'border shadow-xs' : 'opacity-60 hover:opacity-100'}`}
-                      style={{
-                        background: isDark ? 'rgba(139, 92, 246, 0.20)' : 'rgba(15,23,42,0.05)',
-                        borderColor: isDark ? 'rgba(139, 92, 246, 0.40)' : 'transparent',
-                        color: isDark ? '#C4B5FD' : '#64748B',
-                      }}
-                    >
-                      <Moon className="w-4 h-4 text-purple-400" />
-                      <span>Midnight Glass</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Editor Word Wrap Toggle */}
-                <EditorWordWrapToggle
-                  editorWordWrap={editorWordWrap}
-                  setEditorWordWrap={setEditorWordWrap}
-                  isDark={isDark}
-                />
-
-                {/* Account & Profile Link */}
-                <div className="pt-2 border-t" style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)' }}>
-                  <Link
-                    href="/profile"
-                    onClick={() => setSettingsOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100/70 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-slate-200/60 dark:border-white/10 transition-colors"
-                  >
-                    <User className="w-3.5 h-3.5 text-sky-500" />
-                    <span>Manage Profile & Analytics</span>
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* ── MOBILE RIGHT ZONE: Compact Lesson Arrows + Menu Toggle ─────────────────────── */}
-        <div className="flex md:hidden items-center gap-1.5 flex-shrink-0">
-          <button
-            id="mobile-prev-lesson-btn"
-            onClick={handlePrevLesson}
-            title="Previous Lesson"
-            disabled={currentChapterNum === 1 && currentLessonNum === 1}
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
-            style={{
-              background: isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)',
-              border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-              color: isDark ? '#CBD5E1' : '#334155',
-            }}
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-          <button
-            id="mobile-next-lesson-btn"
-            onClick={handleNextLesson}
-            title={
-              currentChapterNum === 12 && currentLessonNum === (chapterLessons.length || 6)
-                ? 'Course Completed!'
-                : isNextLessonUnlocked
-                ? 'Next Lesson'
-                : 'Locked: Complete current lesson first'
-            }
-            disabled={currentChapterNum === 12 && currentLessonNum === (chapterLessons.length || 6)}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
-              !isNextLessonUnlocked ? 'opacity-50 hover:opacity-100' : ''
-            }`}
-            style={{
-              background: isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)',
-              border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-              color: isDark ? (isNextLessonUnlocked ? '#CBD5E1' : '#64748B') : (isNextLessonUnlocked ? '#334155' : '#94A3B8'),
-            }}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-
-          <button
-            id="mobile-menu-btn"
-            onClick={() => setMobileMenuOpen((o) => !o)}
-            aria-label="Toggle navigation menu"
-            className="w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-200 cursor-pointer"
-            style={{
-              background: mobileMenuOpen
-                ? (isDark ? 'rgba(139,92,246,0.30)' : 'rgba(139,92,246,0.15)')
-                : (isDark ? 'rgba(30,41,59,0.70)' : 'rgba(255,255,255,0.75)'),
-              border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(255,255,255,0.85)',
-              color: isDark ? '#C4B5FD' : '#7C3AED',
-            }}
-          >
-            {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
         </div>
       </header>
 
-      {/* ── MOBILE SLIDE-OVER MENU DRAWER ────────────────────────────────────── */}
-      {mobileMenuOpen && (
-        <div
-          id="mobile-menu-drawer"
-          className="fixed inset-0 top-14 z-50 flex flex-col md:hidden animate-fade-in overflow-y-auto"
-          style={{
-            background: isDark ? 'rgba(11,15,23,0.96)' : 'rgba(248,250,252,0.96)',
-            backdropFilter: 'blur(32px)',
-            WebkitBackdropFilter: 'blur(32px)',
-          }}
-        >
-          {/* Drawer Profile & Gamified Stats (No duplicate XP, single close control) */}
-          <div
-            className="p-4 border-b flex items-center justify-between"
-            style={{ borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)' }}
-          >
-            <div className="flex items-center gap-2 flex-wrap">
-              {/* Streak Badge */}
-              <div
-                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold"
-                style={{
-                  background: 'linear-gradient(135deg, rgba(239,68,68,0.18) 0%, rgba(249,115,22,0.12) 100%)',
-                  border: '1px solid rgba(239,68,68,0.35)',
-                  color: '#F97316',
-                }}
-              >
-                <Flame className="w-3.5 h-3.5 fill-orange-500" />
-                <span>{currentUser?.streakDays || 1}d Streak</span>
-              </div>
-
-              {/* Level & Role Pill */}
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setDrawerTab('badges');
-                  setIsLeaderboardOpen(true);
-                }}
-                className="px-2.5 py-1 rounded-full text-xs font-semibold cursor-pointer transition-all"
-                style={{
-                  background: isDark ? 'rgba(139,92,246,0.18)' : 'rgba(139,92,246,0.10)',
-                  border: '1px solid rgba(139,92,246,0.30)',
-                  color: '#8B5CF6',
-                }}
-              >
-                Lv{mounted ? level : 1} · {mounted ? role : 'Apprentice'}
-              </button>
-            </div>
-          </div>
-
-          {/* View Switcher Links */}
-          <div
-            className="p-3 border-b flex items-center gap-2"
-            style={{ borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)' }}
-          >
-            <button
-              onClick={() => {
-                setBootDevView('lesson');
-                setMobileMenuOpen(false);
-                router.push(`/learn/${activeExerciseId || 'ch01-l01'}`);
-              }}
-              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-              style={{
-                background: bootDevView === 'lesson'
-                  ? (isDark ? 'rgba(139,92,246,0.25)' : 'rgba(139,92,246,0.12)')
-                  : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'),
-                color: bootDevView === 'lesson' ? '#8B5CF6' : (isDark ? '#CBD5E1' : '#334155'),
-              }}
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Lesson Workspace</span>
-            </button>
-            <button
-              onClick={() => {
-                setBootDevView('syllabus');
-                setMobileMenuOpen(false);
-                router.push('/syllabus');
-              }}
-              className="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer"
-              style={{
-                background: bootDevView === 'syllabus'
-                  ? (isDark ? 'rgba(139,92,246,0.25)' : 'rgba(139,92,246,0.12)')
-                  : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'),
-                color: bootDevView === 'syllabus' ? '#8B5CF6' : (isDark ? '#CBD5E1' : '#334155'),
-              }}
-            >
-              <Compass className="w-4 h-4" />
-              <span>Course Syllabus</span>
-            </button>
-          </div>
-
-          {/* Quick Settings Bar in Mobile */}
-          <div
-            className="p-3 border-b space-y-3"
-            style={{ borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)' }}
-          >
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                onClick={toggleTheme}
-                className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                style={{
-                  background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-                  color: isDark ? '#F59E0B' : '#475569',
-                  border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
-                }}
-              >
-                {isDark ? <Sun className="w-3.5 h-3.5 text-amber-500" /> : <Moon className="w-3.5 h-3.5 text-purple-400" />}
-                <span>{isDark ? 'Daylight' : 'Midnight'}</span>
-              </button>
-
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  setIsLeaderboardOpen(true);
-                }}
-                className="flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold text-amber-500 transition-all cursor-pointer"
-                style={{
-                  background: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)',
-                  border: isDark ? '1px solid rgba(245, 158, 11, 0.30)' : '1px solid rgba(245, 158, 11, 0.20)',
-                }}
-              >
-                <Trophy className="w-3.5 h-3.5 text-amber-500" />
-                <span>Leaderboard</span>
-              </button>
-            </div>
-
-            <EditorWordWrapToggle
-              editorWordWrap={editorWordWrap}
-              setEditorWordWrap={setEditorWordWrap}
-              isDark={isDark}
-              idPrefix="mobile-"
-            />
-          </div>
-
-          {/* Mobile Profile & Session Card */}
-          <div className="p-3 border-b space-y-2.5" style={{ borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)' }}>
-            {!isAuthed ? (
-              <>
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-100/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10">
-                  <div className="w-8 h-8 rounded-full bg-slate-400/20 dark:bg-slate-500/20 flex items-center justify-center text-slate-500 dark:text-slate-400 flex-shrink-0">
-                    <User className="w-4 h-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                      <span>Guest Session</span>
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-500">Local Only</span>
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      Progress saved in browser storage
-                    </div>
-                  </div>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    setIsAuthModalOpen(true);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer transition-all active:scale-[0.98]"
-                  style={{
-                    background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-                    boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
-                  }}
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                  <span>Sign In with Google or Email (Free)</span>
-                </button>
-
-              </>
-            ) : (
-              <>
-                <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-100/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10">
-                  <UserAvatar user={currentUser} size="md" />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {currentUser?.name}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {currentUser?.email || 'Verified Account'}
-                    </div>
-                    <div className="text-[10px] font-mono text-amber-500 font-bold">
-                      {totalXp} XP • Level {currentUser?.level || 1} {currentUser?.role}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
-                  <span className="truncate">Cloud Sync Active</span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2 pt-1">
-                  <Link
-                    href="/profile"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold text-sky-600 dark:text-sky-400 bg-sky-500/10 border border-sky-500/20"
-                  >
-                    <User className="w-3.5 h-3.5" />
-                    <span>Profile</span>
-                  </Link>
-                  <button
-                    onClick={handleSignOut}
-                    className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold text-rose-500 bg-rose-500/10 border border-rose-500/20 cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>Sign Out</span>
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-
-          {/* Chapter Selector Ribbon */}
-          <div className="p-3 border-b" style={{ borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)' }}>
-            <div className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
-              Select Chapter
-            </div>
-            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-              {CHAPTERS.map((ch) => {
-                const isSelected = ch.num === currentChapterNum;
-                const isUnlocked = checkLessonAccess(ch.num, 1, completedLevelIds, devModeUnlockedAll, isAuthed).isUnlocked;
-                return (
-                  <button
-                    key={ch.num}
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      handleSelectChapter(ch.num);
-                    }}
-                    className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-                    style={{
-                      background: isSelected
-                        ? (isDark ? 'rgba(139,92,246,0.30)' : 'rgba(139,92,246,0.15)')
-                        : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.05)'),
-                      color: isSelected ? '#A78BFA' : (isDark ? '#94A3B8' : '#64748B'),
-                      border: isSelected ? '1px solid rgba(139,92,246,0.40)' : '1px solid transparent',
-                      opacity: isUnlocked ? 1 : 0.60,
-                    }}
-                  >
-                    <span>CH{ch.num}</span>
-                    {!isUnlocked && <Lock className="w-2.5 h-2.5" />}
-                    {ch.num === 12 && isUnlocked && (
-                      <span className="text-[10px] px-1 rounded bg-amber-500/20 text-amber-500">Capstone</span>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Chapter Lessons List */}
-          <div className="p-3 flex-1 overflow-y-auto">
-            <div className="text-[11px] font-bold uppercase tracking-wider mb-2" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
-              CH{currentChapterNum}: {currentChapter?.title} Lessons
-            </div>
-            <div className="space-y-1">
-              {chapterLessons.map((lessonTitle, idx) => {
-                const lessonNum = idx + 1;
-                const isSelected = lessonNum === currentLessonNum;
-                const lessonObj = ALL_CURRICULUM_CHAPTERS[currentChapterNum]?.[idx];
-                const isCompleted = lessonObj ? isLessonDone(lessonObj.id) : false;
-                const isUnlocked = isCompleted || checkLessonAccess(currentChapterNum, lessonNum, completedLevelIds, devModeUnlockedAll, isAuthed).isUnlocked;
-                return (
-                  <button
-                    key={lessonNum}
-                    onClick={() => {
-                      if (!isUnlocked) return;
-                      setMobileMenuOpen(false);
-                      handleSelectLesson(lessonNum);
-                    }}
-                    disabled={!isUnlocked}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                    style={{
-                      background: isSelected
-                        ? (isDark ? 'rgba(16,185,129,0.18)' : 'rgba(16,185,129,0.10)')
-                        : (isDark ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)'),
-                      border: isSelected
-                        ? '1px solid rgba(16,185,129,0.35)'
-                        : '1px solid transparent',
-                    }}
-                  >
-                    <div
-                      className="w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 text-xs font-bold"
-                      style={{
-                        background: isCompleted
-                          ? '#10B981'
-                          : isSelected
-                          ? (isDark ? '#34D399' : '#10B981')
-                          : (isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)'),
-                        color: isCompleted || isSelected ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B'),
-                      }}
-                    >
-                      {isCompleted ? <CheckCircle2 className="w-3.5 h-3.5" /> : lessonNum}
-                    </div>
-                    <span
-                      className="text-sm font-medium flex-1 break-words leading-snug text-left"
-                      style={{ color: isSelected ? (isDark ? '#F8FAFC' : '#020617') : (isDark ? '#CBD5E1' : '#334155') }}
-                    >
-                      {lessonTitle}
-                    </span>
-                    {!isUnlocked && <Lock className="w-3 h-3 text-slate-500 flex-shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── MOUNTED MODALS & DRAWERS ───────────────────────────────────────── */}
+      {/* ── Modals and drawers ─────────────────────────────────────────────── */}
       <LeaderboardDrawer
         isOpen={isLeaderboardOpen}
         currentUserId={currentUser?.id || 'user_alpha'}
@@ -1598,11 +842,7 @@ export function BootDevTopBar() {
         />
       )}
 
-      {/* Neon Auth Modal */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </>
   );
 }

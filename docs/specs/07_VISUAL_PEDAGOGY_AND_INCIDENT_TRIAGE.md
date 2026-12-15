@@ -20,11 +20,11 @@
 Located at `apps/web-ide/src/components/pedagogy/BeamConceptVisualizer.tsx`.
 - **Controls Header:** Scene Icon + Title, Step Pill (`Step {n} of 4`), `[ ◀ Prev ]`, `[ Next ▶ ]`, `[ ↺ Reset ]`, and a `[ Hide / Show ]` collapse toggle so the user can collapse the diagram while coding if desired.
 - **Zero Auto-Looping Motion:** Diagrams only transition when the user clicks a step button.
-- **Theme Aware:** Uses crisp slate/white glass tokens in Light Mode and glowing translucent slate/emerald/violet tokens in Dark Mode.
+- **Theme Aware:** Uses the Spec 02 design tokens in both Light and Dark Mode.
 
 ### The 15 Mandatory Scenes (`VisualSceneId`):
 1. `'xmpp_5_module_capstone_arch'` (**Chapter 12 Capstone & XMPP Overview — Replaces the ASCII Diagram!**):
-   - Renders a sleek, interactive 5-node SVG/Glass architecture diagram of the BeamForge XMPP Server:
+   - Renders a sleek, interactive 5-node SVG architecture diagram of the BeamForge XMPP Server:
      - Top Supervisor Node: `xmpp_sup` (`rest_for_one` Violet badge)
      - Middle Core Nodes: `xmpp_session_registry` (Amber ETS Table badge) $\leftrightarrow$ `xmpp_router` (Emerald Dispatcher badge)
      - Connection & Framing Pipeline: `TCP Socket` $\rightarrow$ `xmpp_stream_parser` (Binary Framer) $\rightarrow$ `xmpp_c2s_statem` (4-State FSM)
@@ -72,7 +72,7 @@ Located at `apps/web-ide/src/components/pedagogy/BeamConceptVisualizer.tsx`.
 
 ## 3. `<BeamFootprintCard/>` & Go Orchestrator Telemetry
 - `services/orchestrator/internal/bridge/erl_runner.go` captures real OTP 29 process metrics (`peak_stack_words`, `heap_words`, `reductions`, `sub_binary_leak_free`, `tco_verified`) and returns them in `beam_footprint` on both `POST /api/v1/run` and `POST /api/v1/verify`.
-- `BeamFootprintCard.tsx` renders these 4 metrics as a compact glass telemetry strip across desktop and mobile (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-4`) at the top of the bottom results drawer using Lucide `Activity` and `Zap` icons, displaying conditional `0 Pinned` vs `Active Leak` ProcBin status driven by `leakFree`.
+- `BeamFootprintCard.tsx` renders these 4 metrics as a compact telemetry strip across desktop and mobile (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-4`) at the top of the bottom results drawer using Lucide `Activity` and `Zap` icons, displaying conditional `0 Pinned` vs `Active Leak` ProcBin status driven by `leakFree`.
 
 ---
 

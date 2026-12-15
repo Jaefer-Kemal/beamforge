@@ -24,7 +24,7 @@ export const COURSE_WORLDS: CourseWorld[] = [
     subtitle: 'Immutable Terms, Tail-Call Optimization & Binary Wire Protocol Craft',
     description:
       'Master pattern matching, accumulator loops, bit syntax packing, and sub-binary memory leak prevention directly on the BEAM heap.',
-    accentColor: '#10B981',
+    accentColor: '#2f7d4f',
     gradient: 'from-emerald-500 to-teal-400',
     iconName: 'Binary',
     rankReward: 'Functional Craftsman',
@@ -37,7 +37,7 @@ export const COURSE_WORLDS: CourseWorld[] = [
     subtitle: 'Isolated Processes, Asynchronous Message Passing, Links & Monitors',
     description:
       'Spawn tens of thousands of isolated BEAM processes, master selective receive mailboxes, bidirectional links, and monitor DOWN signals.',
-    accentColor: '#6366F1',
+    accentColor: '#66716a',
     gradient: 'from-indigo-600 to-blue-500',
     iconName: 'GitFork',
     rankReward: 'Concurrency Artisan',
@@ -50,7 +50,7 @@ export const COURSE_WORLDS: CourseWorld[] = [
     subtitle: 'gen_server, Supervision Trees & Shared ETS Tables',
     description:
       'Architect industrial-grade OTP systems: call/cast contracts, one_for_one supervision restart strategies, and crash-resilient ETS tables.',
-    accentColor: '#8B5CF6',
+    accentColor: '#66716a',
     gradient: 'from-violet-600 to-purple-500',
     iconName: 'ShieldCheck',
     rankReward: 'OTP Systems Architect',
@@ -63,7 +63,7 @@ export const COURSE_WORLDS: CourseWorld[] = [
     subtitle: 'Non-Blocking Sockets, Acceptor Pools & Live XMPP Wire Framing',
     description:
       'Build high-throughput TCP socket listeners, handle packet fragmentation, backpressure flow control, and stream XML stanzas.',
-    accentColor: '#007AFF',
+    accentColor: '#3a433e',
     gradient: 'from-sky-600 to-cyan-500',
     iconName: 'Radio',
     rankReward: 'Network Systems Engineer',
@@ -76,7 +76,7 @@ export const COURSE_WORLDS: CourseWorld[] = [
     subtitle: 'Production Real-Time Chat Server Built from Scratch',
     description:
       'Unify parser, session ETS, connection state machines, router, and supervisor tree into a battle-tested distributed XMPP telecom engine.',
-    accentColor: '#F59E0B',
+    accentColor: '#a90533',
     gradient: 'from-amber-500 to-orange-500',
     iconName: 'Globe',
     rankReward: 'BEAM Grandmaster',

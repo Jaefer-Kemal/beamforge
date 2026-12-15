@@ -138,7 +138,7 @@ export function AuthModal({
         isGuest: false,
         role: existingProfile?.role || 'BEAM Newcomer',
         level: existingProfile?.level || 1,
-        avatarColor: existingProfile?.avatarColor || '#3B82F6',
+        avatarColor: existingProfile?.avatarColor || '#66716a',
         bio: existingProfile?.bio || 'Exploring Erlang & OTP on the interactive BEAM platform.',
         completedLevelIds: existingProfile?.completedLevelIds || [],
         totalXp: existingProfile?.totalXp || 0,
@@ -161,22 +161,22 @@ export function AuthModal({
   };
 
   return (
-    <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-[999999] flex items-center justify-center p-4 bg-black/75 animate-fade-in">
       <div
         className="w-full max-w-md rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-scale-up"
         style={{
-          background: isDark ? 'rgba(15, 23, 42, 0.96)' : 'rgba(255, 255, 255, 0.98)',
-          border: isDark ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(245, 158, 11, 0.30)',
+          background: isDark ? 'rgba(26, 36, 32, 0.96)' : 'rgba(255, 255, 255, 0.98)',
+          border: isDark ? '1px solid rgba(169, 5, 51, 0.35)' : '1px solid rgba(169, 5, 51, 0.30)',
           boxShadow: isDark
-            ? '0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(245, 158, 11, 0.20)'
-            : '0 20px 50px rgba(0, 0, 0, 0.12), 0 0 30px rgba(245, 158, 11, 0.12)',
+            ? '0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(169, 5, 51, 0.20)'
+            : '0 20px 50px rgba(0, 0, 0, 0.12), 0 0 30px rgba(169, 5, 51, 0.12)',
         }}
       >
         {/* Close Button */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.05)' }}
+          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(26, 36, 32, 0.05)' }}
           aria-label="Close"
         >
           <X className="w-4 h-4" />
@@ -187,9 +187,9 @@ export function AuthModal({
           <div
             className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-inner"
             style={{
-              background: 'rgba(245, 158, 11, 0.15)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              color: '#F59E0B',
+              background: 'rgba(169, 5, 51, 0.15)',
+              border: '1px solid rgba(169, 5, 51, 0.35)',
+              color: '#a90533',
             }}
           >
             <Sparkles className="w-5 h-5 text-amber-500" />
@@ -224,8 +224,8 @@ export function AuthModal({
           className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl text-xs font-bold transition-all cursor-pointer shadow-sm border hover:brightness-105 active:scale-[0.99] disabled:opacity-50"
           style={{
             background: isDark ? 'rgba(255, 255, 255, 0.08)' : '#FFFFFF',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(15, 23, 42, 0.12)',
-            color: isDark ? '#FFFFFF' : '#0F172A',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.15)' : 'rgba(26, 36, 32, 0.12)',
+            color: isDark ? '#FFFFFF' : '#1a2420',
           }}
         >
           {socialLoading ? (
@@ -249,8 +249,8 @@ export function AuthModal({
           <span
             className="relative px-3 text-[11px] font-semibold uppercase tracking-wider"
             style={{
-              background: isDark ? '#0F172A' : '#FFFFFF',
-              color: isDark ? '#64748B' : '#94A3B8',
+              background: isDark ? '#1a2420' : '#FFFFFF',
+              color: isDark ? '#66716a' : '#9aa59d',
             }}
           >
             or with email
@@ -316,8 +316,8 @@ export function AuthModal({
             disabled={loading || socialLoading}
             className="w-full mt-2 flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white transition-all cursor-pointer shadow-md hover:brightness-110 active:scale-[0.99] disabled:opacity-50"
             style={{
-              background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-              boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
+              background: '#a90533',
+              boxShadow: '0 4px 14px rgba(169, 5, 51, 0.35)',
             }}
           >
             {loading ? (

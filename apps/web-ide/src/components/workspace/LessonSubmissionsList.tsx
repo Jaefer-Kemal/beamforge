@@ -52,15 +52,15 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
       <div
         className="flex items-center justify-between p-3.5 rounded-xl mb-4"
         style={{
-          background: isDark ? 'rgba(15, 23, 42, 0.45)' : 'rgba(248, 250, 252, 0.85)',
-          border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
+          background: isDark ? 'rgba(26, 36, 32, 0.45)' : 'rgba(246, 247, 243, 0.85)',
+          border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(26, 36, 32, 0.08)',
         }}
       >
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-amber-500" />
           <span
             className="text-xs font-bold uppercase tracking-wider"
-            style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}
+            style={{ color: isDark ? '#dde1d9' : '#26302b' }}
           >
             Submission History
           </span>
@@ -69,8 +69,8 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
           <span
             className="px-2 py-0.5 rounded-md font-semibold"
             style={{
-              background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)',
-              color: isDark ? '#94A3B8' : '#64748B',
+              background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)',
+              color: isDark ? '#9aa59d' : '#66716a',
             }}
           >
             {submissions.length} {submissions.length === 1 ? 'Attempt' : 'Attempts'}
@@ -79,8 +79,8 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
             <span
               className="px-2 py-0.5 rounded-md font-semibold flex items-center gap-1"
               style={{
-                background: 'rgba(16, 185, 129, 0.15)',
-                color: '#10B981',
+                background: 'rgba(47, 125, 79, 0.15)',
+                color: '#2f7d4f',
               }}
             >
               <CheckCircle2 className="w-3 h-3" />
@@ -98,7 +98,7 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
               key={i}
               className="h-20 rounded-xl animate-pulse"
               style={{
-                background: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(15, 23, 42, 0.03)',
+                background: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(26, 36, 32, 0.03)',
               }}
             />
           ))}
@@ -111,28 +111,28 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
           id="empty-submissions-card"
           className="my-auto text-center py-12 px-6 rounded-2xl border"
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.30)' : 'rgba(248, 250, 252, 0.50)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
+            background: isDark ? 'rgba(26, 36, 32, 0.30)' : 'rgba(246, 247, 243, 0.50)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)',
           }}
         >
           <div
             className="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center mb-3"
             style={{
-              background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)',
-              color: isDark ? '#94A3B8' : '#64748B',
+              background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(26, 36, 32, 0.04)',
+              color: isDark ? '#9aa59d' : '#66716a',
             }}
           >
             <History className="w-6 h-6 opacity-60" />
           </div>
           <h4
             className="text-sm font-bold mb-1"
-            style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}
+            style={{ color: isDark ? '#eceee8' : '#1a2420' }}
           >
             No Submissions Yet
           </h4>
           <p
             className="text-xs max-w-xs mx-auto leading-relaxed"
-            style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+            style={{ color: isDark ? '#9aa59d' : '#66716a' }}
           >
             Run or Submit your solution to test your code against the AST verifier and full test suite. Every attempt is recorded here.
           </p>
@@ -152,13 +152,13 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
               onClick={() => onSelectSubmission(sub)}
               className="group p-3.5 rounded-xl border transition-all duration-200 cursor-pointer hover:scale-[1.008] relative overflow-hidden"
               style={{
-                background: isDark ? 'rgba(15, 23, 42, 0.55)' : 'rgba(255, 255, 255, 0.85)',
+                background: isDark ? 'rgba(26, 36, 32, 0.55)' : 'rgba(255, 255, 255, 0.85)',
                 borderColor: isAccepted
-                  ? (isDark ? 'rgba(16, 185, 129, 0.25)' : 'rgba(16, 185, 129, 0.35)')
-                  : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'),
+                  ? (isDark ? 'rgba(47, 125, 79, 0.25)' : 'rgba(47, 125, 79, 0.35)')
+                  : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)'),
                 boxShadow: isDark
                   ? '0 4px 16px rgba(0, 0, 0, 0.20)'
-                  : '0 2px 8px rgba(15, 23, 42, 0.04)',
+                  : '0 2px 8px rgba(26, 36, 32, 0.04)',
               }}
             >
               <div className="flex items-center justify-between gap-3">
@@ -168,15 +168,15 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
                     className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
                     style={{
                       background: isAccepted
-                        ? 'rgba(16, 185, 129, 0.15)'
+                        ? 'rgba(47, 125, 79, 0.15)'
                         : isCompileError
-                        ? 'rgba(239, 68, 68, 0.15)'
-                        : 'rgba(245, 158, 11, 0.15)',
+                        ? 'rgba(196, 50, 31, 0.15)'
+                        : 'rgba(169, 5, 51, 0.15)',
                       color: isAccepted
-                        ? '#10B981'
+                        ? '#2f7d4f'
                         : isCompileError
-                        ? '#EF4444'
-                        : '#F59E0B',
+                        ? '#c4321f'
+                        : '#a90533',
                     }}
                   >
                     {isAccepted ? (
@@ -194,23 +194,23 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
                         className="text-xs font-bold"
                         style={{
                           color: isAccepted
-                            ? '#10B981'
+                            ? '#2f7d4f'
                             : isCompileError
-                            ? '#EF4444'
-                            : '#F59E0B',
+                            ? '#c4321f'
+                            : '#a90533',
                         }}
                       >
                         {isAccepted ? 'Accepted' : isCompileError ? 'Compile Error' : 'Tests Failed'}
                       </span>
                       <span
                         className="text-xs font-mono font-semibold"
-                        style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+                        style={{ color: isDark ? '#9aa59d' : '#66716a' }}
                       >
                         {sub.score}/100
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 mt-1 text-[11px] font-mono" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
+                    <div className="flex items-center gap-2 mt-1 text-[11px] font-mono" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
                         {sub.durationMs}ms
@@ -226,8 +226,8 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
                   <span
                     className="hidden sm:inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-md opacity-0 group-hover:opacity-100 transition-opacity"
                     style={{
-                      background: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
-                      color: isDark ? '#E2E8F0' : '#1E293B',
+                      background: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.06)',
+                      color: isDark ? '#dde1d9' : '#26302b',
                     }}
                   >
                     Inspect Code
@@ -235,8 +235,8 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
                   <div
                     className="w-7 h-7 rounded-lg flex items-center justify-center transition-colors"
                     style={{
-                      background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)',
-                      color: isDark ? '#CBD5E1' : '#475569',
+                      background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(26, 36, 32, 0.04)',
+                      color: isDark ? '#c6ccc2' : '#515b55',
                     }}
                   >
                     <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -246,7 +246,7 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
 
               {/* Stages Summary Pills */}
               {sub.stagesSummary && sub.stagesSummary.length > 0 && (
-                <div className="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)' }}>
+                <div className="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)' }}>
                   {sub.stagesSummary.map((stg) => {
                     const isStageOk = stg.status === 'passed';
                     return (
@@ -255,9 +255,9 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
                         className="text-[10px] font-semibold px-1.5 py-0.5 rounded flex items-center gap-1"
                         style={{
                           background: isStageOk
-                            ? (isDark ? 'rgba(16, 185, 129, 0.10)' : 'rgba(16, 185, 129, 0.08)')
-                            : (isDark ? 'rgba(239, 68, 68, 0.10)' : 'rgba(239, 68, 68, 0.08)'),
-                          color: isStageOk ? '#10B981' : '#EF4444',
+                            ? (isDark ? 'rgba(47, 125, 79, 0.10)' : 'rgba(47, 125, 79, 0.08)')
+                            : (isDark ? 'rgba(196, 50, 31, 0.10)' : 'rgba(196, 50, 31, 0.08)'),
+                          color: isStageOk ? '#2f7d4f' : '#c4321f',
                         }}
                       >
                         {isStageOk ? (

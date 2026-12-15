@@ -21,12 +21,12 @@ export interface BeamAvatarPreset {
 }
 
 export const PRESET_BEAM_AVATARS: BeamAvatarPreset[] = [
-  { id: 'beam-node', name: 'BEAM Node', icon: Cpu, color: '#38BDF8', bg: 'rgba(56, 189, 248, 0.15)' },
-  { id: 'supervisor', name: 'OTP Supervisor', icon: GitBranch, color: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.15)' },
-  { id: 'actor-mailbox', name: 'Actor Mailbox', icon: Mail, color: '#F59E0B', bg: 'rgba(245, 158, 11, 0.15)' },
-  { id: 'nine-nines', name: 'Nine Nines', icon: Shield, color: '#10B981', bg: 'rgba(16, 185, 129, 0.15)' },
-  { id: 'bytecode', name: 'Bytecode Engine', icon: Binary, color: '#EC4899', bg: 'rgba(236, 72, 153, 0.15)' },
-  { id: 'concurrency', name: 'Actor Core', icon: Zap, color: '#EAB308', bg: 'rgba(234, 179, 8, 0.15)' },
+  { id: 'beam-node', name: 'BEAM Node', icon: Cpu, color: '#9aa59d', bg: 'rgba(154, 165, 157, 0.15)' },
+  { id: 'supervisor', name: 'OTP Supervisor', icon: GitBranch, color: '#66716a', bg: 'rgba(102, 113, 106, 0.15)' },
+  { id: 'actor-mailbox', name: 'Actor Mailbox', icon: Mail, color: '#a90533', bg: 'rgba(169, 5, 51, 0.15)' },
+  { id: 'nine-nines', name: 'Nine Nines', icon: Shield, color: '#2f7d4f', bg: 'rgba(47, 125, 79, 0.15)' },
+  { id: 'bytecode', name: 'Bytecode Engine', icon: Binary, color: '#66716a', bg: 'rgba(102, 113, 106, 0.15)' },
+  { id: 'concurrency', name: 'Actor Core', icon: Zap, color: '#8a5a00', bg: 'rgba(138, 90, 0, 0.15)' },
 ];
 
 export interface UserAvatarProps {
@@ -88,7 +88,7 @@ export function UserAvatar({
     return (
       <div
         className={`${cfg.container} ${roundedClass} flex items-center justify-center font-bold text-white flex-shrink-0 shadow-xs ${cfg.text} ${className}`}
-        style={{ background: user.avatarColor || '#3B82F6' }}
+        style={{ background: user.avatarColor || '#66716a' }}
         title={user.name}
       >
         {initial}

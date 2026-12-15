@@ -83,12 +83,12 @@ export const BeamGraphObserver: React.FC = () => {
       onWheel={handleWheel}
       className="relative w-full h-full bg-slate-50/90 overflow-hidden select-none cursor-grab active:cursor-grabbing"
       style={{
-        backgroundImage: 'radial-gradient(circle, #cbd5e1 1px, transparent 1px)',
+        backgroundImage: '#c6ccc2',
         backgroundSize: '24px 24px',
       }}
     >
       {/* Top Header Bar */}
-      <div className="absolute top-3 left-4 z-10 flex items-center space-x-2 bg-white/85 backdrop-blur-xl px-3 py-1.5 rounded-xl border border-white/80 text-xs font-mono shadow-sm">
+      <div className="absolute top-3 left-4 z-10 flex items-center space-x-2 bg-white/85 px-3 py-1.5 rounded-xl border border-white/80 text-xs font-mono shadow-sm">
         <div className="flex items-center space-x-1.5 text-ios-blue">
           <Radio className="w-3.5 h-3.5 animate-pulse" />
           <span className="font-semibold tracking-wide">BEAM Observer</span>
@@ -104,7 +104,7 @@ export const BeamGraphObserver: React.FC = () => {
       </div>
 
       {/* Floating Controls (Zoom / Center) */}
-      <div className="absolute top-3 right-4 z-10 flex items-center space-x-1 bg-white/85 backdrop-blur-xl p-1 rounded-xl border border-white/80 shadow-sm">
+      <div className="absolute top-3 right-4 z-10 flex items-center space-x-1 bg-white/85 p-1 rounded-xl border border-white/80 shadow-sm">
         <button
           onClick={() => setZoom((z) => Math.min(2.5, z * 1.15))}
           className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-ios-slate transition-colors"
@@ -177,18 +177,18 @@ export const BeamGraphObserver: React.FC = () => {
           const target = nodes.find((n) => n.id === edge.target);
           if (!source || !target) return null;
 
-          let strokeColor = '#334155';
+          let strokeColor = '#3a433e';
           let strokeDasharray = 'none';
           let strokeWidth = 1.5;
 
           if (edge.relation === 'ets_owner') {
-            strokeColor = '#f59e0b';
+            strokeColor = '#a90533';
             strokeWidth = 2;
           } else if (edge.relation === 'ets_heir') {
-            strokeColor = '#f59e0b';
+            strokeColor = '#a90533';
             strokeDasharray = '4 4';
           } else if (edge.relation === 'monitor') {
-            strokeColor = '#38bdf8';
+            strokeColor = '#9aa59d';
             strokeDasharray = '5 3';
           }
 
@@ -218,9 +218,9 @@ export const BeamGraphObserver: React.FC = () => {
           const curX = source.x + (target.x - source.x) * progress;
           const curY = source.y + (target.y - source.y) * progress;
 
-          let pulseColor = '#38bdf8';
-          if (pulse.kind === 'exit_signal') pulseColor = '#ef4444';
-          if (pulse.kind === 'ets_transfer') pulseColor = '#f59e0b';
+          let pulseColor = '#9aa59d';
+          if (pulse.kind === 'exit_signal') pulseColor = '#c4321f';
+          if (pulse.kind === 'ets_transfer') pulseColor = '#a90533';
 
           return (
             <g key={pulse.id}>
@@ -253,11 +253,11 @@ export const BeamGraphObserver: React.FC = () => {
           const isCrashed = node.status === 'crashed';
           const isWarning = node.status === 'warning';
 
-          let nodeColor = '#10b981'; // Emerald
-          if (isSupervisor) nodeColor = '#8b5cf6'; // Violet
-          if (isEts) nodeColor = '#f59e0b'; // Amber
-          if (isWarning) nodeColor = '#f59e0b'; // Amber warning
-          if (isCrashed) nodeColor = '#ef4444'; // Crimson
+          let nodeColor = '#2f7d4f'; // Emerald
+          if (isSupervisor) nodeColor = '#66716a'; // Violet
+          if (isEts) nodeColor = '#a90533'; // Amber
+          if (isWarning) nodeColor = '#a90533'; // Amber warning
+          if (isCrashed) nodeColor = '#c4321f'; // Crimson
 
           return (
             <g
@@ -278,7 +278,7 @@ export const BeamGraphObserver: React.FC = () => {
                 <circle
                   r={isSupervisor ? 36 : isEts ? 32 : 28}
                   fill="none"
-                  stroke="#a855f7"
+                  stroke="#66716a"
                   strokeWidth={2}
                   strokeDasharray="4 2"
                   className="animate-spin"
@@ -346,7 +346,7 @@ export const BeamGraphObserver: React.FC = () => {
               <text
                 textAnchor="middle"
                 y={isSupervisor ? 42 : isEts ? 32 : 36}
-                fill="#0f172a"
+                fill="#1a2420"
                 fontSize={11}
                 fontFamily="JetBrains Mono"
                 fontWeight="600"
@@ -359,7 +359,7 @@ export const BeamGraphObserver: React.FC = () => {
               <text
                 textAnchor="middle"
                 y={isSupervisor ? 54 : isEts ? 44 : 48}
-                fill="#94a3b8"
+                fill="#9aa59d"
                 fontSize={9}
                 fontFamily="JetBrains Mono"
                 className="pointer-events-none"
@@ -374,7 +374,7 @@ export const BeamGraphObserver: React.FC = () => {
                     width={26}
                     height={14}
                     rx={7}
-                    fill="#ef4444"
+                    fill="#c4321f"
                     className="animate-pulse"
                   />
                   <text

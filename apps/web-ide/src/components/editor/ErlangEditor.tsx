@@ -115,7 +115,7 @@ export const ErlangEditor: React.FC = () => {
         <div className="flex items-center space-x-3">
           <span className="font-semibold text-ios-slate">{activeFile?.name || 'No file open'}</span>
           <span>UTF-8</span>
-          <span>Erlang/OTP 29</span>
+          <span>Erlang/OTP</span>
         </div>
         <div className="flex items-center space-x-2">
           <span>BeamForge VFS</span>

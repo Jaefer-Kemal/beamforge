@@ -23,7 +23,7 @@ export default function LearnIndexPage() {
   }, [router, activeExerciseId]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-[#E8ECF2] dark:bg-[#060810] text-slate-500 font-mono text-xs">
+    <div className="flex items-center justify-center min-h-screen bg-[#eceee8] dark:bg-[#121915] text-slate-500 font-mono text-xs">
       <div className="flex items-center gap-2">
         <div className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
         <span>Loading BEAM Sandbox...</span>

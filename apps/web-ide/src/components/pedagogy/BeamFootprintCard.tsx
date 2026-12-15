@@ -41,32 +41,32 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
 
   return (
     <div
-      className="mb-3 rounded-xl p-2.5 sm:p-3 border shadow-sm backdrop-blur-md transition-all duration-200"
+      className="mb-3 rounded-xl p-2.5 sm:p-3 border shadow-sm transition-all duration-200"
       style={{
         background: isDark
-          ? 'linear-gradient(135deg, rgba(15, 23, 42, 0.75) 0%, rgba(30, 41, 59, 0.55) 100%)'
-          : 'linear-gradient(135deg, rgba(255, 255, 255, 0.85) 0%, rgba(241, 245, 249, 0.70) 100%)',
-        borderColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.08)',
+          ? 'rgba(26, 36, 32, 0.75)'
+          : 'rgba(255, 255, 255, 0.85)',
+        borderColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(26, 36, 32, 0.08)',
         boxShadow: isDark
           ? '0 4px 16px -2px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.08)'
           : '0 4px 16px -2px rgba(0, 0, 0, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.90)',
       }}
     >
       {/* Header bar: Telemetry status + OTP release + scheduler */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)' }}>
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-2.5 border-b" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)' }}>
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <div className="relative flex items-center justify-center w-5 h-5 rounded-md" style={{ background: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.10)' }}>
+          <div className="relative flex items-center justify-center w-5 h-5 rounded-md" style={{ background: isDark ? 'rgba(47, 125, 79, 0.15)' : 'rgba(47, 125, 79, 0.10)' }}>
             <Activity className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
           </div>
-          <span className="text-[11px] font-bold tracking-wider uppercase" style={{ color: isDark ? '#E2E8F0' : '#0F172A' }}>
+          <span className="text-[11px] font-bold tracking-wider uppercase" style={{ color: isDark ? '#dde1d9' : '#1a2420' }}>
             BEAM VM Telemetry
           </span>
           <span
             className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wide"
             style={{
-              background: isDark ? 'rgba(139, 92, 246, 0.20)' : 'rgba(124, 58, 237, 0.10)',
-              color: isDark ? '#C4B5FD' : '#6D28D9',
-              border: `1px solid ${isDark ? 'rgba(139, 92, 246, 0.30)' : 'rgba(124, 58, 237, 0.20)'}`,
+              background: isDark ? 'rgba(102, 113, 106, 0.20)' : 'rgba(81, 91, 85, 0.10)',
+              color: isDark ? '#c6ccc2' : '#3a433e',
+              border: `1px solid ${isDark ? 'rgba(102, 113, 106, 0.30)' : 'rgba(81, 91, 85, 0.20)'}`,
             }}
           >
             OTP {otpRel}
@@ -74,17 +74,17 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           <span
             className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium"
             style={{
-              background: isDark ? 'rgba(59, 130, 246, 0.15)' : 'rgba(37, 99, 235, 0.08)',
-              color: isDark ? '#93C5FD' : '#2563EB',
+              background: isDark ? 'rgba(102, 113, 106, 0.15)' : 'rgba(81, 91, 85, 0.08)',
+              color: isDark ? '#c6ccc2' : '#515b55',
             }}
           >
             Scheduler #{schedId}
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+        <div className="flex items-center gap-1.5 text-[10px] font-medium" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block" />
-          <span>Live OTP 29 Runtime Telemetry</span>
+          <span>Runtime telemetry</span>
         </div>
       </div>
 
@@ -96,20 +96,20 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           onMouseEnter={() => setActiveTooltip('stack')}
           onMouseLeave={() => setActiveTooltip(null)}
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(255, 255, 255, 0.70)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)',
+            background: isDark ? 'rgba(26, 36, 32, 0.60)' : 'rgba(255, 255, 255, 0.70)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)',
           }}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               <Layers className="w-3.5 h-3.5 text-blue-500" />
               <span>Stack Depth</span>
             </span>
             <span
               className="px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-1"
               style={{
-                background: tcoOk ? (isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)') : (isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)'),
-                color: tcoOk ? '#10B981' : '#F59E0B',
+                background: tcoOk ? (isDark ? 'rgba(47, 125, 79, 0.18)' : 'rgba(47, 125, 79, 0.12)') : (isDark ? 'rgba(169, 5, 51, 0.18)' : 'rgba(169, 5, 51, 0.12)'),
+                color: tcoOk ? '#2f7d4f' : '#a90533',
               }}
             >
               {tcoOk ? <CheckCircle2 className="w-2.5 h-2.5" /> : <AlertTriangle className="w-2.5 h-2.5" />}
@@ -118,10 +118,10 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-base font-bold font-mono" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
+            <span className="text-base font-bold font-mono" style={{ color: isDark ? '#eceee8' : '#1a2420' }}>
               {stackWords}
             </span>
-            <span className="text-[11px] font-medium" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
+            <span className="text-[11px] font-medium" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
               words
             </span>
           </div>
@@ -130,8 +130,8 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
             <div
               className="absolute z-20 bottom-full left-0 mb-1.5 w-64 p-2 rounded-lg text-[11px] leading-relaxed shadow-lg border"
               style={{
-                background: isDark ? '#0F172A' : '#FFFFFF',
-                color: isDark ? '#CBD5E1' : '#334155',
+                background: isDark ? '#1a2420' : '#FFFFFF',
+                color: isDark ? '#c6ccc2' : '#3a433e',
                 borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)',
               }}
             >
@@ -146,20 +146,20 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           onMouseEnter={() => setActiveTooltip('heap')}
           onMouseLeave={() => setActiveTooltip(null)}
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(255, 255, 255, 0.70)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)',
+            background: isDark ? 'rgba(26, 36, 32, 0.60)' : 'rgba(255, 255, 255, 0.70)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)',
           }}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               <Cpu className="w-3.5 h-3.5 text-purple-500" />
               <span>Process Heap</span>
             </span>
             <span
               className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium"
               style={{
-                background: isDark ? 'rgba(139, 92, 246, 0.15)' : 'rgba(124, 58, 237, 0.08)',
-                color: isDark ? '#C4B5FD' : '#7C3AED',
+                background: isDark ? 'rgba(102, 113, 106, 0.15)' : 'rgba(81, 91, 85, 0.08)',
+                color: isDark ? '#c6ccc2' : '#515b55',
               }}
             >
               ~{heapKb} KB
@@ -167,10 +167,10 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-base font-bold font-mono" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
+            <span className="text-base font-bold font-mono" style={{ color: isDark ? '#eceee8' : '#1a2420' }}>
               {heapWords.toLocaleString()}
             </span>
-            <span className="text-[11px] font-medium" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
+            <span className="text-[11px] font-medium" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
               words (8 B/word)
             </span>
           </div>
@@ -179,8 +179,8 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
             <div
               className="absolute z-20 bottom-full left-0 mb-1.5 w-64 p-2 rounded-lg text-[11px] leading-relaxed shadow-lg border"
               style={{
-                background: isDark ? '#0F172A' : '#FFFFFF',
-                color: isDark ? '#CBD5E1' : '#334155',
+                background: isDark ? '#1a2420' : '#FFFFFF',
+                color: isDark ? '#c6ccc2' : '#3a433e',
                 borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)',
               }}
             >
@@ -195,20 +195,20 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           onMouseEnter={() => setActiveTooltip('reds')}
           onMouseLeave={() => setActiveTooltip(null)}
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(255, 255, 255, 0.70)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)',
+            background: isDark ? 'rgba(26, 36, 32, 0.60)' : 'rgba(255, 255, 255, 0.70)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)',
           }}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               <Zap className="w-3.5 h-3.5 text-amber-500" />
               <span>Reductions Budget</span>
             </span>
             <span
               className="px-1.5 py-0.5 rounded text-[10px] font-mono font-medium"
               style={{
-                background: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)',
-                color: isDark ? '#FCD34D' : '#D97706',
+                background: isDark ? 'rgba(169, 5, 51, 0.15)' : 'rgba(169, 5, 51, 0.10)',
+                color: isDark ? '#ee9bb1' : '#8a0429',
               }}
             >
               {redSlicePct}% slice
@@ -216,10 +216,10 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           </div>
 
           <div className="flex items-baseline gap-1.5">
-            <span className="text-base font-bold font-mono" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
+            <span className="text-base font-bold font-mono" style={{ color: isDark ? '#eceee8' : '#1a2420' }}>
               {reductions.toLocaleString()}
             </span>
-            <span className="text-[11px] font-medium" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
+            <span className="text-[11px] font-medium" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
               / 4,000 reductions
             </span>
           </div>
@@ -228,8 +228,8 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
             <div
               className="absolute z-20 bottom-full left-0 mb-1.5 w-64 p-2 rounded-lg text-[11px] leading-relaxed shadow-lg border"
               style={{
-                background: isDark ? '#0F172A' : '#FFFFFF',
-                color: isDark ? '#CBD5E1' : '#334155',
+                background: isDark ? '#1a2420' : '#FFFFFF',
+                color: isDark ? '#c6ccc2' : '#3a433e',
                 borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)',
               }}
             >
@@ -244,20 +244,20 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           onMouseEnter={() => setActiveTooltip('refc')}
           onMouseLeave={() => setActiveTooltip(null)}
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(255, 255, 255, 0.70)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)',
+            background: isDark ? 'rgba(26, 36, 32, 0.60)' : 'rgba(255, 255, 255, 0.70)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)',
           }}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <span className="flex items-center gap-1.5 text-[11px] font-medium" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
               <span>Binary Refc Heap</span>
             </span>
             <span
               className="px-1.5 py-0.5 rounded text-[10px] font-bold flex items-center gap-1"
               style={{
-                background: leakFree ? (isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)') : (isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.12)'),
-                color: leakFree ? '#10B981' : '#EF4444',
+                background: leakFree ? (isDark ? 'rgba(47, 125, 79, 0.18)' : 'rgba(47, 125, 79, 0.12)') : (isDark ? 'rgba(196, 50, 31, 0.18)' : 'rgba(196, 50, 31, 0.12)'),
+                color: leakFree ? '#2f7d4f' : '#c4321f',
               }}
             >
               {leakFree ? <CheckCircle2 className="w-2.5 h-2.5" /> : <AlertTriangle className="w-2.5 h-2.5" />}
@@ -269,7 +269,7 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
             <span className={`text-base font-bold font-mono ${leakFree ? 'text-emerald-500' : 'text-rose-500'}`}>
               {leakFree ? '0 Pinned' : 'Active Leak'}
             </span>
-            <span className="text-[11px] font-medium" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
+            <span className="text-[11px] font-medium" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
               ProcBins
             </span>
           </div>
@@ -278,8 +278,8 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
             <div
               className="absolute z-20 bottom-full right-0 mb-1.5 w-64 p-2 rounded-lg text-[11px] leading-relaxed shadow-lg border"
               style={{
-                background: isDark ? '#0F172A' : '#FFFFFF',
-                color: isDark ? '#CBD5E1' : '#334155',
+                background: isDark ? '#1a2420' : '#FFFFFF',
+                color: isDark ? '#c6ccc2' : '#3a433e',
                 borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.10)',
               }}
             >

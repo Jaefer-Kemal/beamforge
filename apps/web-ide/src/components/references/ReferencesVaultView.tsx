@@ -62,7 +62,7 @@ export function ReferencesVaultView() {
       >
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-5">
-            <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-violet-600 to-indigo-500 flex items-center justify-center text-white shadow-md">
+            <div className="w-14 h-14 rounded-2xl bg-violet-600 flex items-center justify-center text-white shadow-md">
               <BookOpen className="w-7 h-7" />
             </div>
             <div>

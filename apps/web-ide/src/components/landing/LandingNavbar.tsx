@@ -1,24 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import {
-  Sun,
-  Moon,
-  Zap,
-  BookOpen,
-  ArrowRight,
-  Menu,
-  X,
-  Compass,
-  Layers,
-  Cpu,
-  ShieldCheck,
-  Sparkles,
-  User,
-  LogOut,
-} from 'lucide-react';
+import { Sun, Moon, Menu, X } from 'lucide-react';
 import { BeamForgeLogo } from '../navigation/BeamForgeLogo';
 import { UserAvatar } from '../navigation/UserAvatar';
 import { useWorkspaceStore } from '../../state/useWorkspaceStore';
@@ -26,8 +10,13 @@ import { AuthModal } from '../workspace/AuthModal';
 import { authClient } from '../../lib/auth/client';
 import { GUEST_USER } from '../../types/user';
 
+const NAV_LINKS = [
+  { href: '/syllabus', label: 'Syllabus' },
+  { href: '#grading', label: 'How grading works' },
+  { href: '#capstone', label: 'Capstone' },
+];
+
 export function LandingNavbar() {
-  const router = useRouter();
   const {
     theme,
     toggleTheme,
@@ -37,276 +26,146 @@ export function LandingNavbar() {
     isAuthModalOpen,
     setIsAuthModalOpen,
   } = useWorkspaceStore();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [lastLessonId, setLastLessonId] = useState<string | null>(null);
-
-  const isAuthed = (typeof window !== 'undefined' && localStorage.getItem('bf_is_authenticated') === 'true') || (!currentUser?.isGuest && currentUser?.id !== 'guest');
-
-  const handleSignOut = async () => {
-    try {
-      await authClient.signOut();
-    } catch {}
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.removeItem('bf_is_authenticated');
-        localStorage.setItem('bf_current_user_id', 'guest');
-      } catch {}
-    }
-    useWorkspaceStore.setState({ currentUser: GUEST_USER });
-  };
+  const [isAuthed, setIsAuthed] = useState(false);
 
   useEffect(() => {
     hydrateFromStorageAndDb();
   }, [hydrateFromStorageAndDb]);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    try {
+      setIsAuthed(
+        localStorage.getItem('bf_is_authenticated') === 'true' ||
+          (!!currentUser && !currentUser.isGuest && currentUser.id !== 'guest'),
+      );
+    } catch {}
+  }, [currentUser]);
 
   useEffect(() => {
     try {
       const stored = localStorage.getItem('beamforge_active_exercise');
       const active = currentUser?.lastActiveExercise || stored || activeExerciseId;
-      if (active && active !== 'ch01-l01') {
-        setLastLessonId(active);
-      }
+      if (active && active !== 'ch01-l01') setLastLessonId(active);
     } catch {}
   }, [currentUser?.lastActiveExercise, activeExerciseId]);
 
+  const handleSignOut = async () => {
+    try {
+      await authClient.signOut();
+    } catch {}
+    try {
+      localStorage.removeItem('bf_is_authenticated');
+      localStorage.setItem('bf_current_user_id', 'guest');
+    } catch {}
+    useWorkspaceStore.setState({ currentUser: GUEST_USER });
+    setMenuOpen(false);
+  };
+
   const isDark = theme === 'dark';
+  const primaryHref = lastLessonId ? `/learn/${lastLessonId}` : '/learn/ch01-l01';
+  const primaryLabel = lastLessonId ? `Resume ${lastLessonId}` : 'Start chapter 1';
 
   return (
-    <header className="fixed top-3 sm:top-5 left-0 right-0 z-50 flex justify-center px-3 sm:px-6 pointer-events-none">
-      <div
-        className={`pointer-events-auto w-full max-w-6xl transition-all duration-300 rounded-2xl glass-specular-rim ${
-          scrolled
-            ? 'bg-white/50 dark:bg-slate-900/45 backdrop-blur-2xl shadow-[0_12px_40px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.7)] dark:shadow-[0_16px_50px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] border border-white/60 dark:border-white/15 py-2.5 px-4 sm:px-6'
-            : 'bg-white/35 dark:bg-slate-900/35 backdrop-blur-xl shadow-[0_8px_32px_rgba(15,23,42,0.06),inset_0_1px_0_rgba(255,255,255,0.6)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.18)] border border-white/50 dark:border-white/12 py-3 px-4 sm:px-6'
-        }`}
-      >
-        <div className="flex items-center justify-between">
-          {/* Brand Logo & Tag */}
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 group focus:outline-none"
-            aria-label="BeamForge Home"
+    <header className="lp-nav">
+      <div className="lp-wrap flex h-16 items-center justify-between gap-4">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="BeamForge home">
+          <BeamForgeLogo size={24} />
+          <span className="text-[1.15rem] font-semibold tracking-tight">BeamForge</span>
+        </Link>
+
+        <nav className="hidden items-center gap-7 lg:flex" aria-label="Main">
+          {NAV_LINKS.map((l) => (
+            <a key={l.href} href={l.href} className="lp-nav-link">
+              {l.label}
+            </a>
+          ))}
+        </nav>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="lp-icon-btn"
+            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
           >
-            <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400/20 via-sky-400/20 to-violet-500/20 border border-white/60 dark:border-white/15 shadow-sm group-hover:scale-105 transition-transform duration-200">
-              <BeamForgeLogo className="w-5 h-5 text-amber-500 dark:text-amber-400" />
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-lg tracking-tight text-slate-900 dark:text-white">
-                BeamForge
-              </span>
-              <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide uppercase bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                OTP 29
-              </span>
-            </div>
+            {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+
+          {isAuthed ? (
+            <Link href="/profile" className="hidden items-center gap-2 px-1 lg:inline-flex" title="Your profile">
+              <UserAvatar user={currentUser} size="xs" />
+              <span className="max-w-[9rem] truncate text-[0.95rem]">{currentUser?.name || 'Your profile'}</span>
+            </Link>
+          ) : (
+            <button
+              id="landing-signin-btn"
+              type="button"
+              onClick={() => setIsAuthModalOpen(true)}
+              className="lp-nav-link hidden px-2 lg:inline-flex"
+            >
+              Sign in
+            </button>
+          )}
+
+          <Link href={primaryHref} className="lp-btn lp-btn-primary lp-btn-sm hidden sm:inline-flex">
+            {primaryLabel}
           </Link>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-            <Link
-              href="/syllabus"
-              className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors flex items-center gap-1.5"
-            >
-              <Compass className="w-3.5 h-3.5 text-sky-500" />
-              Syllabus
-            </Link>
-            <a
-              href="#features"
-              className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors flex items-center gap-1.5"
-            >
-              <Cpu className="w-3.5 h-3.5 text-violet-500" />
-              Why BEAM?
-            </a>
-            <a
-              href="#worlds"
-              className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors flex items-center gap-1.5"
-            >
-              <Layers className="w-3.5 h-3.5 text-emerald-500" />
-              5 Worlds
-            </a>
-            <a
-              href="#capstone"
-              className="px-3 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-slate-800/60 transition-colors flex items-center gap-1.5"
-            >
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-              XMPP Capstone
-            </a>
-          </nav>
-
-          {/* Right Action Cluster */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Light / Dark Mode Glass Toggle — Desktop only */}
-            <button
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Switch to Daylight Light Mode' : 'Switch to Midnight Dark Mode'}
-              className="hidden md:inline-flex p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100/60 dark:bg-slate-800/60 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 border border-white/60 dark:border-white/10 transition-all focus:outline-none"
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-indigo-500" />
-              )}
-            </button>
-
-            {/* Desktop Auth State / Actions */}
-            {!isAuthed ? (
-              <>
-                <button
-                  id="landing-signin-btn"
-                  onClick={() => setIsAuthModalOpen(true)}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white bg-slate-100/70 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 border border-white/60 dark:border-white/10 transition-all cursor-pointer shadow-xs"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Sign In</span>
-                </button>
-                <Link
-                  href={lastLessonId ? `/learn/${lastLessonId}` : '/learn/ch01-l01'}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 shadow-[0_4px_16px_rgba(245,158,11,0.35)] transition-all hover:scale-[1.02] active:scale-[0.98] border border-amber-300/30"
-                >
-                  <span>{lastLessonId ? `Resume (${lastLessonId})` : 'Start Free'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </>
-            ) : (
-              <>
-                <Link
-                  href="/profile"
-                  className="hidden md:inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-100/60 dark:bg-slate-800/60 hover:bg-slate-200/60 dark:hover:bg-slate-700/60 border border-white/60 dark:border-white/10 text-xs font-semibold transition-all cursor-pointer"
-                  title="View Profile and Analytics"
-                >
-                  <UserAvatar user={currentUser} size="xs" />
-                  <span className="max-w-28 truncate text-slate-800 dark:text-slate-200">{currentUser?.name || 'Explorer'}</span>
-                </Link>
-                <Link
-                  href={lastLessonId ? `/learn/${lastLessonId}` : '/learn/ch01-l01'}
-                  className="hidden md:inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-[0_4px_16px_rgba(16,185,129,0.35)] transition-all hover:scale-[1.02] active:scale-[0.98] border border-emerald-300/30"
-                >
-                  <span>{lastLessonId ? `Resume (${lastLessonId})` : 'Go to IDE'}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </>
-            )}
-
-            {/* Mobile Hamburger Toggle */}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100/60 dark:hover:bg-slate-800/60 border border-white/60 dark:border-white/10 focus:outline-none"
-              aria-label="Toggle mobile menu"
-            >
-              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setMenuOpen((o) => !o)}
+            className="lp-icon-btn lg:hidden"
+            aria-expanded={menuOpen}
+            aria-controls="lp-mobile-menu"
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          >
+            {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
-
-        {/* Mobile Dropdown Panel */}
-        {mobileMenuOpen && (
-          <div className="md:hidden mt-3 pt-3 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col gap-2">
-            <Link
-              href="/syllabus"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 flex items-center gap-2"
-            >
-              <Compass className="w-4 h-4 text-sky-500" />
-              Course Syllabus (5 Worlds)
-            </Link>
-            <a
-              href="#features"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 flex items-center gap-2"
-            >
-              <Cpu className="w-4 h-4 text-violet-500" />
-              Why the BEAM?
-            </a>
-            <a
-              href="#worlds"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 flex items-center gap-2"
-            >
-              <Layers className="w-4 h-4 text-emerald-500" />
-              5 Thematic Worlds
-            </a>
-            <a
-              href="#capstone"
-              onClick={() => setMobileMenuOpen(false)}
-              className="px-3 py-2 rounded-xl text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-slate-800/70 flex items-center gap-2"
-            >
-              <ShieldCheck className="w-4 h-4 text-amber-500" />
-              XMPP Capstone Studio
-            </a>
-
-            {/* Mobile Auth Actions */}
-            <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/60 space-y-2">
-              {!isAuthed ? (
-                <>
-                  <button
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      setIsAuthModalOpen(true);
-                    }}
-                    className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-100 bg-slate-100/80 dark:bg-slate-800/80 border border-white/40 dark:border-white/10 transition-all cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Sign In with Google or Email</span>
-                  </button>
-                  <Link
-                    href={lastLessonId ? `/learn/${lastLessonId}` : '/learn/ch01-l01'}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 shadow-[0_4px_16px_rgba(245,158,11,0.35)] active:scale-[0.98] transition-all"
-                  >
-                    <span>{lastLessonId ? `Resume (${lastLessonId})` : 'Start Free'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </>
-              ) : (
-                <>
-                  <div className="flex items-center justify-between p-2 rounded-xl bg-slate-100/60 dark:bg-white/5 border border-slate-200/60 dark:border-white/10 text-xs">
-                    <Link
-                      href="/profile"
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity"
-                    >
-                      <UserAvatar user={currentUser} size="sm" />
-                      <div className="flex flex-col min-w-0">
-                        <span className="font-semibold truncate text-slate-800 dark:text-slate-200">{currentUser?.name}</span>
-                        <span className="text-[10px] text-amber-500 font-medium">View Profile</span>
-                      </div>
-                    </Link>
-                    <button
-                      onClick={handleSignOut}
-                      className="text-xs text-rose-500 hover:text-rose-600 font-semibold px-2 py-1 rounded-lg hover:bg-rose-500/10 transition-colors"
-                    >
-                      Sign Out
-                    </button>
-                  </div>
-                  <Link
-                    href={lastLessonId ? `/learn/${lastLessonId}` : '/learn/ch01-l01'}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 shadow-[0_4px_16px_rgba(16,185,129,0.35)] active:scale-[0.98] transition-all"
-                  >
-                    <span>{lastLessonId ? `Resume (${lastLessonId})` : 'Go to IDE'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
-      {/* Neon Auth Modal for Landing Page */}
-      <AuthModal
-        isOpen={isAuthModalOpen}
-        onClose={() => setIsAuthModalOpen(false)}
-      />
+      {menuOpen && (
+        <div id="lp-mobile-menu" className="border-t lg:hidden" style={{ borderColor: 'var(--lp-rule)' }}>
+          <nav className="lp-wrap flex flex-col py-3" aria-label="Main">
+            {NAV_LINKS.map((l) => (
+              <a key={l.href} href={l.href} onClick={() => setMenuOpen(false)} className="py-2.5 text-[1.05rem]">
+                {l.label}
+              </a>
+            ))}
+            <div className="mt-3 flex flex-col gap-3 border-t pt-4" style={{ borderColor: 'var(--lp-rule)' }}>
+              {isAuthed ? (
+                <div className="flex items-center justify-between">
+                  <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex min-w-0 items-center gap-2">
+                    <UserAvatar user={currentUser} size="sm" />
+                    <span className="truncate">{currentUser?.name || 'Your profile'}</span>
+                  </Link>
+                  <button type="button" onClick={handleSignOut} className="lp-link text-[0.95rem]">
+                    Sign out
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setIsAuthModalOpen(true);
+                  }}
+                  className="lp-btn"
+                >
+                  Sign in
+                </button>
+              )}
+              <Link href={primaryHref} onClick={() => setMenuOpen(false)} className="lp-btn lp-btn-primary">
+                {primaryLabel}
+              </Link>
+            </div>
+          </nav>
+        </div>
+      )}
+
+      <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </header>
   );
 }
-

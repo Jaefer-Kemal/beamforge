@@ -446,20 +446,19 @@ export function LiveXmppChatSimulator({
       id="live-xmpp-chat-simulator"
       className="flex flex-col h-full rounded-2xl overflow-hidden border select-none"
       style={{
-        background: isDark ? 'rgba(11, 15, 23, 0.85)' : 'rgba(255, 255, 255, 0.90)',
-        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.10)',
+        background: isDark ? 'rgba(26, 36, 32, 0.85)' : 'rgba(255, 255, 255, 0.90)',
+        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(26, 36, 32, 0.10)',
         boxShadow: isDark
           ? '0 16px 40px -10px rgba(0, 0, 0, 0.70)'
-          : '0 12px 32px -8px rgba(15, 23, 42, 0.10)',
-        backdropFilter: 'blur(28px)',
+          : '0 12px 32px -8px rgba(26, 36, 32, 0.10)',
       }}
     >
       {/* ── Top Header Strip: Server Status & Telemetry ── */}
       <div
         className="px-3 sm:px-4 py-2 border-b flex flex-wrap items-center justify-between gap-2 flex-shrink-0"
         style={{
-          background: isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(248, 250, 252, 0.80)',
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+          background: isDark ? 'rgba(26, 36, 32, 0.65)' : 'rgba(246, 247, 243, 0.80)',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.06)',
         }}
       >
         <div className="flex items-center gap-2">
@@ -480,7 +479,7 @@ export function LiveXmppChatSimulator({
             </span>
           </div>
 
-          <div className="hidden lg:flex items-center gap-1.5 text-xs font-semibold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+          <div className="hidden lg:flex items-center gap-1.5 text-xs font-semibold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
             <Layers className="w-3.5 h-3.5 text-purple-400" />
             <span>BeamForge XMPP Core (Live OTP Execution)</span>
           </div>
@@ -492,8 +491,8 @@ export function LiveXmppChatSimulator({
             onClick={() => setSubTab('chat')}
             className="flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
             style={{
-              background: subTab === 'chat' ? (isDark ? '#F59E0B' : '#D97706') : 'transparent',
-              color: subTab === 'chat' ? '#0F172A' : (isDark ? '#94A3B8' : '#64748B'),
+              background: subTab === 'chat' ? (isDark ? '#a90533' : '#8a0429') : 'transparent',
+              color: subTab === 'chat' ? '#1a2420' : (isDark ? '#9aa59d' : '#66716a'),
             }}
           >
             <MessageSquare className="w-3.5 h-3.5" />
@@ -505,8 +504,8 @@ export function LiveXmppChatSimulator({
             onClick={() => setSubTab('wire')}
             className="flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
             style={{
-              background: subTab === 'wire' ? (isDark ? '#8B5CF6' : '#7C3AED') : 'transparent',
-              color: subTab === 'wire' ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B'),
+              background: subTab === 'wire' ? (isDark ? '#66716a' : '#515b55') : 'transparent',
+              color: subTab === 'wire' ? '#FFFFFF' : (isDark ? '#9aa59d' : '#66716a'),
             }}
           >
             <Terminal className="w-3.5 h-3.5" />
@@ -519,8 +518,8 @@ export function LiveXmppChatSimulator({
             onClick={() => setSubTab('arch')}
             className="md:hidden flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
             style={{
-              background: subTab === 'arch' ? (isDark ? '#3B82F6' : '#2563EB') : 'transparent',
-              color: subTab === 'arch' ? '#FFFFFF' : (isDark ? '#94A3B8' : '#64748B'),
+              background: subTab === 'arch' ? (isDark ? '#66716a' : '#515b55') : 'transparent',
+              color: subTab === 'arch' ? '#FFFFFF' : (isDark ? '#9aa59d' : '#66716a'),
             }}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -531,7 +530,7 @@ export function LiveXmppChatSimulator({
             onClick={handleResetSimulator}
             title="Reset Simulator"
             className="p-1 rounded-lg text-xs hover:bg-white/10 transition-colors cursor-pointer"
-            style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+            style={{ color: isDark ? '#9aa59d' : '#66716a' }}
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -543,9 +542,9 @@ export function LiveXmppChatSimulator({
         <div
           className="px-4 py-1.5 text-xs font-medium flex items-center justify-between border-b"
           style={{
-            background: isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)',
-            borderColor: 'rgba(245, 158, 11, 0.30)',
-            color: '#F59E0B',
+            background: isDark ? 'rgba(169, 5, 51, 0.15)' : 'rgba(169, 5, 51, 0.10)',
+            borderColor: 'rgba(169, 5, 51, 0.30)',
+            color: '#a90533',
           }}
         >
           <div className="flex items-center gap-1.5">
@@ -567,10 +566,10 @@ export function LiveXmppChatSimulator({
           className="px-4 py-1.5 text-xs font-medium flex items-center gap-2 border-b animate-slide-down"
           style={{
             background: activeNotice.isError
-              ? (isDark ? 'rgba(239, 68, 68, 0.18)' : 'rgba(239, 68, 68, 0.10)')
-              : (isDark ? 'rgba(245, 158, 11, 0.15)' : 'rgba(245, 158, 11, 0.10)'),
-            borderColor: activeNotice.isError ? 'rgba(239, 68, 68, 0.35)' : 'rgba(245, 158, 11, 0.30)',
-            color: activeNotice.isError ? '#F87171' : '#F59E0B',
+              ? (isDark ? 'rgba(196, 50, 31, 0.18)' : 'rgba(196, 50, 31, 0.10)')
+              : (isDark ? 'rgba(169, 5, 51, 0.15)' : 'rgba(169, 5, 51, 0.10)'),
+            borderColor: activeNotice.isError ? 'rgba(196, 50, 31, 0.35)' : 'rgba(169, 5, 51, 0.30)',
+            color: activeNotice.isError ? '#f0705f' : '#a90533',
           }}
         >
           {activeNotice.isError ? (
@@ -586,20 +585,20 @@ export function LiveXmppChatSimulator({
       {!isClusterBooted && !previewGoldenModel ? (
         <div className="flex-1 flex flex-col items-center justify-center p-4 sm:p-6 text-center overflow-y-auto">
           <div
-            className="max-w-md w-full p-5 sm:p-6 rounded-3xl border text-center shadow-xl backdrop-blur-xl"
+            className="max-w-md w-full p-5 sm:p-6 rounded-3xl border text-center shadow-xl"
             style={{
-              background: isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(255, 255, 255, 0.90)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.10)',
+              background: isDark ? 'rgba(26, 36, 32, 0.65)' : 'rgba(255, 255, 255, 0.90)',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(26, 36, 32, 0.10)',
             }}
           >
             <div className="w-12 h-12 rounded-2xl mx-auto mb-3 flex items-center justify-center bg-amber-500/15 text-amber-500 border border-amber-500/30 shadow-inner">
               <Server className="w-6 h-6" />
             </div>
 
-            <h3 className="text-sm sm:text-base font-bold mb-1" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+            <h3 className="text-sm sm:text-base font-bold mb-1" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
               XMPP Cluster Standby
             </h3>
-            <p className="text-xs mb-3 leading-relaxed" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <p className="text-xs mb-3 leading-relaxed" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               Solve and verify your 5 core OTP modules (M1–M5) to execute live XMPP stanzas directly on the BEAM.
             </p>
 
@@ -622,7 +621,7 @@ export function LiveXmppChatSimulator({
                 <div className="flex items-center gap-2">
                   {m1Passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-slate-400" />}
                   <div>
-                    <span className="font-bold font-sans" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <span className="font-bold font-sans" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       M1: xmpp_sup
                     </span>
                     <span className="text-[10px] ml-1.5 text-slate-400 font-sans">rest_for_one Supervisor</span>
@@ -643,7 +642,7 @@ export function LiveXmppChatSimulator({
                 <div className="flex items-center gap-2">
                   {m2Passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-slate-400" />}
                   <div>
-                    <span className="font-bold font-sans" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <span className="font-bold font-sans" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       M2: xmpp_stream_parser
                     </span>
                     <span className="text-[10px] ml-1.5 text-slate-400 font-sans">XML Framer</span>
@@ -664,7 +663,7 @@ export function LiveXmppChatSimulator({
                 <div className="flex items-center gap-2">
                   {m3Passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-slate-400" />}
                   <div>
-                    <span className="font-bold font-sans" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <span className="font-bold font-sans" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       M3: xmpp_session_registry
                     </span>
                     <span className="text-[10px] ml-1.5 text-slate-400 font-sans">ETS + monitor/2</span>
@@ -685,7 +684,7 @@ export function LiveXmppChatSimulator({
                 <div className="flex items-center gap-2">
                   {m4Passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-slate-400" />}
                   <div>
-                    <span className="font-bold font-sans" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <span className="font-bold font-sans" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       M4: xmpp_c2s_statem
                     </span>
                     <span className="text-[10px] ml-1.5 text-slate-400 font-sans">C2S gen_statem</span>
@@ -706,7 +705,7 @@ export function LiveXmppChatSimulator({
                 <div className="flex items-center gap-2">
                   {m5Passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-slate-400" />}
                   <div>
-                    <span className="font-bold font-sans" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <span className="font-bold font-sans" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       M5: xmpp_router
                     </span>
                     <span className="text-[10px] ml-1.5 text-slate-400 font-sans">Router & Offline Map</span>
@@ -727,7 +726,7 @@ export function LiveXmppChatSimulator({
                 <div className="flex items-center gap-2">
                   {m6Passed ? <CheckCircle2 className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-slate-400" />}
                   <div>
-                    <span className="font-bold font-sans" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <span className="font-bold font-sans" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       M6: xmpp_sup (Chaos)
                     </span>
                     <span className="text-[10px] ml-1.5 text-slate-400 font-sans">Chaos Resilience</span>
@@ -741,9 +740,9 @@ export function LiveXmppChatSimulator({
 
             <div
               className="pt-3 border-t flex flex-col sm:flex-row items-center justify-between gap-2"
-              style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}
+              style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)' }}
             >
-              <span className="text-[11px]" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+              <span className="text-[11px]" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                 Verified milestones: <strong>{passedTotalCount}/6</strong>
               </span>
               <button
@@ -764,14 +763,14 @@ export function LiveXmppChatSimulator({
               {/* ── Alice's Client Window ── */}
               <div
                 className="flex-1 flex flex-col min-w-0 border-r"
-                style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}
+                style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)' }}
               >
                 {/* Alice Header */}
                 <div
                   className="px-3 sm:px-4 py-2 border-b flex items-center justify-between"
                   style={{
-                    background: isDark ? 'rgba(30, 41, 59, 0.40)' : 'rgba(241, 245, 249, 0.60)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
+                    background: isDark ? 'rgba(38, 48, 43, 0.40)' : 'rgba(236, 238, 232, 0.60)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)',
                   }}
                 >
                   <div className="flex items-center gap-2">
@@ -779,7 +778,7 @@ export function LiveXmppChatSimulator({
                       A
                     </div>
                     <div>
-                      <div className="text-xs font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                      <div className="text-xs font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                         Alice
                       </div>
                       <div className="text-[10px] font-mono text-blue-400">alice@beamforge.local/web</div>
@@ -820,7 +819,7 @@ export function LiveXmppChatSimulator({
                       >
                         <div
                           className="flex items-center gap-1.5 text-[10px]"
-                          style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+                          style={{ color: isDark ? '#66716a' : '#9aa59d' }}
                         >
                           <span className="font-bold">{isAlice ? 'Alice' : 'Bob'}</span>
                           <span>•</span>
@@ -877,18 +876,18 @@ export function LiveXmppChatSimulator({
                 <div
                   className="p-2 border-t flex gap-1.5 overflow-x-auto no-scrollbar"
                   style={{
-                    background: isDark ? 'rgba(15, 23, 42, 0.40)' : 'rgba(248, 250, 252, 0.50)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
+                    background: isDark ? 'rgba(26, 36, 32, 0.40)' : 'rgba(246, 247, 243, 0.50)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)',
                   }}
                 >
                   <button
-                    onClick={() => handleSendMessage('Hello Bob! Routing live over OTP 29.')}
+                    onClick={() => handleSendMessage('Hello Bob! Routing live over the BEAM.')}
                     disabled={isSending}
                     className="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 transition-colors border cursor-pointer disabled:opacity-50"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.05)' : '#FFFFFF',
-                      color: isDark ? '#E2E8F0' : '#334155',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.10)',
+                      color: isDark ? '#dde1d9' : '#3a433e',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(26, 36, 32, 0.10)',
                     }}
                   >
                     Send Live Message (M4/M5)
@@ -923,8 +922,8 @@ export function LiveXmppChatSimulator({
                   }}
                   className="p-2.5 border-t flex items-center gap-2"
                   style={{
-                    background: isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(255, 255, 255, 0.80)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                    background: isDark ? 'rgba(26, 36, 32, 0.60)' : 'rgba(255, 255, 255, 0.80)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                   }}
                 >
                   <input
@@ -935,9 +934,9 @@ export function LiveXmppChatSimulator({
                     placeholder="Type a message to send through your live Erlang/OTP XMPP cluster..."
                     className="flex-1 px-3 py-2 rounded-xl text-xs font-sans focus:outline-hidden focus:ring-1 focus:ring-blue-500 disabled:opacity-60"
                     style={{
-                      background: isDark ? 'rgba(30, 41, 59, 0.60)' : 'rgba(241, 245, 249, 0.80)',
-                      color: isDark ? '#F8FAFC' : '#0F172A',
-                      border: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.10)',
+                      background: isDark ? 'rgba(38, 48, 43, 0.60)' : 'rgba(236, 238, 232, 0.80)',
+                      color: isDark ? '#f6f7f3' : '#1a2420',
+                      border: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(26, 36, 32, 0.10)',
                     }}
                   />
                   <button
@@ -953,13 +952,13 @@ export function LiveXmppChatSimulator({
               {/* ── Bob's Session & Controls Pane (Desktop Only) ── */}
               <div
                 className="hidden md:flex w-80 flex-col flex-shrink-0"
-                style={{ background: isDark ? 'rgba(15, 23, 42, 0.40)' : 'rgba(248, 250, 252, 0.50)' }}
+                style={{ background: isDark ? 'rgba(26, 36, 32, 0.40)' : 'rgba(246, 247, 243, 0.50)' }}
               >
                 <div
                   className="px-4 py-2 border-b flex items-center justify-between"
                   style={{
-                    background: isDark ? 'rgba(30, 41, 59, 0.40)' : 'rgba(241, 245, 249, 0.60)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
+                    background: isDark ? 'rgba(38, 48, 43, 0.40)' : 'rgba(236, 238, 232, 0.60)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)',
                   }}
                 >
                   <div className="flex items-center gap-2">
@@ -967,7 +966,7 @@ export function LiveXmppChatSimulator({
                       B
                     </div>
                     <div>
-                      <div className="text-xs font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                      <div className="text-xs font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                         Bob (Recipient)
                       </div>
                       <div className="text-[10px] font-mono text-purple-400">bob@beamforge.local/mobile</div>
@@ -990,7 +989,7 @@ export function LiveXmppChatSimulator({
 
                 {/* Architectural Module Mapping Cards */}
                 <div className="p-3.5 space-y-2 overflow-y-auto flex-1 text-xs">
-                  <div className="text-[11px] font-bold uppercase tracking-wider mb-1 flex items-center justify-between" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                  <div className="text-[11px] font-bold uppercase tracking-wider mb-1 flex items-center justify-between" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                     <span>XMPP Blueprint (6/6)</span>
                     <span className="text-[10px] font-mono text-emerald-400">{passedTotalCount}/6 Live</span>
                   </div>
@@ -999,7 +998,7 @@ export function LiveXmppChatSimulator({
                     className="p-2 rounded-xl border text-xs space-y-1"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -1008,7 +1007,7 @@ export function LiveXmppChatSimulator({
                         rest_for_one
                       </span>
                     </div>
-                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                       Supervises xmpp_session_registry (#1) and xmpp_router (#2) as permanent workers.
                     </p>
                   </div>
@@ -1017,7 +1016,7 @@ export function LiveXmppChatSimulator({
                     className="p-2 rounded-xl border text-xs space-y-1"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -1026,7 +1025,7 @@ export function LiveXmppChatSimulator({
                         binary:copy/1
                       </span>
                     </div>
-                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                       Frames fragmented XML chunks and unpins retained sub-binaries with binary:copy/1.
                     </p>
                   </div>
@@ -1035,7 +1034,7 @@ export function LiveXmppChatSimulator({
                     className="p-2 rounded-xl border text-xs space-y-1"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -1044,7 +1043,7 @@ export function LiveXmppChatSimulator({
                         ETS + monitor/2
                       </span>
                     </div>
-                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                       Stores active JID-to-PID rows in public ETS and prunes crashed sessions via &apos;DOWN&apos;.
                     </p>
                   </div>
@@ -1053,7 +1052,7 @@ export function LiveXmppChatSimulator({
                     className="p-2 rounded-xl border text-xs space-y-1"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -1062,7 +1061,7 @@ export function LiveXmppChatSimulator({
                         state_functions
                       </span>
                     </div>
-                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                       4-phase connection FSM enforcing SASL PLAIN, pre-auth guards, and delivered_inbox.
                     </p>
                   </div>
@@ -1071,7 +1070,7 @@ export function LiveXmppChatSimulator({
                     className="p-2 rounded-xl border text-xs space-y-1"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -1080,7 +1079,7 @@ export function LiveXmppChatSimulator({
                         route_stanza/3
                       </span>
                     </div>
-                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                       Delivered: <strong className="text-emerald-500">{totalDelivered}</strong> | Offline Map: <strong className="text-amber-500">{totalSpooled}</strong>
                     </p>
                   </div>
@@ -1089,7 +1088,7 @@ export function LiveXmppChatSimulator({
                     className="p-2 rounded-xl border text-xs space-y-1"
                     style={{
                       background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF',
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                      borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                     }}
                   >
                     <div className="flex items-center justify-between">
@@ -1098,7 +1097,7 @@ export function LiveXmppChatSimulator({
                         Chaos Monkey
                       </span>
                     </div>
-                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                    <p className="text-[11px] opacity-80" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                       Verifies zero-loss router restart under untrappable exit(whereis(xmpp_router), kill).
                     </p>
                   </div>
@@ -1107,75 +1106,75 @@ export function LiveXmppChatSimulator({
             </>
           ) : subTab === 'arch' ? (
             /* ── Dedicated Mobile Architecture View (< md) ── */
-            <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5" style={{ background: isDark ? '#0B0F17' : '#FFFFFF' }}>
-              <div className="text-xs font-bold uppercase tracking-wider mb-1 flex items-center justify-between" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5" style={{ background: isDark ? '#121915' : '#FFFFFF' }}>
+              <div className="text-xs font-bold uppercase tracking-wider mb-1 flex items-center justify-between" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                 <span>XMPP Blueprint (6/6)</span>
                 <span className="text-[10px] font-mono text-emerald-400">{passedTotalCount}/6 Live</span>
               </div>
 
-              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}>
+              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)' }}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-purple-400">M1: xmpp_sup</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-300">rest_for_one</span>
                 </div>
-                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                   Supervises xmpp_session_registry (#1) and xmpp_router (#2) in dependency order.
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}>
+              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)' }}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-blue-400">M2: xmpp_stream_parser</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-blue-500/10 text-blue-300">binary:copy/1</span>
                 </div>
-                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                   Frames fragmented XML chunks and unpins retained sub-binaries with binary:copy/1.
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}>
+              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)' }}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-amber-400">M3: xmpp_session_registry</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-300">ETS + monitor/2</span>
                 </div>
-                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                   Stores active JID-to-PID maps in public ETS and auto-cleans on &apos;DOWN&apos; signals.
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}>
+              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)' }}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-teal-400">M4: xmpp_c2s_statem</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-teal-500/10 text-teal-300">state_functions</span>
                 </div>
-                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                   4-phase client connection FSM handling SASL PLAIN, pre-auth guards, and resource binding.
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}>
+              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)' }}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-emerald-400">M5: xmpp_router</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-300">route_stanza/3</span>
                 </div>
-                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                   Delivered: <strong className="text-emerald-500">{totalDelivered}</strong> | Offline Map: <strong className="text-amber-500">{totalSpooled}</strong>
                 </p>
               </div>
 
-              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)' }}>
+              <div className="p-2.5 rounded-xl border text-xs space-y-1" style={{ background: isDark ? 'rgba(255, 255, 255, 0.03)' : '#FFFFFF', borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)' }}>
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-rose-400">M6: xmpp_sup (Chaos)</span>
                   <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-rose-500/10 text-rose-300">Chaos Monkey</span>
                 </div>
-                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                <p className="text-[11px] opacity-80 leading-relaxed" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                   Validates zero-loss supervisor recovery under untrappable exit(whereis(xmpp_router), kill).
                 </p>
               </div>
             </div>
           ) : (
             /* ── Stanza Wire Terminal View ── */
-            <div className="flex-1 flex flex-col font-mono text-xs overflow-hidden" style={{ background: '#0B0F17' }}>
+            <div className="flex-1 flex flex-col font-mono text-xs overflow-hidden" style={{ background: '#121915' }}>
               <div className="px-3 sm:px-4 py-2 border-b border-white/10 flex items-center justify-between text-[11px] text-slate-400">
                 <div className="flex items-center gap-2">
                   <Terminal className="w-3.5 h-3.5 text-purple-400" />
@@ -1231,13 +1230,13 @@ export function LiveXmppChatSimulator({
       {/* ── Monospace XML Stanza Inspector Modal (if selected) ── */}
       {selectedStanzaXml && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 animate-fade-in"
           onClick={() => setSelectedStanzaXml(null)}
         >
           <div
             className="w-full max-w-lg p-5 rounded-2xl border space-y-3"
             style={{
-              background: '#0B0F17',
+              background: '#121915',
               borderColor: 'rgba(255, 255, 255, 0.15)',
               boxShadow: '0 25px 60px rgba(0, 0, 0, 0.80)',
             }}

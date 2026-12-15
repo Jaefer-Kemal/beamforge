@@ -76,15 +76,15 @@ Starting with a complete 12-chapter Erlang/OTP core and expanding to **Elixir, G
 
 ## Curriculum Master Blueprint: 5 Worlds & 12 Chapters
 
-BeamForge encompasses **68 in-depth, hands-on lessons and capstone milestones** structured across 5 thematic engineering worlds:
+BeamForge encompasses **87 hands-on lessons plus a 6-milestone capstone** structured across 5 thematic engineering worlds:
 
 | World | Thematic Focus | Chapters | Key Projects & Engineering Concepts | Lessons |
 | :---: | :--- | :---: | :--- | :---: |
-| **World 1** | **The Functional Core & Term Anatomy** | CH 1 – 4 | Functional foundations, pattern matching, guard sequences, accumulator loops, tail-call optimization, `inventory.erl` order processor, higher-order functions (`map`/`fold`/`filter`), binary bitstrings, and network packet headers. | 23 Lessons |
-| **World 2** | **The Actor Model & "Let It Crash"** | CH 5 – 6 | BEAM process primitives (`spawn`, `!`, `receive`), actor loops, selective receive mailboxes, bank ledgers with race condition testing, links vs monitors, exit traps, and resilient queue workers. | 12 Lessons |
-| **World 3** | **Production OTP Architecture** | CH 7 – 9 | `gen_server` call/cast patterns, non-blocking init with `{continue, Term}`, `gen_statem` protocol state machines (circuit breakers), `gen_event`, OTP supervision restart strategies (`one_for_one`, `one_for_all`, `rest_for_one`), child specs, off-heap ETS tables, and ETS heir failover handshakes. | 18 Lessons |
-| **World 4** | **Raw TCP & Protocol Engineering** | CH 10 – 11 | Raw `gen_tcp` sockets, `{active, once}` backpressure flow control, multi-worker acceptor pools, mini-TCP KV server, RFC 7622 JID parsers with sub-binary unpinning (`binary:copy/1`), RFC 6120 XML packet framing, and RFC 6121 priority presence routing. | 10 Lessons |
-| **World 5** | **The Distributed XMPP Capstone Engine** | CH 12 | **5-Module Production Capstone Studio:** Root supervision hierarchy (`rest_for_one`), high-concurrency ETS session registry with process monitors, 4-state C2S connection FSM (`gen_statem`), and stanza routing engine with offline spools. | 5 Milestones |
+| **World 1** | **The Functional Core & Term Anatomy** | CH 1 – 4 | Functional foundations, pattern matching, guard sequences, accumulator loops, tail-call optimization, `inventory.erl` order processor, higher-order functions (`map`/`fold`/`filter`), binary bitstrings, and network packet headers. | 31 Lessons |
+| **World 2** | **The Actor Model & "Let It Crash"** | CH 5 – 6 | BEAM process primitives (`spawn`, `!`, `receive`), actor loops, selective receive mailboxes, bank ledgers with race condition testing, links vs monitors, exit traps, and resilient queue workers. | 18 Lessons |
+| **World 3** | **Production OTP Architecture** | CH 7 – 9 | `gen_server` call/cast patterns, non-blocking init with `{continue, Term}`, `gen_statem` protocol state machines (circuit breakers), `gen_event`, OTP supervision restart strategies (`one_for_one`, `one_for_all`, `rest_for_one`), child specs, off-heap ETS tables, and ETS heir failover handshakes. | 23 Lessons |
+| **World 4** | **Raw TCP & Protocol Engineering** | CH 10 – 11 | Raw `gen_tcp` sockets, `{active, once}` backpressure flow control, multi-worker acceptor pools, mini-TCP KV server, RFC 7622 JID parsers with sub-binary unpinning (`binary:copy/1`), RFC 6120 XML packet framing, and RFC 6121 priority presence routing. | 15 Lessons |
+| **World 5** | **The Distributed XMPP Capstone Engine** | CH 12 | **5-Module Production Capstone Studio:** Root supervision hierarchy (`rest_for_one`), high-concurrency ETS session registry with process monitors, 4-state C2S connection FSM (`gen_statem`), and stanza routing engine with offline spools. | 6 Milestones |
 
 ---
 
@@ -93,13 +93,13 @@ BeamForge encompasses **68 in-depth, hands-on lessons and capstone milestones** 
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        Next.js 14 Web IDE                              │
-│       (Apple Glassmorphic UI / Monaco Editor / Term Diffs Drawer)      │
+│          (Monaco Editor / Term Diffs Drawer / Verification UI)        │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │ HTTP / WebSocket (Port 8080)
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                     Go Orchestrator (Control Plane)                    │
-│   • Concurrency Semaphore (Worker Pool)   • Rate Limiting & Auth       │
+│   • Concurrency Semaphore (Worker Pool)   • Per-Session Workspaces     │
 │   • Workspaces & Session Directories      • OS Subprocess Supervision  │
 │   • Diagnostics & ANSI Normalization      • AST Rule Aggregation       │
 └───────────────────────────────────┬────────────────────────────────────┘
@@ -108,13 +108,13 @@ BeamForge encompasses **68 in-depth, hands-on lessons and capstone milestones** 
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      BEAM Runtime (Execution Plane)                    │
 │   • erlc (OTP 29 Bytecode Compilation)    • epp AST Rule Verifier      │
-│   • beam_disasm Tail-Recursion Checker    • Isolated Process Sandbox   │
+│   • beam_disasm Tail-Recursion Checker    • Timeout-Bounded OS Process │
 │   • Ephemeral Execution via init:stop()   • Per-Process Garbage Coll.  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Why BEAM + Go?
-- **Go Orchestrator:** Provides high-throughput, low-memory HTTP/WebSocket concurrency (~18 MB idle RAM), managing student workspace sandboxes and protecting cloud containers from memory exhaustion.
+- **Go Orchestrator:** Provides high-throughput, low-memory HTTP/WebSocket concurrency (~18 MB idle RAM), managing per-session student workspaces and bounding concurrency so small cloud containers are not exhausted. Learner code currently runs **without an OS-level sandbox** — see [Security Model & Known Gaps](#security-model--known-gaps).
 - **BEAM VM Execution:** Provides preemptive reduction-based scheduling (4,000 reductions per time slice), per-process isolated garbage collection ($O(1)$ teardown), and comprehensive fault tolerance.
 - For a deep systems comparison analyzing BEAM vs. JVM (Java), CLR (.NET), Python, and native binaries under cloud workloads, consult [docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md](docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md).
 
@@ -224,6 +224,22 @@ BeamForge is optimized for cost-effective deployment on container platforms like
 
 ---
 
+## Security Model & Known Gaps
+
+An audit in December 2026 ([docs/SECURITY_AUDIT_2026-12.md](docs/SECURITY_AUDIT_2026-12.md)) found:
+
+- **SQL injection: not vulnerable.** Every query uses Neon's parameterized `sql` tagged template.
+- **Open, not yet fixed:**
+  - `/api/user-progress` does not check the signed-in session, so it trusts any `userId` it is sent.
+  - The browser can report a submission as `passed` and set its own XP.
+  - Learner Erlang runs with the orchestrator's OS privileges (`os:cmd/1`, `open_port/2`, `file:*`).
+  - File paths sent to the orchestrator can escape the session directory.
+  - The orchestrator accepts requests from any origin and has no auth, rate limiting or body-size limits.
+
+Do not run the orchestrator on a host that holds secrets until these are fixed. The remediation plan is in the audit document.
+
+---
+
 ## Formal Engineering Specifications
 
 BeamForge was designed and verified using a comprehensive RFC-style specification suite:
@@ -231,7 +247,7 @@ BeamForge was designed and verified using a comprehensive RFC-style specificatio
 | Specification Document | Focus Area & Systems Scope |
 | :--- | :--- |
 | [**Spec 01: Architecture & AST Grader**](docs/specs/01_ARCHITECTURE_AND_AST_GRADER.md) | Dual `Run` vs `Submit` engine, AST verifier (`epp`), and `beam_disasm` TCO rules. |
-| [**Spec 02: Boot.dev UI & Glassmorphism**](docs/specs/02_UI_BOOTDEV_GLASS_SPEC.md) | Apple Glass token architecture, Monaco tokenizer, and high-contrast ergonomics. |
+| [**Spec 02: Boot.dev UI & Visual Design System**](docs/specs/02_UI_BOOTDEV_GLASS_SPEC.md) | Workspace layout, visual design principles, and high-contrast ergonomics. |
 | [**Spec 03: Curriculum Master Blueprint**](docs/specs/03_CURRICULUM_MASTER_BLUEPRINT.md) | Comprehensive 12-chapter curriculum master specification. |
 | [**Spec 04: Pedagogy & Lesson Template**](docs/specs/04_PEDAGOGY_AND_LESSON_TEMPLATE.md) | Boot.dev pedagogical rules, cognitive load design, and test assertions. |
 | [**Spec 05: Execution & Audit Tracker**](docs/specs/05_EXECUTION_TRACKER.md) | Verification phases, test matrices, and cross-check audit history. |

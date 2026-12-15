@@ -118,18 +118,18 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
       style={{
         background: isDark
           ? test.passed
-            ? 'rgba(16, 185, 129, 0.05)'
-            : 'rgba(239, 68, 68, 0.05)'
+            ? 'rgba(47, 125, 79, 0.05)'
+            : 'rgba(196, 50, 31, 0.05)'
           : test.passed
-            ? 'rgba(16, 185, 129, 0.04)'
-            : 'rgba(239, 68, 68, 0.03)',
+            ? 'rgba(47, 125, 79, 0.04)'
+            : 'rgba(196, 50, 31, 0.03)',
         borderColor: isDark
           ? test.passed
-            ? 'rgba(16, 185, 129, 0.28)'
-            : 'rgba(239, 68, 68, 0.32)'
+            ? 'rgba(47, 125, 79, 0.28)'
+            : 'rgba(196, 50, 31, 0.32)'
           : test.passed
-            ? 'rgba(16, 185, 129, 0.22)'
-            : 'rgba(239, 68, 68, 0.22)',
+            ? 'rgba(47, 125, 79, 0.22)'
+            : 'rgba(196, 50, 31, 0.22)',
       }}
     >
       {/* ── Card Header ──────────────────────────────────────────────────────── */}
@@ -138,11 +138,11 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
         style={{
           borderColor: isDark
             ? test.passed
-              ? 'rgba(16, 185, 129, 0.15)'
-              : 'rgba(239, 68, 68, 0.15)'
+              ? 'rgba(47, 125, 79, 0.15)'
+              : 'rgba(196, 50, 31, 0.15)'
             : test.passed
-              ? 'rgba(16, 185, 129, 0.10)'
-              : 'rgba(239, 68, 68, 0.10)',
+              ? 'rgba(47, 125, 79, 0.10)'
+              : 'rgba(196, 50, 31, 0.10)',
         }}
       >
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -151,14 +151,14 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
             className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 flex-shrink-0"
             style={{
               background: test.passed
-                ? (isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.12)')
-                : (isDark ? 'rgba(239, 68, 68, 0.20)' : 'rgba(239, 68, 68, 0.12)'),
+                ? (isDark ? 'rgba(47, 125, 79, 0.20)' : 'rgba(47, 125, 79, 0.12)')
+                : (isDark ? 'rgba(196, 50, 31, 0.20)' : 'rgba(196, 50, 31, 0.12)'),
               color: test.passed
-                ? (isDark ? '#34D399' : '#059669')
-                : (isDark ? '#F87171' : '#DC2626'),
+                ? (isDark ? '#62c08a' : '#276b43')
+                : (isDark ? '#f0705f' : '#b42318'),
               border: test.passed
-                ? (isDark ? '1px solid rgba(16, 185, 129, 0.40)' : '1px solid rgba(16, 185, 129, 0.30)')
-                : (isDark ? '1px solid rgba(239, 68, 68, 0.40)' : '1px solid rgba(239, 68, 68, 0.30)'),
+                ? (isDark ? '1px solid rgba(47, 125, 79, 0.40)' : '1px solid rgba(47, 125, 79, 0.30)')
+                : (isDark ? '1px solid rgba(196, 50, 31, 0.40)' : '1px solid rgba(196, 50, 31, 0.30)'),
             }}
           >
             {test.passed ? (
@@ -179,7 +179,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
             <code
               className="font-mono text-xs font-semibold break-all sm:break-words leading-snug select-text min-w-0"
               style={{
-                color: isDark ? '#E2E8F0' : '#1E293B',
+                color: isDark ? '#dde1d9' : '#26302b',
               }}
               title={test.callStr}
             >
@@ -193,7 +193,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
           {test.timeMs !== undefined && (
             <span
               className="text-[11px] font-mono flex items-center gap-1"
-              style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+              style={{ color: isDark ? '#66716a' : '#9aa59d' }}
             >
               <Clock className="w-3 h-3" />
               <span>{test.timeMs}ms</span>
@@ -206,14 +206,14 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
             className="px-2 py-1 rounded-md text-[10px] font-medium transition-all flex items-center gap-1 border"
             style={{
               background: copied
-                ? (isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.12)')
-                : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'),
+                ? (isDark ? 'rgba(47, 125, 79, 0.20)' : 'rgba(47, 125, 79, 0.12)')
+                : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)'),
               borderColor: copied
-                ? (isDark ? 'rgba(16, 185, 129, 0.45)' : 'rgba(16, 185, 129, 0.35)')
-                : (isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.08)'),
+                ? (isDark ? 'rgba(47, 125, 79, 0.45)' : 'rgba(47, 125, 79, 0.35)')
+                : (isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(26, 36, 32, 0.08)'),
               color: copied
-                ? (isDark ? '#6EE7B7' : '#047857')
-                : (isDark ? '#CBD5E1' : '#475569'),
+                ? (isDark ? '#8dd3a9' : '#20573a')
+                : (isDark ? '#c6ccc2' : '#515b55'),
             }}
             title="Copy Erlang call expression to clipboard"
           >
@@ -235,8 +235,8 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
               onClick={() => setIsExpanded(!isExpanded)}
               className="p-1 rounded-md transition-colors"
               style={{
-                color: isDark ? '#94A3B8' : '#64748B',
-                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)',
+                color: isDark ? '#9aa59d' : '#66716a',
+                background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(26, 36, 32, 0.04)',
               }}
               title={isExpanded ? 'Collapse term view' : 'Expand term view'}
             >
@@ -254,15 +254,15 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
             <span
               className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0"
               style={{
-                background: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(16, 185, 129, 0.10)',
-                color: isDark ? '#34D399' : '#059669',
+                background: isDark ? 'rgba(47, 125, 79, 0.15)' : 'rgba(47, 125, 79, 0.10)',
+                color: isDark ? '#62c08a' : '#276b43',
               }}
             >
               Actual:
             </span>
             <code
               className="leading-relaxed select-text whitespace-pre-wrap break-all sm:break-words min-w-0"
-              style={{ color: isDark ? '#A7F3D0' : '#065F46' }}
+              style={{ color: isDark ? '#b7dfc5' : '#1a4630' }}
             >
               {test.actual || test.expected}
             </code>
@@ -270,7 +270,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
         ) : (
           // ── Case 2: Failed Test (Visual Expected vs Actual Term Diff) ───────
           <div className="space-y-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               <GitCompare className="w-3.5 h-3.5 text-rose-400" />
               <span>Token-Level Erlang Term Diff:</span>
             </div>
@@ -280,13 +280,13 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
               <div
                 className="rounded-xl border p-2.5 overflow-x-auto select-text shadow-inner"
                 style={{
-                  background: isDark ? 'rgba(11, 15, 23, 0.85)' : 'rgba(240, 253, 244, 0.70)',
-                  borderColor: isDark ? 'rgba(16, 185, 129, 0.30)' : 'rgba(16, 185, 129, 0.25)',
+                  background: isDark ? 'rgba(26, 36, 32, 0.85)' : 'rgba(239, 248, 242, 0.70)',
+                  borderColor: isDark ? 'rgba(47, 125, 79, 0.30)' : 'rgba(47, 125, 79, 0.25)',
                 }}
               >
                 <div
                   className="text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between"
-                  style={{ color: isDark ? '#6EE7B7' : '#047857' }}
+                  style={{ color: isDark ? '#8dd3a9' : '#20573a' }}
                 >
                   <span>Expected Term:</span>
                   <span className="text-[9px] font-normal opacity-80 font-sans">Matching Contract</span>
@@ -302,13 +302,13 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
                       }
                       style={{
                         background: tok.isDiff
-                          ? (isDark ? 'rgba(16, 185, 129, 0.30)' : 'rgba(16, 185, 129, 0.20)')
+                          ? (isDark ? 'rgba(47, 125, 79, 0.30)' : 'rgba(47, 125, 79, 0.20)')
                           : 'transparent',
                         color: tok.isDiff
-                          ? (isDark ? '#6EE7B7' : '#047857')
-                          : (isDark ? '#CBD5E1' : '#334155'),
+                          ? (isDark ? '#8dd3a9' : '#20573a')
+                          : (isDark ? '#c6ccc2' : '#3a433e'),
                         border: tok.isDiff
-                          ? (isDark ? '1px solid rgba(16, 185, 129, 0.50)' : '1px solid rgba(16, 185, 129, 0.40)')
+                          ? (isDark ? '1px solid rgba(47, 125, 79, 0.50)' : '1px solid rgba(47, 125, 79, 0.40)')
                           : 'none',
                       }}
                     >
@@ -322,13 +322,13 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
               <div
                 className="rounded-xl border p-2.5 overflow-x-auto select-text shadow-inner"
                 style={{
-                  background: isDark ? 'rgba(11, 15, 23, 0.85)' : 'rgba(254, 242, 242, 0.70)',
-                  borderColor: isDark ? 'rgba(239, 68, 68, 0.30)' : 'rgba(239, 68, 68, 0.25)',
+                  background: isDark ? 'rgba(26, 36, 32, 0.85)' : 'rgba(253, 243, 241, 0.70)',
+                  borderColor: isDark ? 'rgba(196, 50, 31, 0.30)' : 'rgba(196, 50, 31, 0.25)',
                 }}
               >
                 <div
                   className="text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between"
-                  style={{ color: isDark ? '#FCA5A5' : '#B91C1C' }}
+                  style={{ color: isDark ? '#f4a294' : '#912018' }}
                 >
                   <span>Actual Return:</span>
                   <span className="text-[9px] font-normal opacity-80 font-sans">Token Mismatch Highlighted</span>
@@ -344,13 +344,13 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
                       }
                       style={{
                         background: tok.isDiff
-                          ? (isDark ? 'rgba(239, 68, 68, 0.32)' : 'rgba(239, 68, 68, 0.18)')
+                          ? (isDark ? 'rgba(196, 50, 31, 0.32)' : 'rgba(196, 50, 31, 0.18)')
                           : 'transparent',
                         color: tok.isDiff
-                          ? (isDark ? '#FCA5A5' : '#B91C1C')
-                          : (isDark ? '#CBD5E1' : '#334155'),
+                          ? (isDark ? '#f4a294' : '#912018')
+                          : (isDark ? '#c6ccc2' : '#3a433e'),
                         border: tok.isDiff
-                          ? (isDark ? '1px solid rgba(239, 68, 68, 0.50)' : '1px solid rgba(239, 68, 68, 0.40)')
+                          ? (isDark ? '1px solid rgba(196, 50, 31, 0.50)' : '1px solid rgba(196, 50, 31, 0.40)')
                           : 'none',
                       }}
                     >
@@ -366,9 +366,9 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
               <div
                 className="p-2 rounded-lg text-[11px] leading-relaxed border"
                 style={{
-                  background: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(15, 23, 42, 0.02)',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
-                  color: isDark ? '#94A3B8' : '#64748B',
+                  background: isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(26, 36, 32, 0.02)',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.06)',
+                  color: isDark ? '#9aa59d' : '#66716a',
                 }}
               >
                 <span className="font-semibold text-amber-500 mr-1.5">Verification Tip:</span>

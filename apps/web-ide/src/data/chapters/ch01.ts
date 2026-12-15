@@ -20,7 +20,7 @@ Erlang achieved this not through complex defensive programming, but by rethinkin
 
 ## Deep Concept Breakdown & Under the Hood
 
-Unlike operating system threads that allocate 1 MB to 8 MB of stack memory upfront, a BEAM process begins with only **309 words of memory** (approximately 2.5 KB on a 64-bit operating system). A standard developer laptop can comfortably run hundreds of thousands of concurrent BEAM processes simultaneously.
+Unlike operating system threads that allocate 1 MB to 8 MB of stack memory upfront, a BEAM process begins with only **327 words of memory** (about 2.6 KB on a 64-bit system, including a 233-word heap). A standard developer laptop can comfortably run hundreds of thousands of concurrent BEAM processes simultaneously.
 
 Every BEAM node runs an asynchronous preemptive scheduler per available CPU core. Schedulers count **reductions**—roughly one function call or Built-In Function (BIF) invocation. After **4,000 reductions**, the active process is preempted and yields CPU time to the next runnable process in the queue. This reduction-counting mechanism guarantees that no single calculation can monopolize the CPU or cause latency spikes in network I/O.
 
@@ -106,7 +106,7 @@ This is a **Guided Runnable Demo**. The module \`src/beam_intro.erl\` is pre-wri
           id: 'A',
           label: 'To reduce the total RAM required by operating system thread stacks',
           isCorrect: false,
-          explanation: 'Stack size is determined by the BEAM process memory model (~309 words), not the reduction counter.',
+          explanation: 'Stack size is determined by the BEAM process memory model (~327 words), not the reduction counter.',
         },
         {
           id: 'B',

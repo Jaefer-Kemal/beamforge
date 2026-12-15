@@ -73,13 +73,11 @@ export const LessonSuccessToast: React.FC = () => {
       id="lesson-success-toast"
       className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 px-4 sm:px-5 py-3 rounded-2xl max-w-xl w-[92vw] sm:w-auto glass-floating animate-slide-up transition-all duration-300"
       style={{
-        background: isDark ? 'rgba(12, 18, 35, 0.65)' : 'rgba(255, 255, 255, 0.70)',
+        background: isDark ? 'rgba(26, 36, 32, 0.65)' : 'rgba(255, 255, 255, 0.70)',
         border: isDark ? '1px solid rgba(255, 255, 255, 0.16)' : '1px solid rgba(255, 255, 255, 0.75)',
-        backdropFilter: 'blur(36px) saturate(210%)',
-        WebkitBackdropFilter: 'blur(36px) saturate(210%)',
         boxShadow: isDark
-          ? '0 24px 60px rgba(0, 0, 0, 0.70), 0 0 30px rgba(16, 185, 129, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.40)'
-          : '0 20px 50px rgba(15, 23, 42, 0.14), 0 0 25px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(15, 23, 42, 0.05)',
+          ? '0 24px 60px rgba(0, 0, 0, 0.70), 0 0 30px rgba(47, 125, 79, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.30), inset 0 -1px 0 rgba(0, 0, 0, 0.40)'
+          : '0 20px 50px rgba(26, 36, 32, 0.14), 0 0 25px rgba(47, 125, 79, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(26, 36, 32, 0.05)',
       }}
     >
       <div className="flex items-center justify-between gap-3 flex-1 min-w-0">
@@ -117,7 +115,7 @@ export const LessonSuccessToast: React.FC = () => {
           onClick={closeSuccessToast}
           title="Stay on this lesson"
           className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer sm:hidden flex-shrink-0"
-          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)' }}
+          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(26, 36, 32, 0.04)' }}
         >
           <X className="w-3.5 h-3.5" />
         </button>
@@ -130,8 +128,8 @@ export const LessonSuccessToast: React.FC = () => {
           onClick={handleProceed}
           className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 sm:py-2.5 rounded-xl text-xs font-bold text-white shadow-md cursor-pointer transition-all hover:scale-105 active:scale-95"
           style={{
-            background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-            boxShadow: '0 4px 14px rgba(245, 158, 11, 0.40)',
+            background: '#a90533',
+            boxShadow: '0 4px 14px rgba(169, 5, 51, 0.40)',
           }}
         >
           <span>{isNewChapter ? 'Next Chapter' : 'Next Lesson'}</span>
@@ -146,7 +144,7 @@ export const LessonSuccessToast: React.FC = () => {
           onClick={closeSuccessToast}
           title="Stay on this lesson"
           className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer hidden sm:block"
-          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.04)' }}
+          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(26, 36, 32, 0.04)' }}
         >
           <X className="w-3.5 h-3.5" />
         </button>

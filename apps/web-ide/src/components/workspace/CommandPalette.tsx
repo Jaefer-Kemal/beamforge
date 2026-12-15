@@ -142,7 +142,7 @@ export const CommandPalette: React.FC = () => {
   return (
     <div
       onClick={() => setCommandPaletteOpen(false)}
-      className="fixed inset-0 z-50 bg-slate-900/20 backdrop-blur-md flex items-start justify-center pt-24 select-none animate-in fade-in duration-100"
+      className="fixed inset-0 z-50 bg-slate-900/20 flex items-start justify-center pt-24 select-none animate-in fade-in duration-100"
     >
       <div
         onClick={(e) => e.stopPropagation()}

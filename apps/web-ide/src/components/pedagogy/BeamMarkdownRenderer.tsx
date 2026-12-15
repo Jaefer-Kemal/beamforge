@@ -166,10 +166,10 @@ export function DisplayMathBlock({
     const steps = clean.split(/\s*(?:⟶|→)\s*/);
     return (
       <div
-        className="my-4 p-3.5 rounded-2xl border shadow-sm backdrop-blur-md flex flex-wrap items-center justify-center gap-2 overflow-x-auto"
+        className="my-4 p-3.5 rounded-2xl border shadow-sm flex flex-wrap items-center justify-center gap-2 overflow-x-auto"
         style={{
-          borderColor: isDark ? 'rgba(139, 92, 246, 0.35)' : 'rgba(124, 58, 237, 0.25)',
-          background: isDark ? 'rgba(139, 92, 246, 0.08)' : 'rgba(124, 58, 237, 0.04)',
+          borderColor: isDark ? 'rgba(102, 113, 106, 0.35)' : 'rgba(81, 91, 85, 0.25)',
+          background: isDark ? 'rgba(102, 113, 106, 0.08)' : 'rgba(81, 91, 85, 0.04)',
         }}
       >
         {steps.map((step, sIdx) => (
@@ -178,8 +178,8 @@ export function DisplayMathBlock({
               className="px-3 py-1.5 rounded-xl text-xs font-mono font-bold tracking-tight shadow-xs transition-transform hover:scale-105"
               style={{
                 background: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.90)',
-                color: isDark ? '#DDD6FE' : '#4C1D95',
-                border: isDark ? '1px solid rgba(139, 92, 246, 0.35)' : '1px solid rgba(124, 58, 237, 0.25)',
+                color: isDark ? '#dde1d9' : '#1a2420',
+                border: isDark ? '1px solid rgba(102, 113, 106, 0.35)' : '1px solid rgba(81, 91, 85, 0.25)',
               }}
             >
               {step}
@@ -187,7 +187,7 @@ export function DisplayMathBlock({
             {sIdx < steps.length - 1 && (
               <span
                 className="text-sm font-bold mx-1 select-none"
-                style={{ color: isDark ? '#A78BFA' : '#7C3AED' }}
+                style={{ color: isDark ? '#9aa59d' : '#515b55' }}
               >
                 ⟶
               </span>
@@ -201,11 +201,11 @@ export function DisplayMathBlock({
   // Standard Display Math
   return (
     <div
-      className="my-4 p-3.5 rounded-2xl border shadow-sm backdrop-blur-md text-center font-mono text-xs sm:text-sm font-bold overflow-x-auto"
+      className="my-4 p-3.5 rounded-2xl border shadow-sm text-center font-mono text-xs sm:text-sm font-bold overflow-x-auto"
       style={{
-        borderColor: isDark ? 'rgba(139, 92, 246, 0.35)' : 'rgba(124, 58, 237, 0.25)',
-        background: isDark ? 'rgba(139, 92, 246, 0.08)' : 'rgba(124, 58, 237, 0.04)',
-        color: isDark ? '#F1F5F9' : '#0F172A',
+        borderColor: isDark ? 'rgba(102, 113, 106, 0.35)' : 'rgba(81, 91, 85, 0.25)',
+        background: isDark ? 'rgba(102, 113, 106, 0.08)' : 'rgba(81, 91, 85, 0.04)',
+        color: isDark ? '#eceee8' : '#1a2420',
       }}
     >
       {clean}
@@ -238,9 +238,9 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
           key={idx}
           className="px-1.5 py-0.5 rounded text-xs font-mono font-semibold inline [word-break:normal] [overflow-wrap:break-word] break-words mx-0.5"
           style={{
-            background: isDark ? 'rgba(139,92,246,0.22)' : 'rgba(124,58,237,0.12)',
-            color: isDark ? '#DDD6FE' : '#4C1D95',
-            border: isDark ? '1px solid rgba(139,92,246,0.35)' : '1px solid rgba(124,58,237,0.28)',
+            background: isDark ? 'rgba(102, 113, 106,0.22)' : 'rgba(81, 91, 85,0.12)',
+            color: isDark ? '#dde1d9' : '#1a2420',
+            border: isDark ? '1px solid rgba(102, 113, 106,0.35)' : '1px solid rgba(81, 91, 85,0.28)',
             fontVariantLigatures: 'none',
             fontFeatureSettings: '"liga" 0, "calt" 0, "zero" 1',
           }}
@@ -259,9 +259,9 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
           key={idx}
           className="my-1.5 px-3 py-1 rounded-xl border inline-flex items-center gap-2 font-mono text-xs font-bold shadow-xs align-middle"
           style={{
-            borderColor: isDark ? 'rgba(139, 92, 246, 0.40)' : 'rgba(124, 58, 237, 0.30)',
-            background: isDark ? 'rgba(139, 92, 246, 0.12)' : 'rgba(124, 58, 237, 0.06)',
-            color: isDark ? '#DDD6FE' : '#4C1D95',
+            borderColor: isDark ? 'rgba(102, 113, 106, 0.40)' : 'rgba(81, 91, 85, 0.30)',
+            background: isDark ? 'rgba(102, 113, 106, 0.12)' : 'rgba(81, 91, 85, 0.06)',
+            color: isDark ? '#dde1d9' : '#1a2420',
           }}
         >
           {clean}
@@ -282,9 +282,9 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
               key={idx}
               className="px-1.5 py-0.5 mx-0.5 rounded text-xs font-mono font-bold tracking-tight inline-flex items-center align-baseline shadow-xs"
               style={{
-                background: isDark ? 'rgba(56, 189, 248, 0.16)' : 'rgba(2, 132, 199, 0.12)',
-                color: isDark ? '#38BDF8' : '#0284C7',
-                border: isDark ? '1px solid rgba(56, 189, 248, 0.32)' : '1px solid rgba(2, 132, 199, 0.25)',
+                background: isDark ? 'rgba(154, 165, 157, 0.16)' : 'rgba(81, 91, 85, 0.12)',
+                color: isDark ? '#9aa59d' : '#515b55',
+                border: isDark ? '1px solid rgba(154, 165, 157, 0.32)' : '1px solid rgba(81, 91, 85, 0.25)',
               }}
             >
               {clean}
@@ -299,7 +299,7 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
               key={idx}
               className="inline-block mx-1.5 font-bold align-baseline transition-transform"
               style={{
-                color: isDark ? '#A78BFA' : '#7C3AED',
+                color: isDark ? '#9aa59d' : '#515b55',
                 fontSize: '1.1em',
               }}
             >
@@ -315,9 +315,9 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
               key={idx}
               className="px-1.5 py-0.5 mx-0.5 rounded text-xs font-mono font-semibold inline-flex items-center align-baseline"
               style={{
-                background: isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(15, 23, 42, 0.07)',
-                color: isDark ? '#F1F5F9' : '#0F172A',
-                border: isDark ? '1px solid rgba(148, 163, 184, 0.22)' : '1px solid rgba(15, 23, 42, 0.14)',
+                background: isDark ? 'rgba(154, 165, 157, 0.14)' : 'rgba(26, 36, 32, 0.07)',
+                color: isDark ? '#eceee8' : '#1a2420',
+                border: isDark ? '1px solid rgba(154, 165, 157, 0.22)' : '1px solid rgba(26, 36, 32, 0.14)',
               }}
             >
               {clean}
@@ -331,8 +331,8 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
             key={idx}
             className="px-1 py-0.5 mx-0.5 rounded text-xs font-mono font-semibold italic inline-flex items-center align-baseline"
             style={{
-              background: isDark ? 'rgba(139, 92, 246, 0.12)' : 'rgba(124, 58, 237, 0.08)',
-              color: isDark ? '#DDD6FE' : '#5B21B6',
+              background: isDark ? 'rgba(102, 113, 106, 0.12)' : 'rgba(81, 91, 85, 0.08)',
+              color: isDark ? '#dde1d9' : '#26302b',
             }}
           >
             {clean}
@@ -349,7 +349,7 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
           key={idx}
           className="font-bold"
           style={{
-            color: isDark ? '#FFFFFF' : '#020617',
+            color: isDark ? '#FFFFFF' : '#121915',
             fontWeight: 700,
           }}
         >
@@ -366,7 +366,7 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
           key={idx}
           className="italic"
           style={{
-            color: isDark ? '#CBD5E1' : '#334155',
+            color: isDark ? '#c6ccc2' : '#3a433e',
           }}
         >
           {renderInlineContent(inner, isDark)}
@@ -384,7 +384,7 @@ export function renderInlineContent(text?: string | null, isDark: boolean = true
           target="_blank"
           rel="noopener noreferrer"
           className="underline underline-offset-2 hover:opacity-80 transition-opacity font-medium"
-          style={{ color: isDark ? '#A78BFA' : '#7C3AED' }}
+          style={{ color: isDark ? '#9aa59d' : '#515b55' }}
         >
           {renderInlineContent(linkMatch[1], isDark)}
         </a>
@@ -423,41 +423,41 @@ function getCalloutConfig(type: string, isDark: boolean): CalloutConfig {
       return {
         icon: AlertTriangle,
         label: 'Warning',
-        borderColor: isDark ? 'rgba(245, 158, 11, 0.45)' : 'rgba(217, 119, 6, 0.40)',
-        accentBarColor: isDark ? '#F59E0B' : '#D97706',
-        bgLight: 'rgba(254, 243, 199, 0.45)',
-        bgDark: 'rgba(245, 158, 11, 0.08)',
-        titleColorLight: '#B45309',
-        titleColorDark: '#FBBF24',
-        iconColorLight: '#D97706',
-        iconColorDark: '#F59E0B',
+        borderColor: isDark ? 'rgba(169, 5, 51, 0.45)' : 'rgba(138, 4, 41, 0.40)',
+        accentBarColor: isDark ? '#a90533' : '#8a0429',
+        bgLight: 'rgba(248, 225, 231, 0.45)',
+        bgDark: 'rgba(169, 5, 51, 0.08)',
+        titleColorLight: '#6e0321',
+        titleColorDark: '#e2557a',
+        iconColorLight: '#8a0429',
+        iconColorDark: '#a90533',
       };
     case 'important':
     case 'danger':
       return {
         icon: ShieldAlert,
         label: 'Important',
-        borderColor: isDark ? 'rgba(244, 63, 94, 0.45)' : 'rgba(225, 29, 72, 0.40)',
-        accentBarColor: isDark ? '#FB7185' : '#E11D48',
-        bgLight: 'rgba(255, 228, 230, 0.45)',
-        bgDark: 'rgba(244, 63, 94, 0.08)',
-        titleColorLight: '#BE123C',
-        titleColorDark: '#FB7185',
-        iconColorLight: '#E11D48',
-        iconColorDark: '#FB7185',
+        borderColor: isDark ? 'rgba(196, 50, 31, 0.45)' : 'rgba(180, 35, 24, 0.40)',
+        accentBarColor: isDark ? '#f0705f' : '#b42318',
+        bgLight: 'rgba(251, 228, 223, 0.45)',
+        bgDark: 'rgba(196, 50, 31, 0.08)',
+        titleColorLight: '#912018',
+        titleColorDark: '#f0705f',
+        iconColorLight: '#b42318',
+        iconColorDark: '#f0705f',
       };
     case 'tip':
       return {
         icon: Zap,
         label: 'Pro Tip',
-        borderColor: isDark ? 'rgba(16, 185, 129, 0.45)' : 'rgba(5, 150, 105, 0.40)',
-        accentBarColor: isDark ? '#10B981' : '#059669',
-        bgLight: 'rgba(209, 250, 229, 0.45)',
-        bgDark: 'rgba(16, 185, 129, 0.08)',
-        titleColorLight: '#047857',
-        titleColorDark: '#34D399',
-        iconColorLight: '#059669',
-        iconColorDark: '#34D399',
+        borderColor: isDark ? 'rgba(47, 125, 79, 0.45)' : 'rgba(39, 107, 67, 0.40)',
+        accentBarColor: isDark ? '#2f7d4f' : '#276b43',
+        bgLight: 'rgba(219, 239, 226, 0.45)',
+        bgDark: 'rgba(47, 125, 79, 0.08)',
+        titleColorLight: '#20573a',
+        titleColorDark: '#62c08a',
+        iconColorLight: '#276b43',
+        iconColorDark: '#62c08a',
       };
     case 'abstract':
     case 'note':
@@ -466,14 +466,14 @@ function getCalloutConfig(type: string, isDark: boolean): CalloutConfig {
       return {
         icon: BookOpen,
         label: 'Note',
-        borderColor: isDark ? 'rgba(139, 92, 246, 0.45)' : 'rgba(124, 58, 237, 0.35)',
-        accentBarColor: isDark ? '#8B5CF6' : '#7C3AED',
-        bgLight: 'rgba(237, 233, 254, 0.45)',
-        bgDark: 'rgba(139, 92, 246, 0.08)',
-        titleColorLight: '#6D28D9',
-        titleColorDark: '#A78BFA',
-        iconColorLight: '#7C3AED',
-        iconColorDark: '#A78BFA',
+        borderColor: isDark ? 'rgba(102, 113, 106, 0.45)' : 'rgba(81, 91, 85, 0.35)',
+        accentBarColor: isDark ? '#66716a' : '#515b55',
+        bgLight: 'rgba(236, 238, 232, 0.45)',
+        bgDark: 'rgba(102, 113, 106, 0.08)',
+        titleColorLight: '#3a433e',
+        titleColorDark: '#9aa59d',
+        iconColorLight: '#515b55',
+        iconColorDark: '#9aa59d',
       };
   }
 }
@@ -509,7 +509,7 @@ function renderSubContent(subLines: string[], isDark: boolean): React.ReactNode[
         <ul
           key={`sub-ul-${k}`}
           className="ml-4 text-xs mb-1.5 list-disc leading-relaxed font-normal space-y-1"
-          style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}
+          style={{ color: isDark ? '#dde1d9' : '#26302b' }}
         >
           {items.map((it, idx) => (
             <li key={`sub-li-${k}-${idx}`} className="break-words [overflow-wrap:break-word] [word-break:normal]">{renderInlineContent(it, isDark)}</li>
@@ -531,7 +531,7 @@ function renderSubContent(subLines: string[], isDark: boolean): React.ReactNode[
           key={`sub-ol-${k}`}
           start={startNum}
           className="ml-4 text-xs mb-1.5 list-decimal leading-relaxed font-medium space-y-1"
-          style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}
+          style={{ color: isDark ? '#dde1d9' : '#26302b' }}
         >
           {items.map((it, idx) => (
             <li key={`sub-oli-${k}-${idx}`} value={it.num} className="break-words [overflow-wrap:break-word] [word-break:normal]">
@@ -548,7 +548,7 @@ function renderSubContent(subLines: string[], isDark: boolean): React.ReactNode[
         <p
           key={`sub-p-${k}`}
           className="text-xs leading-relaxed mb-1.5 font-normal break-words [overflow-wrap:break-word] [word-break:normal]"
-          style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}
+          style={{ color: isDark ? '#dde1d9' : '#26302b' }}
         >
           {renderInlineContent(sLine, isDark)}
         </p>
@@ -576,7 +576,7 @@ export function MarkdownCallout({
 
   return (
     <div
-      className="my-3.5 p-3.5 rounded-2xl border border-l-4 shadow-sm backdrop-blur-md transition-all"
+      className="my-3.5 p-3.5 rounded-2xl border border-l-4 shadow-sm transition-all"
       style={{
         borderColor: cfg.borderColor,
         borderLeftColor: cfg.accentBarColor,
@@ -585,7 +585,7 @@ export function MarkdownCallout({
     >
       <div
         className="flex items-center gap-2 mb-2 pb-1.5 border-b"
-        style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}
+        style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)' }}
       >
         <div
           className="p-1 rounded-md flex items-center justify-center flex-shrink-0"
@@ -600,7 +600,7 @@ export function MarkdownCallout({
           <span
             className="text-[10px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded flex-shrink-0"
             style={{
-              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
+              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
               color: isDark ? cfg.titleColorDark : cfg.titleColorLight,
             }}
           >
@@ -666,17 +666,17 @@ export function MarkdownTable({
 }) {
   return (
     <div
-      className="my-4 w-full overflow-x-auto rounded-2xl border shadow-sm backdrop-blur-md transition-all [webkit-overflow-scrolling:touch]"
+      className="my-4 w-full overflow-x-auto rounded-2xl border shadow-sm transition-all [webkit-overflow-scrolling:touch]"
       style={{
-        borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)',
-        background: isDark ? 'rgba(15,23,42,0.50)' : 'rgba(255,255,255,0.65)',
+        borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(26, 36, 32,0.12)',
+        background: isDark ? 'rgba(26, 36, 32,0.50)' : 'rgba(255,255,255,0.65)',
       }}
     >
       <table className="min-w-full w-max text-left text-xs border-collapse">
         <thead
           style={{
-            background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(241,245,249,0.90)',
-            borderBottom: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.12)',
+            background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(236, 238, 232,0.90)',
+            borderBottom: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(26, 36, 32,0.12)',
           }}
         >
           <tr>
@@ -686,7 +686,7 @@ export function MarkdownTable({
                 className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap [&_code]:whitespace-nowrap [&_code]:break-normal"
                 style={{
                   textAlign: alignments[hIdx] || 'left',
-                  color: isDark ? '#F8FAFC' : '#0F172A',
+                  color: isDark ? '#f6f7f3' : '#1a2420',
                 }}
               >
                 {renderInlineContent(h, isDark)}
@@ -700,12 +700,12 @@ export function MarkdownTable({
               key={rIdx}
               className="transition-colors border-b last:border-b-0 hover:bg-violet-500/5"
               style={{
-                borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
+                borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.06)',
                 background:
                   rIdx % 2 === 1
                     ? isDark
                       ? 'rgba(255,255,255,0.02)'
-                      : 'rgba(248,250,252,0.50)'
+                      : 'rgba(246, 247, 243,0.50)'
                     : 'transparent',
               }}
             >
@@ -715,7 +715,7 @@ export function MarkdownTable({
                   className="px-3.5 sm:px-4 py-2.5 sm:py-3 leading-relaxed font-normal align-top text-xs min-w-[120px] max-w-[420px] break-words [overflow-wrap:break-word] [word-break:normal] [&_code]:whitespace-nowrap [&_code]:break-normal"
                   style={{
                     textAlign: alignments[cIdx] || 'left',
-                    color: isDark ? '#E2E8F0' : '#1E293B',
+                    color: isDark ? '#dde1d9' : '#26302b',
                   }}
                 >
                   {renderInlineContent(cell, isDark)}
@@ -816,7 +816,7 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
         <h2
           key={`h2-${i}`}
           className="text-base font-extrabold mt-6 mb-2 tracking-tight"
-          style={{ color: isDark ? '#F8FAFC' : '#020617' }}
+          style={{ color: isDark ? '#f6f7f3' : '#121915' }}
         >
           {renderInlineContent(line.slice(3), isDark)}
         </h2>
@@ -830,7 +830,7 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
         <h3
           key={`h3-${i}`}
           className="text-sm font-bold mt-4 mb-1.5"
-          style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}
+          style={{ color: isDark ? '#eceee8' : '#1a2420' }}
         >
           {renderInlineContent(line.slice(4), isDark)}
         </h3>
@@ -844,7 +844,7 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
         <h4
           key={`h4-${i}`}
           className="text-xs font-bold mt-3 mb-1 uppercase tracking-wider"
-          style={{ color: isDark ? '#CBD5E1' : '#334155' }}
+          style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}
         >
           {renderInlineContent(line.slice(5), isDark)}
         </h4>
@@ -959,9 +959,9 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
             key={`bq-${i}`}
             className="border-l-4 pl-4 py-2.5 my-3 text-xs leading-relaxed rounded-r-xl"
             style={{
-              borderColor: isDark ? '#A78BFA' : '#7C3AED',
-              color: isDark ? '#E2E8F0' : '#0F172A',
-              background: isDark ? 'rgba(139,92,246,0.10)' : 'rgba(124,58,237,0.05)',
+              borderColor: isDark ? '#9aa59d' : '#515b55',
+              color: isDark ? '#dde1d9' : '#1a2420',
+              background: isDark ? 'rgba(102, 113, 106,0.10)' : 'rgba(81, 91, 85,0.05)',
             }}
           >
             {renderSubContent(bqLines, isDark)}
@@ -982,7 +982,7 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
         <ul
           key={`ul-${i}`}
           className="ml-5 text-sm mb-2 list-disc leading-relaxed font-normal space-y-1.5"
-          style={{ color: isDark ? '#E2E8F0' : '#0F172A' }}
+          style={{ color: isDark ? '#dde1d9' : '#1a2420' }}
         >
           {listItems.map((item, idx) => (
             <li key={`uli-${i}-${idx}`} className="break-words [overflow-wrap:break-word] [word-break:normal]">
@@ -1013,7 +1013,7 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
           key={`ol-${i}`}
           start={startNum}
           className="ml-5 text-sm mb-2 list-decimal leading-relaxed font-medium space-y-1.5"
-          style={{ color: isDark ? '#E2E8F0' : '#0F172A' }}
+          style={{ color: isDark ? '#dde1d9' : '#1a2420' }}
         >
           {listItems.map((item, idx) => (
             <li key={`oli-${i}-${idx}`} value={item.num} className="break-words [overflow-wrap:break-word] [word-break:normal]">
@@ -1037,7 +1037,7 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
       <p
         key={`p-${i}`}
         className="text-sm leading-relaxed mb-2 font-normal break-words [overflow-wrap:break-word] [word-break:normal]"
-        style={{ color: isDark ? '#E2E8F0' : '#0F172A' }}
+        style={{ color: isDark ? '#dde1d9' : '#1a2420' }}
       >
         {renderInlineContent(line, isDark)}
       </p>

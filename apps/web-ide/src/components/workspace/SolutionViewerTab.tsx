@@ -40,15 +40,15 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
       {/* Header Bar */}
       <div
         className="flex items-center justify-between gap-2 p-3 pb-2.5 border-b flex-shrink-0 flex-wrap sm:flex-nowrap"
-        style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}
+        style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)' }}
       >
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <div
             className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
             style={{
-              background: 'rgba(245, 158, 11, 0.15)',
-              border: '1px solid rgba(245, 158, 11, 0.30)',
-              color: '#F59E0B',
+              background: 'rgba(169, 5, 51, 0.15)',
+              border: '1px solid rgba(169, 5, 51, 0.30)',
+              color: '#a90533',
             }}
           >
             <FileCode className="w-4 h-4" />
@@ -56,13 +56,13 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
           <div className="min-w-0 flex-1">
             <span
               className="text-[10px] font-bold block tracking-wider uppercase"
-              style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+              style={{ color: isDark ? '#9aa59d' : '#66716a' }}
             >
               Active File Solution
             </span>
             <span
               className="text-xs font-mono font-semibold truncate block"
-              style={{ color: isDark ? '#FCD34D' : '#D97706' }}
+              style={{ color: isDark ? '#ee9bb1' : '#8a0429' }}
             >
               {fileName || 'Unknown File'}
             </span>
@@ -76,9 +76,9 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
               onClick={onLoadAndTest}
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all active:scale-95"
               style={{
-                background: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(16, 185, 129, 0.12)',
-                color: isDark ? '#34D399' : '#059669',
-                border: '1px solid rgba(16, 185, 129, 0.35)',
+                background: isDark ? 'rgba(47, 125, 79, 0.18)' : 'rgba(47, 125, 79, 0.12)',
+                color: isDark ? '#62c08a' : '#276b43',
+                border: '1px solid rgba(47, 125, 79, 0.35)',
               }}
               title="Load reference solution into editor and run visible test cases"
             >
@@ -92,12 +92,12 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all active:scale-95"
             style={{
               background: !isRevealed
-                ? (isDark ? 'rgba(245, 158, 11, 0.20)' : 'rgba(245, 158, 11, 0.12)')
-                : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'),
-              color: !isRevealed ? '#F59E0B' : (isDark ? '#CBD5E1' : '#475569'),
+                ? (isDark ? 'rgba(169, 5, 51, 0.20)' : 'rgba(169, 5, 51, 0.12)')
+                : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)'),
+              color: !isRevealed ? '#a90533' : (isDark ? '#c6ccc2' : '#515b55'),
               border: !isRevealed
-                ? '1px solid rgba(245, 158, 11, 0.35)'
-                : (isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.10)'),
+                ? '1px solid rgba(169, 5, 51, 0.35)'
+                : (isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(26, 36, 32, 0.10)'),
             }}
             title={isRevealed ? 'Blur code to prevent spoilers' : 'Unblur code'}
           >
@@ -121,12 +121,12 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all active:scale-95"
             style={{
               background: copied
-                ? (isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.15)')
-                : (isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(245, 158, 11, 0.12)'),
-              color: copied ? '#10B981' : (isDark ? '#FCD34D' : '#D97706'),
+                ? (isDark ? 'rgba(47, 125, 79, 0.20)' : 'rgba(47, 125, 79, 0.15)')
+                : (isDark ? 'rgba(169, 5, 51, 0.18)' : 'rgba(169, 5, 51, 0.12)'),
+              color: copied ? '#2f7d4f' : (isDark ? '#ee9bb1' : '#8a0429'),
               border: copied
-                ? '1px solid rgba(16, 185, 129, 0.35)'
-                : '1px solid rgba(245, 158, 11, 0.30)',
+                ? '1px solid rgba(47, 125, 79, 0.35)'
+                : '1px solid rgba(169, 5, 51, 0.30)',
             }}
             title="Copy reference solution to clipboard (does not overwrite editor)"
           >
@@ -151,12 +151,12 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
               className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all active:scale-95"
               style={{
                 background: isExpanded
-                  ? (isDark ? 'rgba(99, 102, 241, 0.20)' : 'rgba(99, 102, 241, 0.12)')
-                  : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.05)'),
-                color: isExpanded ? '#818CF8' : (isDark ? '#CBD5E1' : '#475569'),
+                  ? (isDark ? 'rgba(102, 113, 106, 0.20)' : 'rgba(102, 113, 106, 0.12)')
+                  : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)'),
+                color: isExpanded ? '#9aa59d' : (isDark ? '#c6ccc2' : '#515b55'),
                 border: isExpanded
-                  ? '1px solid rgba(99, 102, 241, 0.35)'
-                  : (isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.10)'),
+                  ? '1px solid rgba(102, 113, 106, 0.35)'
+                  : (isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(26, 36, 32, 0.10)'),
               }}
               title={isExpanded ? 'Collapse pane' : 'Maximize pane to view full code comfortably'}
             >
@@ -181,8 +181,8 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
       <div
         className="relative rounded-xl overflow-hidden border"
         style={{
-          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
-          background: isDark ? '#090D16' : '#F8FAFC',
+          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)',
+          background: isDark ? '#090D16' : '#f6f7f3',
         }}
       >
         {/* The Code Display */}
@@ -197,13 +197,13 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
             <div key={idx} className="flex leading-relaxed hover:bg-white/5 px-1 rounded">
               <span
                 className="w-8 select-none text-right pr-3 font-mono text-[11px] opacity-40 flex-shrink-0"
-                style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+                style={{ color: isDark ? '#9aa59d' : '#66716a' }}
               >
                 {idx + 1}
               </span>
               <span
                 className="flex-1 whitespace-pre"
-                style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}
+                style={{ color: isDark ? '#dde1d9' : '#26302b' }}
               >
                 {line}
               </span>
@@ -220,15 +220,15 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
         {!isRevealed && (
           <div
             onClick={() => setIsRevealed(true)}
-            className="absolute inset-0 z-10 flex items-center justify-center p-3 cursor-pointer select-none bg-black/30 backdrop-blur-[2px] transition-all hover:bg-black/20"
+            className="absolute inset-0 z-10 flex items-center justify-center p-3 cursor-pointer select-none bg-black/30 transition-all hover:bg-black/20"
             title="Click to unblur reference code"
           >
             <div
               className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold shadow-lg hover:scale-105 active:scale-95 transition-all"
               style={{
-                background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
+                background: '#a90533',
                 color: '#FFFFFF',
-                boxShadow: '0 4px 14px rgba(245, 158, 11, 0.40)',
+                boxShadow: '0 4px 14px rgba(169, 5, 51, 0.40)',
               }}
             >
               <Eye className="w-4 h-4" />
@@ -244,22 +244,22 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
         <div
           className="rounded-xl p-3.5 mx-3 mb-3 border space-y-1.5 flex-shrink-0"
           style={{
-            background: isDark ? 'rgba(30, 41, 59, 0.40)' : 'rgba(241, 245, 249, 0.60)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+            background: isDark ? 'rgba(38, 48, 43, 0.40)' : 'rgba(236, 238, 232, 0.60)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
           }}
         >
           <div className="flex items-center gap-2">
             <BookOpen className="w-3.5 h-3.5 text-amber-500" />
             <h4
               className="text-xs font-bold tracking-tight"
-              style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}
+              style={{ color: isDark ? '#eceee8' : '#1a2420' }}
             >
               Architectural &amp; Pedagogical Notes
             </h4>
           </div>
           <p
             className="text-[11px] leading-relaxed"
-            style={{ color: isDark ? '#CBD5E1' : '#334155' }}
+            style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}
           >
             {solutionExplanation}
           </p>

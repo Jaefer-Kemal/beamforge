@@ -147,7 +147,7 @@ export function LessonGuidePane() {
               Automated BEAM Invariant Checklist
             </h3>
             <p className="text-xs text-ios-muted mt-0.5">
-              The Go orchestrator and OTP 29 runtime verify each of these requirements.
+              The grader verifies each of these requirements.
             </p>
           </div>
 

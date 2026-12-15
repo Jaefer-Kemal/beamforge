@@ -62,7 +62,7 @@ export const CURRICULUM_WORLDS: CurriculumWorld[] = [
     title: 'BEAM Foundations & Binary Craft',
     subtitle: 'Immutable Terms, Tail Recursion & Memory Invariants',
     description: 'Master pattern matching, accumulator-based recursion, and sub-binary memory leak prevention directly on the BEAM heap.',
-    accentColor: '#10b981', // Emerald
+    accentColor: '#2f7d4f', // Emerald
     levels: [
       // Level 1.1
       {
@@ -189,7 +189,7 @@ validate_priority(_) ->
           {
             id: 'syntax_and_compilation',
             title: 'BEAM Bytecode Compilation & Export Audit',
-            description: 'Compiles stanza_parser.erl with warnings_as_errors under OTP 29.',
+            description: 'Compiles stanza_parser.erl with warnings_as_errors .',
           },
           {
             id: 'tuple_pattern_matching',
@@ -464,7 +464,7 @@ parse_frame(_) ->
     title: 'Concurrency & "OTP From Scratch"',
     subtitle: 'Process Links, Monitors & Custom gen_server Engine',
     description: 'Explore the foundations of Erlang concurrency by building message loops, selective receives, and fault watchdogs from scratch before touching OTP behaviours.',
-    accentColor: '#8b5cf6', // Violet
+    accentColor: '#66716a', // Violet
     levels: [
       // Level 2.1
       {
@@ -771,7 +771,7 @@ loop(Mod, State) ->
     title: 'Production OTP, Supervision Trees & ETS Resilience',
     subtitle: 'Industrial Supervisors, {continue, Term} & ETS Heir Transfer',
     description: 'Build enterprise-grade OTP systems with non-blocking initializations, granular restart strategies, and zero-data-loss ETS table survivability.',
-    accentColor: '#38bdf8', // Cyan
+    accentColor: '#9aa59d', // Cyan
     levels: [
       // Level 3.1
       {
@@ -1342,7 +1342,7 @@ terminate(_Reason, _State) ->
     title: 'Raw TCP Networking & Acceptor Pools',
     subtitle: 'Flow Control: {active, once} vs {active, true}',
     description: 'Master non-blocking asynchronous socket I/O, backpressure regulation, and acceptor pool concurrency.',
-    accentColor: '#f59e0b', // Amber
+    accentColor: '#a90533', // Amber
     levels: [
       // Level 4.1
       {
@@ -1466,7 +1466,7 @@ loop(Socket, PacketCount) ->
     title: 'Production XMPP Distributed Engine',
     subtitle: 'RFC 6120 State Machine, SASL PLAIN & TCP Framing',
     description: 'Construct a carrier-grade XMPP client-to-server (C2S) engine using gen_statem, handling fragmented TCP chunks and stream authentication.',
-    accentColor: '#ec4899', // Pink
+    accentColor: '#66716a', // Pink
     levels: [
       // Level 5.1
       {

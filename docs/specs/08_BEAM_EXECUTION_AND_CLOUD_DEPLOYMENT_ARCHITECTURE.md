@@ -11,13 +11,13 @@ BeamForge uses a decoupled, defense-in-depth dual-engine architecture:
 ```
 ┌────────────────────────────────────────────────────────────────────────┐
 │                        Next.js 14 Web IDE                              │
-│         (Apple Glassmorphic UI / Monaco Editor / Tail-Diffs)           │
+│            (Monaco Editor / Term Diffs / Verification UI)        │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │ HTTP / WebSocket (Port 8080)
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                     Go Orchestrator (Control Plane)                    │
-│   • Concurrency Semaphore (Worker Pool)   • Rate Limiting & Auth       │
+│   • Concurrency Semaphore (Worker Pool)   • Per-Session Workspaces     │
 │   • Workspaces & Session Directories      • OS Subprocess Supervision  │
 │   • Diagnostics & ANSI Normalization      • AST Rule Aggregation       │
 └───────────────────────────────────┬────────────────────────────────────┘
@@ -26,7 +26,7 @@ BeamForge uses a decoupled, defense-in-depth dual-engine architecture:
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      BEAM Runtime (Execution Plane)                    │
 │   • erlc (OTP 29 Bytecode Compilation)    • epp AST Rule Verifier      │
-│   • beam_disasm Tail-Recursion Checker    • Isolated Process Sandbox   │
+│   • beam_disasm Tail-Recursion Checker    • Timeout-Bounded OS Process │
 │   • Ephemeral Execution via init:stop()   • Per-Process Garbage Coll.  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
@@ -123,7 +123,7 @@ Learner clicks Submit
 ```
 
 ### Advantages of the Ephemeral Model
-1. **Absolute Security & Crash Isolation:** Even if learner code executes `erlang:halt()`, writes to a closed socket, throws an uncaught exception, or attempts a memory bomb, the OS process is killed cleanly by Go's `context.WithTimeout(ctx, 5*time.Second)`.
+1. **Crash Isolation (not a security boundary):** If learner code executes `erlang:halt()`, writes to a closed socket, throws an uncaught exception, or loops forever, the OS process is killed by Go's `context.WithTimeout`. This contains *crashes*, not *malicious code*: the VM runs as the orchestrator's OS user with full access to `os:cmd/1`, `open_port/2`, `file:*` and the network. A real sandbox (an unprivileged user, a read-only root, no network, cgroup memory/PID limits, and a module/BIF deny-list) is still required — see `docs/SECURITY_AUDIT_2026-12.md`.
 2. **Zero Memory Leak Accumulation:** Because the OS destroys the entire virtual address space upon `init:stop()`, no orphaned processes, lingering ETS tables, or memory fragments can persist across requests.
 3. **Deterministic State:** Every test starts with a 100% pristine environment, with zero chance of registered process names clashing from a previous user's run.
 
@@ -217,7 +217,7 @@ If BeamForge scales to hundreds of concurrent users, spawning an OS process per 
 
 ### Implementation Highlights:
 1. **Dynamic Module Loading:** User modules are compiled in-memory via `compile:forms/2` without writing to disk.
-2. **Process Sandboxing via `spawn_opt/4`:**
+2. **Process Heap Limiting via `spawn_opt/4`** (*proposed; not implemented*; limits memory only and does not restrict OS access):
    ```erlang
    Pid = erlang:spawn_opt(fun() ->
        Res = Module:Fun(Args),

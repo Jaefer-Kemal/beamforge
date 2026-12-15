@@ -1,7 +1,7 @@
 # BeamForge Master Curriculum Architecture & Complete 12-Chapter Pedagogical Overhaul Plan
 **Document Version:** 2.0.0 (Master Execution Roadmap)  
 **Target Platform:** BeamForge Interactive Erlang/OTP, Distributed Systems, Raw TCP & XMPP Web IDE  
-**Pedagogical Style:** Boot.dev Cognitive Ergonomics + Apple visionOS / Daylight Glass UI  
+**Pedagogical Style:** Boot.dev Cognitive Ergonomics + Spec 02 Visual Design System  
 **Governance:** Strict 3-Gate Verification Protocol (`AGENTS.md`)  
 **Scope:** Complete 12-Chapter Beginner-to-Production Erlang/OTP Mastery (88 Total Modules)
 

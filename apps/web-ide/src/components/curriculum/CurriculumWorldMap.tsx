@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { COURSE_WORLDS } from '../../data/courseWorlds';
 import { ALL_CURRICULUM_CHAPTERS } from '../../data/chapters';
-import { CHAPTERS } from '../navigation/BootDevTopBar';
+import { CHAPTERS } from '../../data/chapterMeta';
 import { useWorkspaceStore } from '../../state/useWorkspaceStore';
 import { PrerequisiteModal } from '../workspace/PrerequisiteModal';
 import { checkLessonAccess, LessonPrerequisiteInfo } from '../../lib/curriculumAccess';
@@ -46,39 +46,39 @@ const WORLD_ICON_STYLES: Record<
   { lightBg: string; darkBg: string; border: string; glow: string; color: string }
 > = {
   1: {
-    lightBg: 'linear-gradient(135deg, #10B981 0%, #059669 100%)',
-    darkBg: 'linear-gradient(135deg, rgba(16,185,129,0.35) 0%, rgba(5,150,105,0.20) 100%)',
-    border: 'rgba(16,185,129,0.45)',
-    glow: 'rgba(16,185,129,0.35)',
-    color: '#34D399',
+    lightBg: '#2f7d4f',
+    darkBg: 'rgba(47, 125, 79,0.35)',
+    border: 'rgba(47, 125, 79,0.45)',
+    glow: 'rgba(47, 125, 79,0.35)',
+    color: '#62c08a',
   },
   2: {
-    lightBg: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
-    darkBg: 'linear-gradient(135deg, rgba(99,102,241,0.35) 0%, rgba(79,70,229,0.20) 100%)',
-    border: 'rgba(99,102,241,0.45)',
-    glow: 'rgba(99,102,241,0.35)',
-    color: '#818CF8',
+    lightBg: '#66716a',
+    darkBg: 'rgba(102, 113, 106,0.35)',
+    border: 'rgba(102, 113, 106,0.45)',
+    glow: 'rgba(102, 113, 106,0.35)',
+    color: '#9aa59d',
   },
   3: {
-    lightBg: 'linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)',
-    darkBg: 'linear-gradient(135deg, rgba(139,92,246,0.35) 0%, rgba(124,58,237,0.20) 100%)',
-    border: 'rgba(139,92,246,0.45)',
-    glow: 'rgba(139,92,246,0.35)',
-    color: '#A78BFA',
+    lightBg: '#66716a',
+    darkBg: 'rgba(102, 113, 106,0.35)',
+    border: 'rgba(102, 113, 106,0.45)',
+    glow: 'rgba(102, 113, 106,0.35)',
+    color: '#9aa59d',
   },
   4: {
-    lightBg: 'linear-gradient(135deg, #007AFF 0%, #0284C7 100%)',
-    darkBg: 'linear-gradient(135deg, rgba(0,122,255,0.35) 0%, rgba(2,132,199,0.20) 100%)',
-    border: 'rgba(0,122,255,0.45)',
-    glow: 'rgba(0,122,255,0.35)',
-    color: '#60A5FA',
+    lightBg: '#3a433e',
+    darkBg: 'rgba(58, 67, 62,0.35)',
+    border: 'rgba(58, 67, 62,0.45)',
+    glow: 'rgba(58, 67, 62,0.35)',
+    color: '#9aa59d',
   },
   5: {
-    lightBg: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-    darkBg: 'linear-gradient(135deg, rgba(245,158,11,0.35) 0%, rgba(217,119,6,0.20) 100%)',
-    border: 'rgba(245,158,11,0.45)',
-    glow: 'rgba(245,158,11,0.35)',
-    color: '#FBBF24',
+    lightBg: '#a90533',
+    darkBg: 'rgba(169, 5, 51,0.35)',
+    border: 'rgba(169, 5, 51,0.45)',
+    glow: 'rgba(169, 5, 51,0.35)',
+    color: '#e2557a',
   },
 };
 
@@ -145,24 +145,24 @@ const CAPSTONE_MILESTONES = [
 function DifficultyBadge({ difficulty, isDark }: { difficulty: string; isDark: boolean }) {
   const styles: Record<string, { bg: string; text: string; border: string }> = {
     Beginner: {
-      bg: isDark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.10)',
-      text: isDark ? '#34D399' : '#059669',
-      border: isDark ? 'rgba(16,185,129,0.30)' : 'rgba(16,185,129,0.25)',
+      bg: isDark ? 'rgba(47, 125, 79,0.15)' : 'rgba(47, 125, 79,0.10)',
+      text: isDark ? '#62c08a' : '#276b43',
+      border: isDark ? 'rgba(47, 125, 79,0.30)' : 'rgba(47, 125, 79,0.25)',
     },
     Intermediate: {
-      bg: isDark ? 'rgba(0,122,255,0.15)' : 'rgba(0,122,255,0.10)',
-      text: isDark ? '#60A5FA' : '#1D4ED8',
-      border: isDark ? 'rgba(0,122,255,0.30)' : 'rgba(0,122,255,0.25)',
+      bg: isDark ? 'rgba(58, 67, 62,0.15)' : 'rgba(58, 67, 62,0.10)',
+      text: isDark ? '#9aa59d' : '#3a433e',
+      border: isDark ? 'rgba(58, 67, 62,0.30)' : 'rgba(58, 67, 62,0.25)',
     },
     Advanced: {
-      bg: isDark ? 'rgba(139,92,246,0.18)' : 'rgba(139,92,246,0.12)',
-      text: isDark ? '#C4B5FD' : '#7C3AED',
-      border: isDark ? 'rgba(139,92,246,0.30)' : 'rgba(139,92,246,0.25)',
+      bg: isDark ? 'rgba(102, 113, 106,0.18)' : 'rgba(102, 113, 106,0.12)',
+      text: isDark ? '#c6ccc2' : '#515b55',
+      border: isDark ? 'rgba(102, 113, 106,0.30)' : 'rgba(102, 113, 106,0.25)',
     },
     Production: {
-      bg: isDark ? 'rgba(239,68,68,0.15)' : 'rgba(239,68,68,0.10)',
-      text: isDark ? '#FCA5A5' : '#DC2626',
-      border: isDark ? 'rgba(239,68,68,0.30)' : 'rgba(239,68,68,0.25)',
+      bg: isDark ? 'rgba(196, 50, 31,0.15)' : 'rgba(196, 50, 31,0.10)',
+      text: isDark ? '#f4a294' : '#b42318',
+      border: isDark ? 'rgba(196, 50, 31,0.30)' : 'rgba(196, 50, 31,0.25)',
     },
   };
 
@@ -189,9 +189,9 @@ function LessonTypeBadge({ type, isDark }: { type: string; isDark: boolean }) {
       <span
         className="px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1"
         style={{
-          background: isDark ? 'rgba(244,63,94,0.18)' : 'rgba(239,68,68,0.12)',
-          color: isDark ? '#FDA4AF' : '#BE123C',
-          border: isDark ? '1px solid rgba(244,63,94,0.30)' : '1px solid rgba(239,68,68,0.25)',
+          background: isDark ? 'rgba(196, 50, 31,0.18)' : 'rgba(196, 50, 31,0.12)',
+          color: isDark ? '#f4a294' : '#912018',
+          border: isDark ? '1px solid rgba(196, 50, 31,0.30)' : '1px solid rgba(196, 50, 31,0.25)',
         }}
       >
         <AlertTriangle className="w-3 h-3 text-rose-500 animate-pulse" />
@@ -204,9 +204,9 @@ function LessonTypeBadge({ type, isDark }: { type: string; isDark: boolean }) {
       <span
         className="px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1"
         style={{
-          background: isDark ? 'rgba(245,158,11,0.18)' : 'rgba(245,158,11,0.12)',
-          color: isDark ? '#FCD34D' : '#D97706',
-          border: isDark ? '1px solid rgba(245,158,11,0.30)' : '1px solid rgba(245,158,11,0.25)',
+          background: isDark ? 'rgba(169, 5, 51,0.18)' : 'rgba(169, 5, 51,0.12)',
+          color: isDark ? '#ee9bb1' : '#8a0429',
+          border: isDark ? '1px solid rgba(169, 5, 51,0.30)' : '1px solid rgba(169, 5, 51,0.25)',
         }}
       >
         <Trophy className="w-3 h-3 text-amber-500" />
@@ -219,9 +219,9 @@ function LessonTypeBadge({ type, isDark }: { type: string; isDark: boolean }) {
       <span
         className="px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1"
         style={{
-          background: isDark ? 'rgba(0,122,255,0.15)' : 'rgba(0,122,255,0.10)',
-          color: isDark ? '#93C5FD' : '#0284C7',
-          border: isDark ? '1px solid rgba(0,122,255,0.30)' : '1px solid rgba(0,122,255,0.25)',
+          background: isDark ? 'rgba(58, 67, 62,0.15)' : 'rgba(58, 67, 62,0.10)',
+          color: isDark ? '#c6ccc2' : '#515b55',
+          border: isDark ? '1px solid rgba(58, 67, 62,0.30)' : '1px solid rgba(58, 67, 62,0.25)',
         }}
       >
         <Target className="w-3 h-3 text-blue-500" />
@@ -233,9 +233,9 @@ function LessonTypeBadge({ type, isDark }: { type: string; isDark: boolean }) {
     <span
       className="px-2 py-0.5 rounded-md text-[10px] font-bold flex items-center gap-1"
       style={{
-        background: isDark ? 'rgba(16,185,129,0.15)' : 'rgba(16,185,129,0.10)',
-        color: isDark ? '#6EE7B7' : '#059669',
-        border: isDark ? '1px solid rgba(16,185,129,0.30)' : '1px solid rgba(16,185,129,0.25)',
+        background: isDark ? 'rgba(47, 125, 79,0.15)' : 'rgba(47, 125, 79,0.10)',
+        color: isDark ? '#8dd3a9' : '#276b43',
+        border: isDark ? '1px solid rgba(47, 125, 79,0.30)' : '1px solid rgba(47, 125, 79,0.25)',
       }}
     >
       <BookOpen className="w-3 h-3 text-emerald-500" />
@@ -333,8 +333,8 @@ export function CurriculumWorldMap() {
       style={{
         paddingTop: '5rem',
         background: isDark
-          ? 'radial-gradient(ellipse at top, rgba(30,27,75,0.25) 0%, rgba(11,15,23,0.95) 70%)'
-          : 'radial-gradient(ellipse at top, rgba(238,242,255,0.70) 0%, rgba(248,250,252,0.95) 70%)',
+          ? 'rgba(18, 25, 21,0.25)'
+          : 'rgba(246, 247, 243,0.70)',
       }}
     >
       <div className="max-w-6xl mx-auto space-y-8">
@@ -346,8 +346,8 @@ export function CurriculumWorldMap() {
           className="glass-panel p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 relative overflow-hidden"
           style={{
             background: isDark
-              ? 'linear-gradient(135deg, rgba(10,15,28,0.80) 0%, rgba(20,15,45,0.70) 100%)'
-              : 'linear-gradient(135deg, rgba(255,255,255,0.88) 0%, rgba(240,244,255,0.80) 100%)',
+              ? 'rgba(26, 36, 32,0.80)'
+              : 'rgba(255,255,255,0.88)',
           }}
         >
           {/* Prismatic shimmer strip — top-right corner accent */}
@@ -359,8 +359,8 @@ export function CurriculumWorldMap() {
               width: '45%',
               height: '100%',
               background: isDark
-                ? 'radial-gradient(ellipse 80% 100% at 100% 0%, rgba(99,102,241,0.14) 0%, rgba(56,189,248,0.08) 50%, transparent 80%)'
-                : 'radial-gradient(ellipse 80% 100% at 100% 0%, rgba(99,102,241,0.10) 0%, rgba(56,189,248,0.06) 50%, transparent 80%)',
+                ? 'rgba(102, 113, 106,0.14)'
+                : 'rgba(102, 113, 106,0.10)',
               pointerEvents: 'none',
             }}
           />
@@ -369,12 +369,12 @@ export function CurriculumWorldMap() {
             <div
               className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl p-0.5 shadow-md flex items-center justify-center flex-shrink-0"
               style={{
-                background: 'linear-gradient(135deg, #007AFF 0%, #8B5CF6 50%, #EC4899 100%)',
+                background: '#3a433e',
               }}
             >
               <div
                 className="w-full h-full rounded-[14px] flex items-center justify-center shadow-inner"
-                style={{ background: isDark ? '#0B0F17' : '#FFFFFF' }}
+                style={{ background: isDark ? '#121915' : '#FFFFFF' }}
               >
                 <Network className="w-7 h-7 sm:w-8 sm:h-8 text-indigo-500 stroke-[2.2]" />
               </div>
@@ -384,8 +384,8 @@ export function CurriculumWorldMap() {
                 <span
                   className="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full flex items-center gap-1"
                   style={{
-                    background: 'rgba(0,122,255,0.15)',
-                    color: '#007AFF',
+                    background: 'rgba(58, 67, 62,0.15)',
+                    color: '#3a433e',
                   }}
                 >
                   <Zap className="w-3.5 h-3.5 text-blue-500 fill-blue-500" />
@@ -394,22 +394,22 @@ export function CurriculumWorldMap() {
                 <span
                   className="text-xs font-semibold px-2 py-0.5 rounded-full"
                   style={{
-                    background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)',
-                    color: isDark ? '#94A3B8' : '#64748B',
+                    background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.05)',
+                    color: isDark ? '#9aa59d' : '#66716a',
                   }}
                 >
-                  OTP 29 Verified
+                  Erlang/OTP
                 </span>
               </div>
               <h1
                 className="text-2xl md:text-3xl font-black tracking-tight"
-                style={{ color: isDark ? '#F8FAFC' : '#020617' }}
+                style={{ color: isDark ? '#f6f7f3' : '#121915' }}
               >
                 Mastering Erlang/OTP &amp; XMPP Systems
               </h1>
               <p
                 className="text-xs md:text-sm mt-1 font-medium leading-relaxed max-w-2xl"
-                style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+                style={{ color: isDark ? '#9aa59d' : '#66716a' }}
               >
                 Progressive engineering curriculum modeled after Boot.dev: from functional term anatomy to actor loops, supervision trees, and distributed real-time protocol engines.
               </p>
@@ -420,12 +420,12 @@ export function CurriculumWorldMap() {
           <div
             className="w-full md:w-80 flex flex-col gap-2.5 p-4 rounded-2xl border flex-shrink-0 z-10"
             style={{
-              background: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(241,245,249,0.70)',
-              borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
+              background: isDark ? 'rgba(0,0,0,0.35)' : 'rgba(236, 238, 232,0.70)',
+              borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
             }}
           >
             <div className="flex items-center justify-between text-xs font-semibold">
-              <span style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>{currentRank}</span>
+              <span style={{ color: isDark ? '#eceee8' : '#1a2420' }}>{currentRank}</span>
               <span className="font-mono text-blue-500 font-bold">
                 {completedCount}/{totalLessons} ({progressPercent}%)
               </span>
@@ -435,14 +435,14 @@ export function CurriculumWorldMap() {
             <div
               className="w-full h-3 rounded-full overflow-hidden p-0.5"
               style={{
-                background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
+                background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)',
               }}
             >
               <motion.div
                 className="h-full rounded-full"
                 style={{
-                  background: 'linear-gradient(90deg, #007AFF 0%, #8B5CF6 50%, #10B981 100%)',
-                  boxShadow: '0 0 10px rgba(0,122,255,0.5)',
+                  background: '#3a433e',
+                  boxShadow: 'none',
                 }}
                 initial={{ width: 0 }}
                 animate={{ width: `${progressPercent}%` }}
@@ -452,7 +452,7 @@ export function CurriculumWorldMap() {
 
             <div
               className="flex items-center justify-between text-[11px] font-medium"
-              style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+              style={{ color: isDark ? '#66716a' : '#9aa59d' }}
             >
               <span>5 Thematic Worlds</span>
               <span className="font-mono font-bold text-amber-500 flex items-center gap-1">
@@ -491,18 +491,18 @@ export function CurriculumWorldMap() {
                 className="world-section border"
                 style={{
                   background: isDark
-                    ? `linear-gradient(160deg, rgba(10,15,28,0.68) 0%, rgba(${world.worldNumber === 1 ? '5,80,50' : world.worldNumber === 2 ? '30,30,100' : world.worldNumber === 3 ? '50,20,90' : world.worldNumber === 4 ? '0,40,100' : '80,50,0'},0.15) 100%)`
-                    : `linear-gradient(160deg, rgba(255,255,255,0.78) 0%, rgba(${world.worldNumber === 1 ? '220,255,240' : world.worldNumber === 2 ? '235,235,255' : world.worldNumber === 3 ? '245,235,255' : world.worldNumber === 4 ? '225,240,255' : '255,245,220'},0.65) 100%)`,
+                    ? `rgba(26, 36, 32,0.68)`
+                    : `rgba(255,255,255,0.78)`,
                   borderColor: isWorldActive
-                    ? (isDark ? `${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(0,122,255,0.45)'}` : `${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(0,122,255,0.35)'}`)
+                    ? (isDark ? `${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(58, 67, 62,0.45)'}` : `${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(58, 67, 62,0.35)'}`)
                     : (isDark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.90)'),
                   boxShadow: isWorldActive
                     ? (isDark
-                      ? `0 24px 60px rgba(0,0,0,0.60), inset 0 1px 0 rgba(255,255,255,0.20), 0 0 0 1px ${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(0,122,255,0.25)'}, 0 0 40px ${WORLD_ICON_STYLES[world.worldNumber]?.glow || 'rgba(0,122,255,0.15)'}`
-                      : `0 20px 52px rgba(15,23,42,0.08), inset 0 1px 0 rgba(255,255,255,1), 0 0 0 1px ${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(0,122,255,0.25)'}`)
+                      ? `0 24px 60px rgba(0,0,0,0.60), inset 0 1px 0 rgba(255,255,255,0.20), 0 0 0 1px ${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(58, 67, 62,0.25)'}, 0 0 40px ${WORLD_ICON_STYLES[world.worldNumber]?.glow || 'rgba(58, 67, 62,0.15)'}`
+                      : `0 20px 52px rgba(26, 36, 32,0.08), inset 0 1px 0 rgba(255,255,255,1), 0 0 0 1px ${WORLD_ICON_STYLES[world.worldNumber]?.border || 'rgba(58, 67, 62,0.25)'}`)
                     : (isDark
                       ? '0 20px 50px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.16)'
-                      : '0 16px 48px rgba(15,23,42,0.06), inset 0 1px 0 rgba(255,255,255,1)'),
+                      : '0 16px 48px rgba(26, 36, 32,0.06), inset 0 1px 0 rgba(255,255,255,1)'),
                 }}
               >
                 {/* ── World Banner Header ── */}
@@ -511,10 +511,10 @@ export function CurriculumWorldMap() {
                   className="p-5 md:p-6 flex items-center justify-between gap-4 cursor-pointer select-none transition-colors"
                   style={{
                     background: isDark
-                      ? (isWorldActive ? 'rgba(0,122,255,0.08)' : 'rgba(255,255,255,0.02)')
-                      : (isWorldActive ? 'rgba(0,122,255,0.05)' : 'rgba(241,245,249,0.50)'),
+                      ? (isWorldActive ? 'rgba(58, 67, 62,0.08)' : 'rgba(255,255,255,0.02)')
+                      : (isWorldActive ? 'rgba(58, 67, 62,0.05)' : 'rgba(236, 238, 232,0.50)'),
                     borderBottom: isExpanded
-                      ? (isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.06)')
+                      ? (isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(26, 36, 32,0.06)')
                       : 'none',
                   }}
                 >
@@ -545,7 +545,7 @@ export function CurriculumWorldMap() {
                         <span
                           className="text-xs font-bold font-mono tracking-wider uppercase px-2 py-0.5 rounded-md"
                           style={{
-                            background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
+                            background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
                             color: world.accentColor,
                           }}
                         >
@@ -565,20 +565,20 @@ export function CurriculumWorldMap() {
                         )}
                         <span
                           className="text-xs font-medium"
-                          style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+                          style={{ color: isDark ? '#66716a' : '#9aa59d' }}
                         >
                           Trophy: {world.rankReward}
                         </span>
                       </div>
                       <h2
                         className="text-base sm:text-lg md:text-xl font-bold tracking-tight break-words leading-snug"
-                        style={{ color: isDark ? '#F8FAFC' : '#020617' }}
+                        style={{ color: isDark ? '#f6f7f3' : '#121915' }}
                       >
                         {world.title}
                       </h2>
                       <p
                         className="text-xs mt-1 font-medium break-words leading-relaxed"
-                        style={{ color: isDark ? '#94A3B8' : '#64748B' }}
+                        style={{ color: isDark ? '#9aa59d' : '#66716a' }}
                       >
                         {world.subtitle}
                       </p>
@@ -590,13 +590,13 @@ export function CurriculumWorldMap() {
                     <div className="text-right hidden sm:block">
                       <div
                         className="text-xs font-mono font-bold"
-                        style={{ color: isDark ? '#CBD5E1' : '#334155' }}
+                        style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}
                       >
                         {worldCompleted}/{worldTotal} Lessons
                       </div>
                       <div
                         className="text-[11px] font-medium"
-                        style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+                        style={{ color: isDark ? '#66716a' : '#9aa59d' }}
                       >
                         {world.chapterNumbers.length} Chapter{world.chapterNumbers.length > 1 ? 's' : ''}
                       </div>
@@ -604,8 +604,8 @@ export function CurriculumWorldMap() {
                     <button
                       className="w-8 h-8 rounded-full flex items-center justify-center transition-transform duration-200"
                       style={{
-                        background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-                        color: isDark ? '#CBD5E1' : '#475569',
+                        background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.06)',
+                        color: isDark ? '#c6ccc2' : '#515b55',
                         transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
                       }}
                     >
@@ -648,15 +648,15 @@ export function CurriculumWorldMap() {
                                 <span
                                   className="text-xs font-extrabold px-2 py-0.5 rounded-md shrink-0"
                                   style={{
-                                    background: isDark ? 'rgba(139,92,246,0.20)' : 'rgba(124,58,237,0.12)',
-                                    color: isDark ? '#C4B5FD' : '#7C3AED',
+                                    background: isDark ? 'rgba(102, 113, 106,0.20)' : 'rgba(81, 91, 85,0.12)',
+                                    color: isDark ? '#c6ccc2' : '#515b55',
                                   }}
                                 >
                                   CH{chNum}
                                 </span>
                                 <h3
                                   className="text-sm font-bold tracking-tight"
-                                  style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}
+                                  style={{ color: isDark ? '#eceee8' : '#1a2420' }}
                                 >
                                   {chapterInfo?.title || `Chapter ${chNum}`}
                                 </h3>
@@ -664,14 +664,14 @@ export function CurriculumWorldMap() {
                                   <span className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0"
                                     style={{
                                       background: chNum > 4 && !isAuthed && isPrevChapterDone
-                                        ? (isDark ? 'rgba(245,158,11,0.15)' : 'rgba(245,158,11,0.10)')
-                                        : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)'),
+                                        ? (isDark ? 'rgba(169, 5, 51,0.15)' : 'rgba(169, 5, 51,0.10)')
+                                        : (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(26, 36, 32,0.04)'),
                                       borderColor: chNum > 4 && !isAuthed && isPrevChapterDone
-                                        ? (isDark ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.25)')
-                                        : (isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.10)'),
+                                        ? (isDark ? 'rgba(169, 5, 51,0.30)' : 'rgba(169, 5, 51,0.25)')
+                                        : (isDark ? 'rgba(255,255,255,0.10)' : 'rgba(26, 36, 32,0.10)'),
                                       color: chNum > 4 && !isAuthed && isPrevChapterDone
-                                        ? (isDark ? '#FBBF24' : '#D97706')
-                                        : (isDark ? '#94A3B8' : '#64748B'),
+                                        ? (isDark ? '#e2557a' : '#8a0429')
+                                        : (isDark ? '#9aa59d' : '#66716a'),
                                     }}
                                   >
                                     <Lock className="w-2.5 h-2.5" />
@@ -686,7 +686,7 @@ export function CurriculumWorldMap() {
                               </div>
                               <span
                                 className="text-xs font-mono font-medium self-end sm:self-auto shrink-0"
-                                style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+                                style={{ color: isDark ? '#66716a' : '#9aa59d' }}
                               >
                                 {lessons.filter((l: any) => completedLevelIds.includes(l.id)).length}/{lessons.length} Passed
                               </span>
@@ -712,24 +712,24 @@ export function CurriculumWorldMap() {
                                     style={{
                                       padding: '14px',
                                       background: isCurrent
-                                        ? (isDark ? 'rgba(0,122,255,0.12)' : 'rgba(0,122,255,0.06)')
+                                        ? (isDark ? 'rgba(58, 67, 62,0.12)' : 'rgba(58, 67, 62,0.06)')
                                         : isCompleted
-                                        ? (isDark ? 'rgba(16,185,129,0.06)' : 'rgba(16,185,129,0.04)')
+                                        ? (isDark ? 'rgba(47, 125, 79,0.06)' : 'rgba(47, 125, 79,0.04)')
                                         : !isAccessible
-                                        ? (isDark ? 'rgba(15,23,42,0.40)' : 'rgba(241,245,249,0.60)')
+                                        ? (isDark ? 'rgba(26, 36, 32,0.40)' : 'rgba(236, 238, 232,0.60)')
                                         : (isDark ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.68)'),
                                       borderColor: isCurrent
-                                        ? 'rgba(0,122,255,0.40)'
+                                        ? 'rgba(58, 67, 62,0.40)'
                                         : isCompleted
-                                        ? (isDark ? 'rgba(16,185,129,0.22)' : 'rgba(16,185,129,0.18)')
+                                        ? (isDark ? 'rgba(47, 125, 79,0.22)' : 'rgba(47, 125, 79,0.18)')
                                         : !isAccessible
-                                        ? (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.06)')
+                                        ? (isDark ? 'rgba(255,255,255,0.05)' : 'rgba(26, 36, 32,0.06)')
                                         : (isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.90)'),
                                       boxShadow: isCurrent
                                         ? undefined /* handled by lesson-card-active class */
                                         : isDark
                                         ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 8px rgba(0,0,0,0.30)'
-                                        : 'inset 0 1px 0 rgba(255,255,255,1), 0 2px 8px rgba(15,23,42,0.04)',
+                                        : 'inset 0 1px 0 rgba(255,255,255,1), 0 2px 8px rgba(26, 36, 32,0.04)',
                                       opacity: !isAccessible && !isCurrent ? 0.78 : 1,
                                     }}
                                   >
@@ -740,8 +740,8 @@ export function CurriculumWorldMap() {
                                           <span
                                             className="px-1.5 py-0.5 rounded text-[10px] font-mono font-extrabold"
                                             style={{
-                                              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
-                                              color: isDark ? '#E2E8F0' : '#1E293B',
+                                              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
+                                              color: isDark ? '#dde1d9' : '#26302b',
                                             }}
                                           >
                                             L{lesson.lessonNumber}
@@ -772,9 +772,9 @@ export function CurriculumWorldMap() {
                                               title="Recommended: Complete earlier lessons first. Click to jump in anyway."
                                               className="flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border opacity-75"
                                               style={{
-                                                background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)',
-                                                borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.10)',
-                                                color: isDark ? '#94A3B8' : '#64748B',
+                                                background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(26, 36, 32,0.04)',
+                                                borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(26, 36, 32,0.10)',
+                                                color: isDark ? '#9aa59d' : '#66716a',
                                               }}
                                             >
                                               <Lock className="w-2.5 h-2.5 opacity-70" />
@@ -783,7 +783,7 @@ export function CurriculumWorldMap() {
                                           ) : (
                                             <span
                                               className="text-[10px] font-bold flex items-center gap-0.5 group-hover:text-blue-500 transition-colors"
-                                              style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+                                              style={{ color: isDark ? '#66716a' : '#9aa59d' }}
                                             >
                                               <span>Open</span>
                                               <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
@@ -795,7 +795,7 @@ export function CurriculumWorldMap() {
                                       {/* Lesson Title */}
                                       <h4
                                         className="text-xs font-bold group-hover:text-blue-500 transition-colors leading-snug mb-1.5 flex items-start gap-1.5 break-words"
-                                        style={{ color: isDark ? '#F8FAFC' : '#020617' }}
+                                        style={{ color: isDark ? '#f6f7f3' : '#121915' }}
                                       >
                                         {lesson.lessonType === 'incident_triage' && (
                                           <AlertTriangle className="w-3.5 h-3.5 text-rose-500 flex-shrink-0 mt-0.5" />
@@ -807,11 +807,11 @@ export function CurriculumWorldMap() {
                                     {/* Footer: Time + XP */}
                                     <div
                                       className="pt-2.5 mt-2 border-t flex items-center justify-between text-[11px]"
-                                      style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)' }}
+                                      style={{ borderColor: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.05)' }}
                                     >
                                       <div
                                         className="flex items-center gap-1 font-medium"
-                                        style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+                                        style={{ color: isDark ? '#66716a' : '#9aa59d' }}
                                       >
                                         <Clock className="w-3 h-3" />
                                         <span>{lesson.estimatedMinutes || 15} min</span>

@@ -174,7 +174,7 @@ export interface RunTestCaseResult {
   timeMs: number;
 }
 
-/** Real BEAM VM process telemetry captured from Erlang/OTP 29 runtime */
+/** Real BEAM VM process telemetry captured from the Erlang runtime */
 export interface BeamFootprint {
   peak_stack_words: number;
   heap_words: number;

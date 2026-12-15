@@ -53,7 +53,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'XMPP Server 5-Module Architecture',
     subtitle: 'OTP Supervisor, ETS & Stanza Pipeline',
     icon: Server,
-    accentColor: '#8B5CF6',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Supervision Tree Boot (M1)',
@@ -82,7 +82,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Tail Recursion (TCO) vs Body Recursion',
     subtitle: 'BEAM call_last Opcode vs Stack Exhaustion',
     icon: Cpu,
-    accentColor: '#10B981',
+    accentColor: '#2f7d4f',
     steps: [
       {
         title: 'Step 1: Initial Function Invocation',
@@ -111,7 +111,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Sub-Binary Heap Leaks vs binary:copy/1',
     subtitle: 'Off-Heap Refc Binaries & Memory Unpinning',
     icon: Layers,
-    accentColor: '#F59E0B',
+    accentColor: '#a90533',
     steps: [
       {
         title: 'Step 1: 64 KB Off-Heap ProcBin Arrives',
@@ -140,7 +140,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Selective Receive & The BEAM Save Queue',
     subtitle: 'O(N) Mailbox Scanning vs Message Order',
     icon: Radio,
-    accentColor: '#3B82F6',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Unprocessed Mailbox Queue',
@@ -169,7 +169,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Links, trap_exit & Process Monitors',
     subtitle: 'Bidirectional Crash Cascade vs Monitored Signals',
     icon: Shield,
-    accentColor: '#EF4444',
+    accentColor: '#c4321f',
     steps: [
       {
         title: 'Step 1: Unhandled Crash Cascade (link/1)',
@@ -198,7 +198,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Supervision rest_for_one & ETS Heir Handover',
     subtitle: 'Zero-Downtime State Preservation Across Restarts',
     icon: Activity,
-    accentColor: '#6366F1',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Normal Operation (Worker 2 Owns ETS)',
@@ -227,7 +227,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'TCP Stream Fragmentation & {active, once}',
     subtitle: 'Sliding Buffer Parsing & Flow Control',
     icon: Zap,
-    accentColor: '#06B6D4',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Partial Chunk 1 Arrives',
@@ -256,7 +256,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Multi-Clause Routing, Binding & Guards',
     subtitle: 'Top-Down Head Matching Without Conditional Branches',
     icon: GitBranch,
-    accentColor: '#10B981',
+    accentColor: '#2f7d4f',
     steps: [
       {
         title: 'Step 1: Top-Down Clause Queue',
@@ -285,7 +285,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Higher-Order Folds: foldl vs foldr',
     subtitle: 'Head-First Tail Loops vs Right-to-Left Stack Unwind',
     icon: RefreshCw,
-    accentColor: '#8B5CF6',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Cons-Cell Traversal ([H | T])',
@@ -314,7 +314,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Share-Nothing Process Isolation & Scheduling',
     subtitle: 'Private Heaps, Immutable Copy Signals & Preemption',
     icon: Cpu,
-    accentColor: '#06B6D4',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Lightweight spawn (~2.6 KB)',
@@ -343,7 +343,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'Mailbox Flooding, O(N) Scan & Backpressure',
     subtitle: 'Why Unbounded Cast Queues Collapse Memory & Latency',
     icon: AlertCircle,
-    accentColor: '#EF4444',
+    accentColor: '#c4321f',
     steps: [
       {
         title: 'Step 1: Producer Outpaces Slow Worker',
@@ -372,7 +372,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'OTP gen_server Inversion of Control',
     subtitle: 'Generic Event Loop Delegating to Pure Callbacks',
     icon: Server,
-    accentColor: '#3B82F6',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Boot Handshake (start_link -> init/1)',
@@ -401,7 +401,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'OTP Restart Strategies & Intensity Budgets',
     subtitle: 'one_for_one vs one_for_all vs rest_for_one & Escalation',
     icon: Shield,
-    accentColor: '#6366F1',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: one_for_one (Isolated Restart)',
@@ -430,7 +430,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'TCP Socket Acceptors & {active, once} Backpressure',
     subtitle: 'Controlling Process Hand-off & Kernel Window Control',
     icon: Activity,
-    accentColor: '#06B6D4',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: Kernel Listen & Socket Options',
@@ -459,7 +459,7 @@ const SCENE_CONFIGS: Record<VisualSceneId, SceneConfig> = {
     title: 'XMPP C2S gen_statem Lifecycle & Presence Routing',
     subtitle: 'Stream State Transitions, Full JIDs & Stanza Delivery',
     icon: Radio,
-    accentColor: '#8B5CF6',
+    accentColor: '#66716a',
     steps: [
       {
         title: 'Step 1: wait_for_stream -> wait_for_auth',
@@ -526,21 +526,19 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
     <div
       className="rounded-2xl border transition-all duration-300 overflow-hidden mb-4 select-none"
       style={{
-        background: isDark ? 'rgba(15, 23, 42, 0.70)' : 'rgba(255, 255, 255, 0.95)',
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.12)',
+        background: isDark ? 'rgba(26, 36, 32, 0.70)' : 'rgba(255, 255, 255, 0.95)',
+        borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(26, 36, 32, 0.12)',
         boxShadow: isDark
           ? '0 10px 30px -10px rgba(0, 0, 0, 0.5)'
-          : '0 10px 25px -10px rgba(15, 23, 42, 0.08)',
+          : '0 10px 25px -10px rgba(26, 36, 32, 0.08)',
       }}
     >
       {/* ── Top Header Strip ──────────────────────────────────────────────── */}
       <div
         className="flex flex-wrap items-center justify-between px-3 sm:px-4 py-2 sm:py-2.5 border-b gap-2"
         style={{
-          background: isDark ? 'rgba(11, 15, 23, 0.65)' : 'rgba(248, 250, 252, 0.90)',
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+          background: isDark ? 'rgba(26, 36, 32, 0.65)' : 'rgba(246, 247, 243, 0.90)',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
         }}
       >
         {/* Left: Icon + Title + Subtitle */}
@@ -559,15 +557,15 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
             <div className="flex items-center flex-wrap gap-1.5 sm:gap-2">
               <span
                 className="text-xs sm:text-sm font-black tracking-tight break-words leading-snug"
-                style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}
+                style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}
               >
                 {config.title}
               </span>
               <span
                 className="text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded font-bold uppercase tracking-wider hidden md:inline shrink-0"
                 style={{
-                  background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
-                  color: isDark ? '#CBD5E1' : '#334155',
+                  background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)',
+                  color: isDark ? '#c6ccc2' : '#3a433e',
                 }}
               >
                 Interactive Scene
@@ -582,9 +580,9 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
           <div
             className="flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-bold font-mono mr-0.5 shadow-sm"
             style={{
-              background: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)',
-              color: isDark ? '#F1F5F9' : '#0F172A',
-              border: `1px solid ${isDark ? 'rgba(255,255,255,0.15)' : 'rgba(15,23,42,0.12)'}`,
+              background: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(26, 36, 32,0.08)',
+              color: isDark ? '#eceee8' : '#1a2420',
+              border: `1px solid ${isDark ? 'rgba(255,255,255,0.15)' : 'rgba(26, 36, 32,0.12)'}`,
             }}
           >
             <span className="hidden xs:inline">Step </span>
@@ -598,9 +596,9 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
             title="Previous Step"
             className="w-6 h-6 sm:w-7 sm:h-7 rounded-md sm:rounded-lg flex items-center justify-center transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer active:scale-95"
             style={{
-              background: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.08)',
-              color: isDark ? '#F1F5F9' : '#0F172A',
-              border: `1px solid ${isDark ? 'rgba(255,255,255,0.15)' : 'rgba(15,23,42,0.12)'}`,
+              background: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(26, 36, 32,0.08)',
+              color: isDark ? '#eceee8' : '#1a2420',
+              border: `1px solid ${isDark ? 'rgba(255,255,255,0.15)' : 'rgba(26, 36, 32,0.12)'}`,
             }}
           >
             <ChevronLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
@@ -625,9 +623,9 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
             title="Reset to Step 1"
             className="w-6 h-6 sm:w-7 sm:h-7 rounded-md sm:rounded-lg flex items-center justify-center transition-all cursor-pointer opacity-80 hover:opacity-100 active:scale-95"
             style={{
-              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
-              color: isDark ? '#CBD5E1' : '#475569',
-              border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)'}`,
+              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
+              color: isDark ? '#c6ccc2' : '#515b55',
+              border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(26, 36, 32,0.10)'}`,
             }}
           >
             <RotateCcw className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -639,9 +637,9 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
             title={isCollapsed ? 'Expand Diagram' : 'Collapse Diagram'}
             className="w-6 h-6 sm:w-7 sm:h-7 rounded-md sm:rounded-lg flex items-center justify-center transition-all ml-0.5 cursor-pointer opacity-80 hover:opacity-100 active:scale-95"
             style={{
-              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
-              color: isDark ? '#CBD5E1' : '#475569',
-              border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.10)'}`,
+              background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
+              color: isDark ? '#c6ccc2' : '#515b55',
+              border: `1px solid ${isDark ? 'rgba(255,255,255,0.12)' : 'rgba(26, 36, 32,0.10)'}`,
             }}
           >
             {isCollapsed ? <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> : <ChevronUp className="w-3.5 h-3.5 sm:w-4 sm:h-4" />}
@@ -657,7 +655,7 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
             className="p-2.5 sm:p-4 flex items-center justify-center relative overflow-hidden min-w-0"
             style={{
               minHeight: '200px',
-              background: isDark ? 'rgba(2, 6, 23, 0.50)' : 'rgba(241, 245, 249, 0.50)',
+              background: isDark ? 'rgba(18, 25, 21, 0.50)' : 'rgba(236, 238, 232, 0.50)',
             }}
           >
             {scene === 'xmpp_5_module_capstone_arch' && (
@@ -715,14 +713,14 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
           <div
             className="px-3 sm:px-4 py-2.5 sm:py-3 border-t space-y-1.5 sm:space-y-2 min-w-0"
             style={{
-              background: isDark ? 'rgba(11, 15, 23, 0.75)' : 'rgba(248, 250, 252, 0.95)',
-              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+              background: isDark ? 'rgba(26, 36, 32, 0.75)' : 'rgba(246, 247, 243, 0.95)',
+              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
             }}
           >
             <div className="flex items-start justify-between gap-2">
               <span
                 className="text-xs sm:text-sm font-bold flex items-start gap-1.5 sm:gap-2 min-w-0 flex-1 leading-snug"
-                style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}
+                style={{ color: isDark ? '#eceee8' : '#1a2420' }}
               >
                 <span
                   className="w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full inline-block shadow-sm shrink-0 mt-1"
@@ -742,7 +740,7 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
                           ? config.accentColor
                           : isDark
                           ? 'rgba(255,255,255,0.20)'
-                          : 'rgba(15,23,42,0.20)',
+                          : 'rgba(26, 36, 32,0.20)',
                     }}
                   />
                 ))}
@@ -751,7 +749,7 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
 
             <p
               className="text-xs sm:text-sm leading-relaxed font-normal break-words [overflow-wrap:anywhere]"
-              style={{ color: isDark ? '#CBD5E1' : '#1E293B' }}
+              style={{ color: isDark ? '#c6ccc2' : '#26302b' }}
             >
               {step.vmAction}
             </p>
@@ -760,9 +758,9 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
               <span
                 className="text-[10px] sm:text-xs font-mono px-2 sm:px-2.5 py-1 rounded-lg font-bold max-w-full flex items-start gap-1.5 shadow-xs break-all sm:break-words leading-snug"
                 style={{
-                  background: isDark ? 'rgba(139,92,246,0.22)' : 'rgba(124,58,237,0.12)',
-                  color: isDark ? '#DDD6FE' : '#4C1D95',
-                  border: isDark ? '1px solid rgba(139,92,246,0.35)' : '1.5px solid rgba(124,58,237,0.28)',
+                  background: isDark ? 'rgba(102, 113, 106,0.22)' : 'rgba(81, 91, 85,0.12)',
+                  color: isDark ? '#dde1d9' : '#1a2420',
+                  border: isDark ? '1px solid rgba(102, 113, 106,0.35)' : '1.5px solid rgba(81, 91, 85,0.28)',
                 }}
               >
                 <Zap className="w-3 sm:w-3.5 h-3 sm:h-3.5 text-purple-600 dark:text-purple-300 fill-purple-600 dark:fill-purple-300 shrink-0 mt-0.5" />
@@ -799,19 +797,19 @@ function XmppArchScene({
       {/* Top Node: Supervisor (M1) */}
       <div
         className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border text-center transition-all duration-300 max-w-full ${
-          isM1Active
-            ? 'ring-2 ring-purple-500 shadow-[0_0_14px_rgba(168,85,247,0.50)] scale-102 sm:scale-105'
-            : 'opacity-90'
-        }`}
+ isM1Active
+ ? 'ring-2 ring-purple-500 shadow-xl scale-102 sm:scale-105'
+ : 'opacity-90'
+}`}
         style={{
-          background: isDark ? 'rgba(88, 28, 135, 0.45)' : 'rgba(237, 233, 254, 0.95)',
-          borderColor: isDark ? '#A855F7' : '#7C3AED',
+          background: isDark ? 'rgba(26, 36, 32, 0.45)' : 'rgba(236, 238, 232, 0.95)',
+          borderColor: isDark ? '#66716a' : '#515b55',
         }}
       >
-        <div className="text-xs sm:text-sm font-mono font-bold" style={{ color: isDark ? '#F3E8FF' : '#4C1D95' }}>
+        <div className="text-xs sm:text-sm font-mono font-bold" style={{ color: isDark ? '#eceee8' : '#1a2420' }}>
           M1: xmpp_sup
         </div>
-        <div className="text-[10px] sm:text-[11px] font-semibold mt-0.5" style={{ color: isDark ? '#D8B4FE' : '#581C87' }}>
+        <div className="text-[10px] sm:text-[11px] font-semibold mt-0.5" style={{ color: isDark ? '#c6ccc2' : '#1a2420' }}>
           rest_for_one · intensity: 5/10s
         </div>
       </div>
@@ -820,7 +818,7 @@ function XmppArchScene({
       <div className="flex items-center justify-center w-full max-w-[280px]">
         <div
           className="h-2.5 sm:h-3.5 w-1 rounded-full transition-all"
-          style={{ background: isM1Active ? '#A855F7' : isDark ? '#475569' : '#94A3B8' }}
+          style={{ background: isM1Active ? '#66716a' : isDark ? '#515b55' : '#9aa59d' }}
         />
       </div>
 
@@ -829,22 +827,22 @@ function XmppArchScene({
         {/* M3: Registry */}
         <div
           className={`flex-1 p-2 sm:p-2.5 rounded-xl border transition-all duration-300 ${
-            isM3Active
-              ? 'ring-2 ring-amber-500 shadow-[0_0_14px_rgba(245,158,11,0.45)] scale-102'
-              : 'opacity-85'
-          }`}
+ isM3Active
+ ? 'ring-2 ring-amber-500 shadow-xl scale-102'
+ : 'opacity-85'
+}`}
           style={{
-            background: isDark ? 'rgba(120, 53, 15, 0.40)' : 'rgba(254, 243, 199, 0.95)',
-            borderColor: isDark ? '#F59E0B' : '#D97706',
+            background: isDark ? 'rgba(61, 2, 19, 0.40)' : 'rgba(248, 225, 231, 0.95)',
+            borderColor: isDark ? '#a90533' : '#8a0429',
           }}
         >
           <div className="flex items-center gap-1.5 mb-0.5 sm:mb-1">
             <Database className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-mono font-bold break-words" style={{ color: isDark ? '#FDE68A' : '#78350F' }}>
+            <span className="text-[11px] sm:text-xs font-mono font-bold break-words" style={{ color: isDark ? '#f0c2cf' : '#3d0213' }}>
               M3: session_registry
             </span>
           </div>
-          <div className="text-[10px] sm:text-[11px] font-semibold" style={{ color: isDark ? '#FCD34D' : '#92400E' }}>
+          <div className="text-[10px] sm:text-[11px] font-semibold" style={{ color: isDark ? '#ee9bb1' : '#55031a' }}>
             ETS · monitor/2 cleanup
           </div>
         </div>
@@ -858,22 +856,22 @@ function XmppArchScene({
         {/* M5: Router */}
         <div
           className={`flex-1 p-2 sm:p-2.5 rounded-xl border transition-all duration-300 ${
-            isM5Active
-              ? 'ring-2 ring-emerald-500 shadow-[0_0_14px_rgba(16,185,129,0.45)] scale-102'
-              : 'opacity-85'
-          }`}
+ isM5Active
+ ? 'ring-2 ring-emerald-500 shadow-xl scale-102'
+ : 'opacity-85'
+}`}
           style={{
-            background: isDark ? 'rgba(6, 78, 59, 0.40)' : 'rgba(209, 250, 229, 0.95)',
-            borderColor: isDark ? '#10B981' : '#059669',
+            background: isDark ? 'rgba(20, 54, 36, 0.40)' : 'rgba(219, 239, 226, 0.95)',
+            borderColor: isDark ? '#2f7d4f' : '#276b43',
           }}
         >
           <div className="flex items-center gap-1.5 mb-0.5 sm:mb-1">
             <Radio className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span className="text-[11px] sm:text-xs font-mono font-bold break-words" style={{ color: isDark ? '#A7F3D0' : '#064E3B' }}>
+            <span className="text-[11px] sm:text-xs font-mono font-bold break-words" style={{ color: isDark ? '#b7dfc5' : '#143624' }}>
               M5: xmpp_router
             </span>
           </div>
-          <div className="text-[10px] sm:text-[11px] font-semibold" style={{ color: isDark ? '#6EE7B7' : '#047857' }}>
+          <div className="text-[10px] sm:text-[11px] font-semibold" style={{ color: isDark ? '#8dd3a9' : '#20573a' }}>
             PID ! Xml · Offline Queue
           </div>
         </div>
@@ -883,7 +881,7 @@ function XmppArchScene({
       <div className="flex items-center justify-center w-full max-w-[280px]">
         <div
           className="h-2.5 sm:h-3 w-1 rounded-full"
-          style={{ background: isDark ? '#475569' : '#94A3B8' }}
+          style={{ background: isDark ? '#515b55' : '#9aa59d' }}
         />
       </div>
 
@@ -892,9 +890,9 @@ function XmppArchScene({
         <div
           className="px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border text-[10px] sm:text-xs font-mono font-bold text-center shadow-xs"
           style={{
-            background: isDark ? 'rgba(30, 41, 59, 0.70)' : 'rgba(241, 245, 249, 0.95)',
-            borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(15,23,42,0.15)',
-            color: isDark ? '#E2E8F0' : '#1E293B',
+            background: isDark ? 'rgba(38, 48, 43, 0.70)' : 'rgba(236, 238, 232, 0.95)',
+            borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(26, 36, 32,0.15)',
+            color: isDark ? '#dde1d9' : '#26302b',
           }}
         >
           TCP Socket
@@ -904,19 +902,19 @@ function XmppArchScene({
 
         <div
           className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border text-center transition-all ${
-            isM2Active
-              ? 'ring-2 ring-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.45)] scale-102'
-              : 'opacity-85'
-          }`}
+ isM2Active
+ ? 'ring-2 ring-blue-500 shadow-xl scale-102'
+ : 'opacity-85'
+}`}
           style={{
-            background: isDark ? 'rgba(30, 58, 138, 0.40)' : 'rgba(219, 234, 254, 0.95)',
-            borderColor: isDark ? '#3B82F6' : '#2563EB',
+            background: isDark ? 'rgba(26, 36, 32, 0.40)' : 'rgba(236, 238, 232, 0.95)',
+            borderColor: isDark ? '#66716a' : '#515b55',
           }}
         >
-          <div className="text-[10px] sm:text-xs font-mono font-bold" style={{ color: isDark ? '#BFDBFE' : '#1E3A8A' }}>
+          <div className="text-[10px] sm:text-xs font-mono font-bold" style={{ color: isDark ? '#dde1d9' : '#1a2420' }}>
             M2: stream_parser
           </div>
-          <div className="text-[9px] sm:text-[10px] font-semibold mt-0.5" style={{ color: isDark ? '#93C5FD' : '#1D4ED8' }}>
+          <div className="text-[9px] sm:text-[10px] font-semibold mt-0.5" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
             binary:copy/1 unpin
           </div>
         </div>
@@ -925,19 +923,19 @@ function XmppArchScene({
 
         <div
           className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border text-center transition-all ${
-            isM4Active
-              ? 'ring-2 ring-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.45)] scale-102'
-              : 'opacity-85'
-          }`}
+ isM4Active
+ ? 'ring-2 ring-indigo-500 shadow-xl scale-102'
+ : 'opacity-85'
+}`}
           style={{
-            background: isDark ? 'rgba(49, 46, 129, 0.40)' : 'rgba(224, 231, 255, 0.95)',
-            borderColor: isDark ? '#6366F1' : '#4F46E5',
+            background: isDark ? 'rgba(26, 36, 32, 0.40)' : 'rgba(236, 238, 232, 0.95)',
+            borderColor: isDark ? '#66716a' : '#515b55',
           }}
         >
-          <div className="text-[10px] sm:text-xs font-mono font-bold" style={{ color: isDark ? '#C7D2FE' : '#312E81' }}>
+          <div className="text-[10px] sm:text-xs font-mono font-bold" style={{ color: isDark ? '#dde1d9' : '#1a2420' }}>
             M4: c2s_statem
           </div>
-          <div className="text-[9px] sm:text-[10px] font-semibold mt-0.5" style={{ color: isDark ? '#A5B4FC' : '#4338CA' }}>
+          <div className="text-[9px] sm:text-[10px] font-semibold mt-0.5" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
             4-State FSM · SASL
           </div>
         </div>
@@ -959,8 +957,8 @@ function TcoVsBodyScene({ stepIndex, isDark }: { stepIndex: number; isDark: bool
       <div
         className="flex-1 p-2.5 sm:p-3 rounded-xl border flex flex-col items-center"
         style={{
-          background: isDark ? 'rgba(239, 68, 68, 0.16)' : 'rgba(254, 242, 242, 0.95)',
-          borderColor: isDark ? 'rgba(239, 68, 68, 0.45)' : '#F87171',
+          background: isDark ? 'rgba(196, 50, 31, 0.16)' : 'rgba(253, 243, 241, 0.95)',
+          borderColor: isDark ? 'rgba(196, 50, 31, 0.45)' : '#f0705f',
         }}
       >
         <div className="text-xs font-bold mb-2 flex items-center gap-1.5 text-red-600 dark:text-red-400">
@@ -973,9 +971,9 @@ function TcoVsBodyScene({ stepIndex, isDark }: { stepIndex: number; isDark: bool
               key={idx}
               className="w-full py-1.5 px-2 rounded-lg text-[11px] font-mono text-center font-bold transition-all duration-300"
               style={{
-                background: isDark ? 'rgba(239,68,68,0.28)' : 'rgba(239,68,68,0.18)',
-                color: isDark ? '#FCA5A5' : '#991B1B',
-                border: '1.5px dashed rgba(239,68,68,0.40)',
+                background: isDark ? 'rgba(196, 50, 31,0.28)' : 'rgba(196, 50, 31,0.18)',
+                color: isDark ? '#f4a294' : '#731c17',
+                border: '1.5px dashed rgba(196, 50, 31,0.40)',
               }}
             >
               Frame {idx + 1}: Price + calc(...)
@@ -990,14 +988,14 @@ function TcoVsBodyScene({ stepIndex, isDark }: { stepIndex: number; isDark: bool
       </div>
 
       {/* Center Divider: Horizontal on mobile, Vertical on sm+ */}
-      <div className="w-full h-0.5 sm:w-0.5 sm:h-32 rounded-full my-0.5 sm:my-0 shrink-0" style={{ background: isDark ? '#475569' : '#CBD5E1' }} />
+      <div className="w-full h-0.5 sm:w-0.5 sm:h-32 rounded-full my-0.5 sm:my-0 shrink-0" style={{ background: isDark ? '#515b55' : '#c6ccc2' }} />
 
       {/* Right: Tail Recursion (TCO in-place) */}
       <div
         className="flex-1 p-2.5 sm:p-3 rounded-xl border flex flex-col items-center"
         style={{
-          background: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(236, 253, 245, 0.95)',
-          borderColor: isDark ? 'rgba(16, 185, 129, 0.45)' : '#4ADE80',
+          background: isDark ? 'rgba(47, 125, 79, 0.16)' : 'rgba(239, 248, 242, 0.95)',
+          borderColor: isDark ? 'rgba(47, 125, 79, 0.45)' : '#62c08a',
         }}
       >
         <div className="text-xs font-bold mb-2 flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
@@ -1008,8 +1006,8 @@ function TcoVsBodyScene({ stepIndex, isDark }: { stepIndex: number; isDark: bool
           <div
             className="w-full py-2 sm:py-2.5 px-2 rounded-lg text-xs font-mono text-center font-bold transition-all duration-300 ring-2 ring-emerald-500 shadow-sm"
             style={{
-              background: isDark ? 'rgba(16, 185, 129, 0.28)' : 'rgba(16, 185, 129, 0.18)',
-              color: isDark ? '#6EE7B7' : '#065F46',
+              background: isDark ? 'rgba(47, 125, 79, 0.28)' : 'rgba(47, 125, 79, 0.18)',
+              color: isDark ? '#8dd3a9' : '#1a4630',
             }}
           >
             Frame 1 (Reused in-place)
@@ -1041,19 +1039,19 @@ function SubBinaryProcBinScene({ stepIndex, isDark }: { stepIndex: number; isDar
           isCopied ? 'opacity-40 line-through' : 'opacity-100 shadow-md'
         }`}
         style={{
-          background: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(254, 243, 199, 0.95)',
-          borderColor: isDark ? '#F59E0B' : '#D97706',
+          background: isDark ? 'rgba(169, 5, 51, 0.18)' : 'rgba(248, 225, 231, 0.95)',
+          borderColor: isDark ? '#a90533' : '#8a0429',
         }}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs font-mono font-bold">
-          <span style={{ color: isDark ? '#FDE68A' : '#78350F' }}>
+          <span style={{ color: isDark ? '#f0c2cf' : '#3d0213' }}>
             64 KB Off-Heap ProcBin Buffer
           </span>
           <span
             className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-bold self-start sm:self-auto"
             style={{
-              background: refCount > 0 ? 'rgba(239,68,68,0.22)' : 'rgba(16,185,129,0.22)',
-              color: refCount > 0 ? '#DC2626' : '#059669',
+              background: refCount > 0 ? 'rgba(196, 50, 31,0.22)' : 'rgba(47, 125, 79,0.22)',
+              color: refCount > 0 ? '#b42318' : '#276b43',
             }}
           >
             refc = {refCount} {isCopied && '(GC Freed!)'}
@@ -1082,18 +1080,18 @@ function SubBinaryProcBinScene({ stepIndex, isDark }: { stepIndex: number; isDar
         style={{
           background: isCopied
             ? isDark
-              ? 'rgba(16, 185, 129, 0.28)'
-              : 'rgba(209, 250, 229, 0.95)'
+              ? 'rgba(47, 125, 79, 0.28)'
+              : 'rgba(219, 239, 226, 0.95)'
             : isDark
-            ? 'rgba(239, 68, 68, 0.22)'
-            : 'rgba(254, 226, 226, 0.95)',
-          borderColor: isCopied ? '#10B981' : '#EF4444',
+            ? 'rgba(196, 50, 31, 0.22)'
+            : 'rgba(251, 228, 223, 0.95)',
+          borderColor: isCopied ? '#2f7d4f' : '#c4321f',
         }}
       >
-        <div className="text-xs font-mono font-bold break-all" style={{ color: isCopied ? (isDark ? '#34D399' : '#065F46') : (isDark ? '#F87171' : '#991B1B') }}>
+        <div className="text-xs font-mono font-bold break-all" style={{ color: isCopied ? (isDark ? '#62c08a' : '#1a4630') : (isDark ? '#f0705f' : '#731c17') }}>
           {isCopied ? '<<"alex_session_001">> on Process Heap' : 'SubBinary Pointer in Session State'}
         </div>
-        <div className="text-[10px] sm:text-[11px] font-semibold mt-1" style={{ color: isDark ? '#E2E8F0' : '#334155' }}>
+        <div className="text-[10px] sm:text-[11px] font-semibold mt-1" style={{ color: isDark ? '#dde1d9' : '#3a433e' }}>
           {isCopied
             ? '16 bytes on process heap · 64 KB ProcBin unpinned'
             : 'Pins 64 KB ProcBin in RAM indefinitely!'}
@@ -1114,15 +1112,15 @@ function MailboxSelectiveReceiveScene({ stepIndex, isDark }: { stepIndex: number
     <div className="w-full flex flex-col items-center gap-2 sm:gap-2.5 max-w-full sm:max-w-[440px] py-1">
       {/* Mailbox Row */}
       <div className="w-full">
-        <div className="text-xs font-mono font-bold mb-1.5 flex items-center justify-between" style={{ color: isDark ? '#E2E8F0' : '#0F172A' }}>
+        <div className="text-xs font-mono font-bold mb-1.5 flex items-center justify-between" style={{ color: isDark ? '#dde1d9' : '#1a2420' }}>
           <span>Process Mailbox (Scan: {currentScan || 'Idle'})</span>
           <span className="text-blue-600 dark:text-blue-400 font-bold text-[11px] sm:text-xs">FIFO Order</span>
         </div>
         <div
           className="flex flex-wrap items-center gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-xl border shadow-xs"
           style={{
-            background: isDark ? 'rgba(30, 41, 59, 0.40)' : 'rgba(255, 255, 255, 0.90)',
-            borderColor: isDark ? '#475569' : '#CBD5E1',
+            background: isDark ? 'rgba(38, 48, 43, 0.40)' : 'rgba(255, 255, 255, 0.90)',
+            borderColor: isDark ? '#515b55' : '#c6ccc2',
           }}
         >
           {stepIndex < 3 ? (
@@ -1160,8 +1158,8 @@ function MailboxSelectiveReceiveScene({ stepIndex, isDark }: { stepIndex: number
         <div
           className="flex flex-wrap items-center gap-1.5 sm:gap-2 p-2 sm:p-2.5 rounded-xl border min-h-[40px] shadow-xs"
           style={{
-            background: isDark ? 'rgba(245, 158, 11, 0.12)' : 'rgba(254, 243, 199, 0.85)',
-            borderColor: isDark ? 'rgba(245, 158, 11, 0.40)' : '#F59E0B',
+            background: isDark ? 'rgba(169, 5, 51, 0.12)' : 'rgba(248, 225, 231, 0.85)',
+            borderColor: isDark ? 'rgba(169, 5, 51, 0.40)' : '#a90533',
           }}
         >
           {saveQueue.length > 0 ? (
@@ -1170,9 +1168,9 @@ function MailboxSelectiveReceiveScene({ stepIndex, isDark }: { stepIndex: number
                 key={idx}
                 className="px-2 sm:px-2.5 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono font-bold shadow-xs"
                 style={{
-                  background: isDark ? 'rgba(245, 158, 11, 0.30)' : 'rgba(245, 158, 11, 0.20)',
-                  color: isDark ? '#FDE68A' : '#78350F',
-                  border: '1px solid rgba(245, 158, 11, 0.40)',
+                  background: isDark ? 'rgba(169, 5, 51, 0.30)' : 'rgba(169, 5, 51, 0.20)',
+                  color: isDark ? '#f0c2cf' : '#3d0213',
+                  border: '1px solid rgba(169, 5, 51, 0.40)',
                 }}
               >
                 {item}
@@ -1205,17 +1203,17 @@ function LinksMonitorsSignalsScene({ stepIndex, isDark }: { stepIndex: number; i
         style={{
           background: isCallerAlive
             ? isDark
-              ? 'rgba(16, 185, 129, 0.16)'
-              : 'rgba(236, 253, 245, 0.95)'
+              ? 'rgba(47, 125, 79, 0.16)'
+              : 'rgba(239, 248, 242, 0.95)'
             : isDark
-            ? 'rgba(239, 68, 68, 0.20)'
-            : 'rgba(254, 242, 242, 0.95)',
+            ? 'rgba(196, 50, 31, 0.20)'
+            : 'rgba(253, 243, 241, 0.95)',
         }}
       >
-        <div className="text-xs sm:text-sm font-mono font-bold" style={{ color: isCallerAlive ? (isDark ? '#34D399' : '#065F46') : (isDark ? '#F87171' : '#991B1B') }}>
+        <div className="text-xs sm:text-sm font-mono font-bold" style={{ color: isCallerAlive ? (isDark ? '#62c08a' : '#1a4630') : (isDark ? '#f0705f' : '#731c17') }}>
           Caller &lt;0.105.0&gt;
         </div>
-        <div className="text-[10px] sm:text-[11px] font-mono font-bold mt-1 sm:mt-1.5" style={{ color: isDark ? '#CBD5E1' : '#1E293B' }}>
+        <div className="text-[10px] sm:text-[11px] font-mono font-bold mt-1 sm:mt-1.5" style={{ color: isDark ? '#c6ccc2' : '#26302b' }}>
           {stepIndex === 0 && 'Crashed by Exit Cascade!'}
           {stepIndex === 1 && 'trap_exit=true (Survives)'}
           {stepIndex === 2 && 'Monitored Worker (Survives)'}
@@ -1228,9 +1226,9 @@ function LinksMonitorsSignalsScene({ stepIndex, isDark }: { stepIndex: number; i
         <span
           className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded-md shadow-xs text-center"
           style={{
-            background: stepIndex === 0 ? 'rgba(239,68,68,0.22)' : 'rgba(139,92,246,0.22)',
-            color: stepIndex === 0 ? (isDark ? '#F87171' : '#DC2626') : (isDark ? '#C084FC' : '#7C3AED'),
-            border: stepIndex === 0 ? '1px solid rgba(239,68,68,0.4)' : '1px solid rgba(139,92,246,0.4)',
+            background: stepIndex === 0 ? 'rgba(196, 50, 31,0.22)' : 'rgba(102, 113, 106,0.22)',
+            color: stepIndex === 0 ? (isDark ? '#f0705f' : '#b42318') : (isDark ? '#9aa59d' : '#515b55'),
+            border: stepIndex === 0 ? '1px solid rgba(196, 50, 31,0.4)' : '1px solid rgba(102, 113, 106,0.4)',
           }}
         >
           {stepIndex === 0 && 'Exit Cascade'}
@@ -1246,7 +1244,7 @@ function LinksMonitorsSignalsScene({ stepIndex, isDark }: { stepIndex: number; i
       <div
         className="flex-1 p-2.5 sm:p-3 rounded-xl border text-center border-red-500 shadow-sm"
         style={{
-          background: isDark ? 'rgba(239, 68, 68, 0.20)' : 'rgba(254, 242, 242, 0.95)',
+          background: isDark ? 'rgba(196, 50, 31, 0.20)' : 'rgba(253, 243, 241, 0.95)',
         }}
       >
         <div className="text-xs sm:text-sm font-mono font-bold text-red-600 dark:text-red-400">
@@ -1282,8 +1280,8 @@ function SupervisionEtsHeirScene({ stepIndex, isDark }: { stepIndex: number; isD
             etsOwner === 'table_heir' ? 'ring-2 ring-amber-500 shadow-md' : 'opacity-90'
           }`}
           style={{
-            background: isDark ? 'rgba(99, 102, 241, 0.25)' : 'rgba(238, 242, 255, 0.95)',
-            borderColor: '#6366F1',
+            background: isDark ? 'rgba(102, 113, 106, 0.25)' : 'rgba(246, 247, 243, 0.95)',
+            borderColor: '#66716a',
           }}
         >
           <div className="text-[11px] sm:text-xs font-mono font-bold text-indigo-700 dark:text-indigo-300">
@@ -1304,11 +1302,11 @@ function SupervisionEtsHeirScene({ stepIndex, isDark }: { stepIndex: number; isD
               : 'opacity-90'
           }`}
           style={{
-            background: isDark ? 'rgba(16, 185, 129, 0.25)' : 'rgba(236, 253, 245, 0.95)',
-            borderColor: stepIndex === 1 ? '#EF4444' : '#10B981',
+            background: isDark ? 'rgba(47, 125, 79, 0.25)' : 'rgba(239, 248, 242, 0.95)',
+            borderColor: stepIndex === 1 ? '#c4321f' : '#2f7d4f',
           }}
         >
-          <div className="text-[11px] sm:text-xs font-mono font-bold" style={{ color: stepIndex === 1 ? '#DC2626' : (isDark ? '#34D399' : '#065F46') }}>
+          <div className="text-[11px] sm:text-xs font-mono font-bold" style={{ color: stepIndex === 1 ? '#b42318' : (isDark ? '#62c08a' : '#1a4630') }}>
             2. pricing_cache
           </div>
           <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
@@ -1322,11 +1320,11 @@ function SupervisionEtsHeirScene({ stepIndex, isDark }: { stepIndex: number; isD
             stepIndex === 1 || stepIndex === 2 ? 'opacity-50' : 'opacity-90'
           }`}
           style={{
-            background: isDark ? 'rgba(30, 41, 59, 0.50)' : 'rgba(241, 245, 249, 0.95)',
-            borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(15,23,42,0.15)',
+            background: isDark ? 'rgba(38, 48, 43, 0.50)' : 'rgba(236, 238, 232, 0.95)',
+            borderColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(26, 36, 32,0.15)',
           }}
         >
-          <div className="text-[11px] sm:text-xs font-mono font-bold" style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}>
+          <div className="text-[11px] sm:text-xs font-mono font-bold" style={{ color: isDark ? '#dde1d9' : '#26302b' }}>
             3. order_gateway
           </div>
           <div className="text-[10px] font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
@@ -1339,9 +1337,9 @@ function SupervisionEtsHeirScene({ stepIndex, isDark }: { stepIndex: number; isD
       <div
         className="px-3 sm:px-3.5 py-1.5 rounded-full border text-[11px] sm:text-xs font-mono font-bold flex items-center gap-1.5 sm:gap-2 shadow-xs text-center"
         style={{
-          background: isDark ? 'rgba(245, 158, 11, 0.25)' : 'rgba(254, 243, 199, 0.95)',
-          borderColor: '#F59E0B',
-          color: isDark ? '#FDE68A' : '#78350F',
+          background: isDark ? 'rgba(169, 5, 51, 0.25)' : 'rgba(248, 225, 231, 0.95)',
+          borderColor: '#a90533',
+          color: isDark ? '#f0c2cf' : '#3d0213',
         }}
       >
         <Database className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
@@ -1366,7 +1364,7 @@ function TcpStreamFramingScene({ stepIndex, isDark }: { stepIndex: number; isDar
     <div className="w-full flex flex-col items-center gap-2 sm:gap-2.5 max-w-full sm:max-w-[460px] py-1">
       {/* Sliding Incoming Packet Stream: wraps cleanly at all breakpoints */}
       <div className="w-full flex flex-wrap items-center gap-1.5 sm:gap-2 pb-1">
-        <span className="text-[11px] sm:text-xs font-mono font-bold whitespace-nowrap" style={{ color: isDark ? '#CBD5E1' : '#1E293B' }}>
+        <span className="text-[11px] sm:text-xs font-mono font-bold whitespace-nowrap" style={{ color: isDark ? '#c6ccc2' : '#26302b' }}>
           TCP Wire:
         </span>
         <div
@@ -1404,14 +1402,14 @@ function TcpStreamFramingScene({ stepIndex, isDark }: { stepIndex: number; isDar
         <div
           className="flex-1 p-2 sm:p-2.5 rounded-xl border text-center shadow-xs"
           style={{
-            background: isDark ? 'rgba(6, 182, 212, 0.16)' : 'rgba(207, 250, 254, 0.95)',
-            borderColor: '#06B6D4',
+            background: isDark ? 'rgba(102, 113, 106, 0.16)' : 'rgba(236, 238, 232, 0.95)',
+            borderColor: '#66716a',
           }}
         >
           <div className="text-[11px] sm:text-xs font-mono font-bold text-cyan-700 dark:text-cyan-300">
             BufferBin Leftover
           </div>
-          <div className="text-[10px] sm:text-[11px] font-mono font-bold mt-1 break-all" style={{ color: isDark ? '#A5F3FC' : '#083344' }}>
+          <div className="text-[10px] sm:text-[11px] font-mono font-bold mt-1 break-all" style={{ color: isDark ? '#dde1d9' : '#121915' }}>
             {bufferContent}
           </div>
         </div>
@@ -1424,14 +1422,14 @@ function TcpStreamFramingScene({ stepIndex, isDark }: { stepIndex: number; isDar
         <div
           className="flex-1 p-2 sm:p-2.5 rounded-xl border text-center shadow-xs"
           style={{
-            background: isDark ? 'rgba(16, 185, 129, 0.18)' : 'rgba(209, 250, 229, 0.95)',
-            borderColor: '#10B981',
+            background: isDark ? 'rgba(47, 125, 79, 0.18)' : 'rgba(219, 239, 226, 0.95)',
+            borderColor: '#2f7d4f',
           }}
         >
           <div className="text-[11px] sm:text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300">
             Emitted Frames
           </div>
-          <div className="text-[10px] sm:text-[11px] font-mono font-bold mt-1 break-all" style={{ color: isDark ? '#6EE7B7' : '#064E3B' }}>
+          <div className="text-[10px] sm:text-[11px] font-mono font-bold mt-1 break-all" style={{ color: isDark ? '#8dd3a9' : '#143624' }}>
             {stepIndex === 0 && '[] (Waiting for more)'}
             {stepIndex === 1 && '[{stream_open, <<"localhost">>}]'}
             {stepIndex >= 2 && '[{chat_message, ...}, {ping, "p1"}]'}
@@ -1478,28 +1476,28 @@ function ClausePatternGuardsScene({ stepIndex, isDark }: { stepIndex: number; is
           style={{
             background: clause.active
               ? isDark
-                ? 'rgba(16, 185, 129, 0.18)'
-                : 'rgba(209, 250, 229, 0.90)'
+                ? 'rgba(47, 125, 79, 0.18)'
+                : 'rgba(219, 239, 226, 0.90)'
               : isDark
-              ? 'rgba(30, 41, 59, 0.65)'
-              : 'rgba(248, 250, 252, 0.95)',
+              ? 'rgba(38, 48, 43, 0.65)'
+              : 'rgba(246, 247, 243, 0.95)',
             borderColor: clause.active
-              ? '#10B981'
+              ? '#2f7d4f'
               : isDark
               ? 'rgba(255,255,255,0.10)'
-              : 'rgba(15,23,42,0.10)',
+              : 'rgba(26, 36, 32,0.10)',
           }}
         >
           <div className="min-w-0 flex-1">
             <div
               className="text-[11px] sm:text-xs font-mono font-bold break-words"
-              style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}
+              style={{ color: isDark ? '#eceee8' : '#1a2420' }}
             >
               {clause.label}
             </div>
             <div
               className="text-[10px] sm:text-[11px] mt-0.5 break-words"
-              style={{ color: isDark ? '#94A3B8' : '#475569' }}
+              style={{ color: isDark ? '#9aa59d' : '#515b55' }}
             >
               {clause.note}
             </div>
@@ -1530,7 +1528,7 @@ function FoldlVsFoldrScene({ stepIndex, isDark }: { stepIndex: number; isDark: b
     <div className="w-full max-w-full sm:max-w-[460px] flex flex-col gap-2.5 py-1">
       {/* Input Cons Cell List */}
       <div className="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-mono font-bold">
-        <span style={{ color: isDark ? '#94A3B8' : '#475569' }}>Input List:</span>
+        <span style={{ color: isDark ? '#9aa59d' : '#515b55' }}>Input List:</span>
         {['[ 1 |', '[ 2 |', '[ 3 | [] ] ] ]'].map((cell, i) => (
           <span
             key={i}
@@ -1538,9 +1536,9 @@ function FoldlVsFoldrScene({ stepIndex, isDark }: { stepIndex: number; isDark: b
               stepIndex === 0 ? 'ring-2 ring-purple-500' : ''
             }`}
             style={{
-              background: isDark ? 'rgba(139, 92, 246, 0.16)' : 'rgba(237, 233, 254, 0.90)',
-              borderColor: isDark ? '#8B5CF6' : '#7C3AED',
-              color: isDark ? '#DDD6FE' : '#4C1D95',
+              background: isDark ? 'rgba(102, 113, 106, 0.16)' : 'rgba(236, 238, 232, 0.90)',
+              borderColor: isDark ? '#66716a' : '#515b55',
+              color: isDark ? '#dde1d9' : '#1a2420',
             }}
           >
             {cell}
@@ -1555,14 +1553,14 @@ function FoldlVsFoldrScene({ stepIndex, isDark }: { stepIndex: number; isDark: b
             isFoldl ? 'ring-2 ring-emerald-500 shadow-md' : 'opacity-80'
           }`}
           style={{
-            background: isDark ? 'rgba(16, 185, 129, 0.14)' : 'rgba(209, 250, 229, 0.85)',
-            borderColor: '#10B981',
+            background: isDark ? 'rgba(47, 125, 79, 0.14)' : 'rgba(219, 239, 226, 0.85)',
+            borderColor: '#2f7d4f',
           }}
         >
           <div className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-300">
             lists:foldl/3 (Strict Loop)
           </div>
-          <div className="text-[11px] font-mono mt-1 break-words" style={{ color: isDark ? '#E2E8F0' : '#064E3B' }}>
+          <div className="text-[11px] font-mono mt-1 break-words" style={{ color: isDark ? '#dde1d9' : '#143624' }}>
             Eval Order: 1 -&gt; 2 -&gt; 3
           </div>
           <div className="text-[10px] mt-1 font-semibold text-emerald-700 dark:text-emerald-300">
@@ -1575,14 +1573,14 @@ function FoldlVsFoldrScene({ stepIndex, isDark }: { stepIndex: number; isDark: b
             isFoldr ? 'ring-2 ring-amber-500 shadow-md' : 'opacity-80'
           }`}
           style={{
-            background: isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(254, 243, 199, 0.85)',
-            borderColor: '#F59E0B',
+            background: isDark ? 'rgba(169, 5, 51, 0.14)' : 'rgba(248, 225, 231, 0.85)',
+            borderColor: '#a90533',
           }}
         >
           <div className="text-xs font-mono font-bold text-amber-700 dark:text-amber-300">
             lists:foldr/3 (Stack Unwind)
           </div>
-          <div className="text-[11px] font-mono mt-1 break-words" style={{ color: isDark ? '#FDE68A' : '#78350F' }}>
+          <div className="text-[11px] font-mono mt-1 break-words" style={{ color: isDark ? '#f0c2cf' : '#3d0213' }}>
             Eval Order: 3 -&gt; 2 -&gt; 1
           </div>
           <div className="text-[10px] mt-1 font-semibold text-amber-700 dark:text-amber-300">
@@ -1619,21 +1617,21 @@ function BeamProcessIsolationScene({ stepIndex, isDark }: { stepIndex: number; i
         style={{
           background: isCrashed
             ? isDark
-              ? 'rgba(239, 68, 68, 0.18)'
-              : 'rgba(254, 226, 226, 0.90)'
+              ? 'rgba(196, 50, 31, 0.18)'
+              : 'rgba(251, 228, 223, 0.90)'
             : isDark
-            ? 'rgba(6, 182, 212, 0.16)'
-            : 'rgba(207, 250, 254, 0.90)',
-          borderColor: isCrashed ? '#EF4444' : '#06B6D4',
+            ? 'rgba(102, 113, 106, 0.16)'
+            : 'rgba(236, 238, 232, 0.90)',
+          borderColor: isCrashed ? '#c4321f' : '#66716a',
         }}
       >
-        <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+        <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
           PID &lt;0.91.0&gt;
         </div>
-        <div className="text-[10px] font-mono mt-1" style={{ color: isDark ? '#A5F3FC' : '#0E7490' }}>
+        <div className="text-[10px] font-mono mt-1" style={{ color: isDark ? '#dde1d9' : '#3a433e' }}>
           {isCrashed ? 'Private Heap Freed (0 Pause)' : 'Private Heap (~2.6 KB)'}
         </div>
-        <div className="text-[10px] font-semibold mt-1" style={{ color: isDark ? '#CBD5E1' : '#334155' }}>
+        <div className="text-[10px] font-semibold mt-1" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
           {isPreempted ? 'Yields @ 4,000 reds' : isCrashed ? 'Exception Contained' : 'Scheduler Run Queue 1'}
         </div>
       </div>
@@ -1657,17 +1655,17 @@ function BeamProcessIsolationScene({ stepIndex, isDark }: { stepIndex: number; i
           isCrashed || isSending ? 'ring-2 ring-emerald-500' : ''
         }`}
         style={{
-          background: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(209, 250, 229, 0.90)',
-          borderColor: '#10B981',
+          background: isDark ? 'rgba(47, 125, 79, 0.16)' : 'rgba(219, 239, 226, 0.90)',
+          borderColor: '#2f7d4f',
         }}
       >
-        <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+        <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
           PID &lt;0.92.0&gt;
         </div>
-        <div className="text-[10px] font-mono mt-1" style={{ color: isDark ? '#6EE7B7' : '#065F46' }}>
+        <div className="text-[10px] font-mono mt-1" style={{ color: isDark ? '#8dd3a9' : '#1a4630' }}>
           Mailbox + Independent Heap
         </div>
-        <div className="text-[10px] font-semibold mt-1" style={{ color: isDark ? '#CBD5E1' : '#334155' }}>
+        <div className="text-[10px] font-semibold mt-1" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
           {isCrashed ? 'Healthy & Uninterrupted' : 'Zero Shared Locks'}
         </div>
       </div>
@@ -1689,12 +1687,12 @@ function UnboundedMailboxOomScene({ stepIndex, isDark }: { stepIndex: number; is
         <div
           className="px-3 py-2 rounded-xl border text-center"
           style={{
-            background: isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(219, 234, 254, 0.9)',
-            borderColor: '#3B82F6',
+            background: isDark ? 'rgba(102, 113, 106, 0.16)' : 'rgba(236, 238, 232, 0.9)',
+            borderColor: '#66716a',
           }}
         >
           <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-300">Producer</div>
-          <div className="text-[10px] font-mono mt-0.5" style={{ color: isDark ? '#CBD5E1' : '#334155' }}>
+          <div className="text-[10px] font-mono mt-0.5" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
             {isThrottled ? 'Paused waiting ACK' : '10,000 async ! / sec'}
           </div>
         </div>
@@ -1706,24 +1704,24 @@ function UnboundedMailboxOomScene({ stepIndex, isDark }: { stepIndex: number; is
           style={{
             background: isDanger
               ? isDark
-                ? 'rgba(239, 68, 68, 0.22)'
-                : 'rgba(254, 226, 226, 0.95)'
+                ? 'rgba(196, 50, 31, 0.22)'
+                : 'rgba(251, 228, 223, 0.95)'
               : isThrottled
               ? isDark
-                ? 'rgba(16, 185, 129, 0.18)'
-                : 'rgba(209, 250, 229, 0.95)'
+                ? 'rgba(47, 125, 79, 0.18)'
+                : 'rgba(219, 239, 226, 0.95)'
               : isDark
-              ? 'rgba(245, 158, 11, 0.18)'
-              : 'rgba(254, 243, 199, 0.95)',
-            borderColor: isDanger ? '#EF4444' : isThrottled ? '#10B981' : '#F59E0B',
+              ? 'rgba(169, 5, 51, 0.18)'
+              : 'rgba(248, 225, 231, 0.95)',
+            borderColor: isDanger ? '#c4321f' : isThrottled ? '#2f7d4f' : '#a90533',
           }}
         >
-          <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+          <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
             Worker Mailbox
           </div>
           <div
             className="text-[11px] font-mono font-bold mt-0.5 break-words"
-            style={{ color: isDanger ? (isDark ? '#FCA5A5' : '#991B1B') : isThrottled ? (isDark ? '#6EE7B7' : '#065F46') : '#B45309' }}
+            style={{ color: isDanger ? (isDark ? '#f4a294' : '#731c17') : isThrottled ? (isDark ? '#8dd3a9' : '#1a4630') : '#6e0321' }}
           >
             {queueDepth}
           </div>
@@ -1732,14 +1730,14 @@ function UnboundedMailboxOomScene({ stepIndex, isDark }: { stepIndex: number; is
         <div
           className="px-3 py-2 rounded-xl border text-center"
           style={{
-            background: isDark ? 'rgba(30, 41, 59, 0.7)' : 'rgba(248, 250, 252, 0.95)',
-            borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(15,23,42,0.14)',
+            background: isDark ? 'rgba(38, 48, 43, 0.7)' : 'rgba(246, 247, 243, 0.95)',
+            borderColor: isDark ? 'rgba(255,255,255,0.14)' : 'rgba(26, 36, 32,0.14)',
           }}
         >
-          <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+          <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
             Slow Worker
           </div>
-          <div className="text-[10px] font-mono mt-0.5" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+          <div className="text-[10px] font-mono mt-0.5" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
             {isThrottled ? 'Sends {Ref, ack}' : '500 msg / sec'}
           </div>
         </div>
@@ -1764,14 +1762,14 @@ function OtpGenServerIocScene({ stepIndex, isDark }: { stepIndex: number; isDark
       <div
         className="w-full px-3 py-2 rounded-xl border text-center"
         style={{
-          background: isDark ? 'rgba(59, 130, 246, 0.16)' : 'rgba(219, 234, 254, 0.9)',
-          borderColor: '#3B82F6',
+          background: isDark ? 'rgba(102, 113, 106, 0.16)' : 'rgba(236, 238, 232, 0.9)',
+          borderColor: '#66716a',
         }}
       >
         <div className="text-xs font-mono font-bold text-blue-700 dark:text-blue-300">
           OTP Engine: gen_server:loop/6 (Holds Current State)
         </div>
-        <div className="text-[10px] mt-0.5" style={{ color: isDark ? '#CBD5E1' : '#1E3A8A' }}>
+        <div className="text-[10px] mt-0.5" style={{ color: isDark ? '#c6ccc2' : '#1a2420' }}>
           Receives mailbox events sequentially &amp; updates immutable State between calls
         </div>
       </div>
@@ -1786,18 +1784,18 @@ function OtpGenServerIocScene({ stepIndex, isDark }: { stepIndex: number; isDark
             style={{
               background: cb.active
                 ? isDark
-                  ? 'rgba(59, 130, 246, 0.24)'
-                  : 'rgba(219, 234, 254, 0.95)'
+                  ? 'rgba(102, 113, 106, 0.24)'
+                  : 'rgba(236, 238, 232, 0.95)'
                 : isDark
-                ? 'rgba(30, 41, 59, 0.65)'
-                : 'rgba(248, 250, 252, 0.95)',
-              borderColor: cb.active ? '#3B82F6' : isDark ? 'rgba(255,255,255,0.10)' : 'rgba(15,23,42,0.10)',
+                ? 'rgba(38, 48, 43, 0.65)'
+                : 'rgba(246, 247, 243, 0.95)',
+              borderColor: cb.active ? '#66716a' : isDark ? 'rgba(255,255,255,0.10)' : 'rgba(26, 36, 32,0.10)',
             }}
           >
-            <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
+            <div className="text-xs font-mono font-bold" style={{ color: isDark ? '#eceee8' : '#1a2420' }}>
               {cb.name}
             </div>
-            <div className="text-[10px] font-mono mt-0.5 break-words" style={{ color: isDark ? '#93C5FD' : '#1D4ED8' }}>
+            <div className="text-[10px] font-mono mt-0.5 break-words" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
               {cb.tag}
             </div>
           </div>
@@ -1848,13 +1846,13 @@ function SupervisionStrategiesScene({ stepIndex, isDark }: { stepIndex: number; 
           background:
             stepIndex === 3
               ? isDark
-                ? 'rgba(239, 68, 68, 0.22)'
-                : 'rgba(254, 226, 226, 0.95)'
+                ? 'rgba(196, 50, 31, 0.22)'
+                : 'rgba(251, 228, 223, 0.95)'
               : isDark
-              ? 'rgba(99, 102, 241, 0.24)'
-              : 'rgba(224, 231, 255, 0.95)',
-          borderColor: stepIndex === 3 ? '#EF4444' : '#6366F1',
-          color: isDark ? '#F1F5F9' : '#0F172A',
+              ? 'rgba(102, 113, 106, 0.24)'
+              : 'rgba(236, 238, 232, 0.95)',
+          borderColor: stepIndex === 3 ? '#c4321f' : '#66716a',
+          color: isDark ? '#eceee8' : '#1a2420',
         }}
       >
         Supervisor Strategy: {strategyLabel}
@@ -1868,20 +1866,20 @@ function SupervisionStrategiesScene({ stepIndex, isDark }: { stepIndex: number; 
             style={{
               background: w.ok
                 ? isDark
-                  ? 'rgba(16, 185, 129, 0.16)'
-                  : 'rgba(209, 250, 229, 0.90)'
+                  ? 'rgba(47, 125, 79, 0.16)'
+                  : 'rgba(219, 239, 226, 0.90)'
                 : isDark
-                ? 'rgba(239, 68, 68, 0.16)'
-                : 'rgba(254, 226, 226, 0.90)',
-              borderColor: w.ok ? '#10B981' : '#EF4444',
+                ? 'rgba(196, 50, 31, 0.16)'
+                : 'rgba(251, 228, 223, 0.90)',
+              borderColor: w.ok ? '#2f7d4f' : '#c4321f',
             }}
           >
-            <div className="text-[11px] font-mono font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+            <div className="text-[11px] font-mono font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
               {w.name}
             </div>
             <div
               className="text-[10px] font-semibold mt-1 break-words"
-              style={{ color: w.ok ? (isDark ? '#6EE7B7' : '#065F46') : isDark ? '#FCA5A5' : '#991B1B' }}
+              style={{ color: w.ok ? (isDark ? '#8dd3a9' : '#1a4630') : isDark ? '#f4a294' : '#731c17' }}
             >
               {w.badge}
             </div>
@@ -1914,18 +1912,18 @@ function TcpBackpressureAcceptorScene({ stepIndex, isDark }: { stepIndex: number
             style={{
               background: node.active
                 ? isDark
-                  ? 'rgba(6, 182, 212, 0.20)'
-                  : 'rgba(207, 250, 254, 0.95)'
+                  ? 'rgba(102, 113, 106, 0.20)'
+                  : 'rgba(236, 238, 232, 0.95)'
                 : isDark
-                ? 'rgba(30, 41, 59, 0.65)'
-                : 'rgba(248, 250, 252, 0.95)',
-              borderColor: node.active ? '#06B6D4' : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)',
+                ? 'rgba(38, 48, 43, 0.65)'
+                : 'rgba(246, 247, 243, 0.95)',
+              borderColor: node.active ? '#66716a' : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(26, 36, 32,0.12)',
             }}
           >
-            <div className="text-[11px] font-mono font-bold break-words" style={{ color: isDark ? '#F1F5F9' : '#0F172A' }}>
+            <div className="text-[11px] font-mono font-bold break-words" style={{ color: isDark ? '#eceee8' : '#1a2420' }}>
               {node.label}
             </div>
-            <div className="text-[10px] font-mono mt-1 break-words" style={{ color: isDark ? '#67E8F9' : '#0E7490' }}>
+            <div className="text-[10px] font-mono mt-1 break-words" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
               {node.detail}
             </div>
           </div>
@@ -1934,9 +1932,9 @@ function TcpBackpressureAcceptorScene({ stepIndex, isDark }: { stepIndex: number
       <div
         className="w-full px-3 py-1.5 rounded-lg text-[11px] font-mono font-bold text-center"
         style={{
-          background: isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(209, 250, 229, 0.90)',
-          color: isDark ? '#6EE7B7' : '#065F46',
-          border: '1px solid rgba(16, 185, 129, 0.35)',
+          background: isDark ? 'rgba(47, 125, 79, 0.16)' : 'rgba(219, 239, 226, 0.90)',
+          color: isDark ? '#8dd3a9' : '#1a4630',
+          border: '1px solid rgba(47, 125, 79, 0.35)',
         }}
       >
         {stepIndex === 0 && 'Listening on port with kernel SYN/accept backlog (no worker spawned yet)'}
@@ -1971,13 +1969,13 @@ function XmppC2sFsmPresenceScene({ stepIndex, isDark }: { stepIndex: number; isD
             style={{
               background: st.active
                 ? isDark
-                  ? 'rgba(139, 92, 246, 0.24)'
-                  : 'rgba(237, 233, 254, 0.95)'
+                  ? 'rgba(102, 113, 106, 0.24)'
+                  : 'rgba(236, 238, 232, 0.95)'
                 : isDark
-                ? 'rgba(30, 41, 59, 0.65)'
-                : 'rgba(248, 250, 252, 0.95)',
-              borderColor: st.active ? '#8B5CF6' : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.12)',
-              color: isDark ? '#F1F5F9' : '#0F172A',
+                ? 'rgba(38, 48, 43, 0.65)'
+                : 'rgba(246, 247, 243, 0.95)',
+              borderColor: st.active ? '#66716a' : isDark ? 'rgba(255,255,255,0.12)' : 'rgba(26, 36, 32,0.12)',
+              color: isDark ? '#eceee8' : '#1a2420',
             }}
           >
             {st.name}
@@ -1988,11 +1986,11 @@ function XmppC2sFsmPresenceScene({ stepIndex, isDark }: { stepIndex: number; isD
       <div
         className="w-full px-3 py-2 rounded-xl border text-center"
         style={{
-          background: isDark ? 'rgba(16, 185, 129, 0.15)' : 'rgba(209, 250, 229, 0.90)',
-          borderColor: '#10B981',
+          background: isDark ? 'rgba(47, 125, 79, 0.15)' : 'rgba(219, 239, 226, 0.90)',
+          borderColor: '#2f7d4f',
         }}
       >
-        <div className="text-[11px] font-mono font-bold break-all" style={{ color: isDark ? '#6EE7B7' : '#065F46' }}>
+        <div className="text-[11px] font-mono font-bold break-all" style={{ color: isDark ? '#8dd3a9' : '#1a4630' }}>
           {stepIndex === 0 && 'SASL PLAIN Auth -> Verifying Base64 Credentials'}
           {stepIndex === 1 && 'Bound JID: alice@localhost/mobile -> Registry Active'}
           {stepIndex === 2 && '<presence priority="10"/> -> Highest Priority Resource Wins'}

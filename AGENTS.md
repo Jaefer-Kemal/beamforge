@@ -1,6 +1,6 @@
 # BeamForge Engineering Governance & Mandatory Cross-Check Protocol
 
-You are building **BeamForge**, an interactive Erlang/OTP, Distributed Systems, Raw TCP Backend, and XMPP Training Platform modeled after **Boot.dev's pedagogical ergonomics** and styled with a sleek **Apple Light & Dark Glassmorphic UI**.
+You are building **BeamForge**, an interactive Erlang/OTP, Distributed Systems, Raw TCP Backend, and XMPP Training Platform modeled after **Boot.dev's pedagogical ergonomics**, with a distinctive, domain-native visual identity defined in `docs/specs/02_UI_BOOTDEV_GLASS_SPEC.md` (no glassmorphism, no generic SaaS templates).
 
 ## THE MANDATORY 3-GATE VERIFICATION LOOP (NO EXCEPTIONS)
 

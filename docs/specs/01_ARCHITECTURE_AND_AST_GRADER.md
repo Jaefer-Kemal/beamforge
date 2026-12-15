@@ -23,7 +23,8 @@ To match Boot.dev's interactive workflow, the Go Orchestrator (`services/orchest
      - Verifies **True Tail-Call Optimization (TCO)** on specified functions (`{require_tco, [{process_order, 2}, {calculate_order_total, 2}, {restock, 2}]}`).
   3. **Stage 3 — Visible & Hidden Test Suite:** Runs all visible test cases PLUS hidden edge-case assertions (empty lists, insufficient stock, negative quantities, concurrent floods, worker crashes).
   4. **Stage 4 — OTP / TCP / XMPP Runtime Invariants (Chapters 5–12):** Runs `bf_chaos_engine`, `bf_backpressure_tester`, or `bf_xmpp_c2s_harness` when applicable.
-  5. Signs the verdict with SHA256 and unlocks the next lesson upon 100% pass.
+  5. Attaches a `sha256:` digest of the verdict and unlocks the next lesson upon 100% pass.
+     > **Status (Dec 2026):** the digest is an *unkeyed* hash. Anyone can recompute it, and `/api/user-progress` never checks it, so it is **not** a trust signal. Replace it with an HMAC keyed by a secret shared only by the orchestrator and the Next.js server, and have `record_submission` reject unsigned `passed` results.
 
 ---
 

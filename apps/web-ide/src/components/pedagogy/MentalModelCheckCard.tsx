@@ -404,29 +404,27 @@ export function MentalModelCheckCard({
     <div
       className="rounded-2xl transition-all duration-300 overflow-hidden border shadow-sm my-4"
       style={{
-        background: isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(255, 255, 255, 0.85)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
-        borderColor: isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.08)',
+        background: isDark ? 'rgba(26, 36, 32, 0.65)' : 'rgba(255, 255, 255, 0.85)',
+        borderColor: isDark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(26, 36, 32, 0.08)',
       }}
     >
       {/* ── Header Strip ──────────────────────────────────────────────────────── */}
       <div
         className="px-4 py-3 flex items-center justify-between border-b"
         style={{
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)',
           background: isDark
-            ? 'linear-gradient(90deg, rgba(139,92,246,0.10) 0%, rgba(15,23,42,0.40) 100%)'
-            : 'linear-gradient(90deg, rgba(124,58,237,0.06) 0%, rgba(255,255,255,0.60) 100%)',
+            ? 'rgba(102, 113, 106,0.10)'
+            : 'rgba(81, 91, 85,0.06)',
         }}
       >
         <div className="flex items-center gap-2.5">
           <div
             className="w-7 h-7 rounded-lg flex items-center justify-center shadow-sm"
             style={{
-              background: isDark ? 'rgba(139, 92, 246, 0.22)' : 'rgba(124, 58, 237, 0.12)',
-              color: isDark ? '#C4B5FD' : '#6D28D9',
-              border: isDark ? '1px solid rgba(139, 92, 246, 0.35)' : '1px solid rgba(124, 58, 237, 0.25)',
+              background: isDark ? 'rgba(102, 113, 106, 0.22)' : 'rgba(81, 91, 85, 0.12)',
+              color: isDark ? '#c6ccc2' : '#3a433e',
+              border: isDark ? '1px solid rgba(102, 113, 106, 0.35)' : '1px solid rgba(81, 91, 85, 0.25)',
             }}
           >
             <Brain className="w-4 h-4" />
@@ -435,16 +433,16 @@ export function MentalModelCheckCard({
             <div className="flex items-center gap-2">
               <span
                 className="text-xs font-bold tracking-tight"
-                style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}
+                style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}
               >
                 Quick Mental Model Check
               </span>
               <span
                 className="text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1"
                 style={{
-                  background: isDark ? 'rgba(245, 158, 11, 0.18)' : 'rgba(217, 119, 6, 0.12)',
-                  color: isDark ? '#FCD34D' : '#B45309',
-                  border: isDark ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(217, 119, 6, 0.25)',
+                  background: isDark ? 'rgba(169, 5, 51, 0.18)' : 'rgba(138, 4, 41, 0.12)',
+                  color: isDark ? '#ee9bb1' : '#6e0321',
+                  border: isDark ? '1px solid rgba(169, 5, 51, 0.35)' : '1px solid rgba(138, 4, 41, 0.25)',
                 }}
               >
                 <Sparkles className="w-2.5 h-2.5" />
@@ -460,8 +458,8 @@ export function MentalModelCheckCard({
               onClick={handleReset}
               className="p-1 rounded-md text-[11px] font-medium flex items-center gap-1 transition-colors px-2 py-0.5"
               style={{
-                color: isDark ? '#94A3B8' : '#64748B',
-                background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)',
+                color: isDark ? '#9aa59d' : '#66716a',
+                background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(26, 36, 32,0.04)',
               }}
               title="Reset prediction"
             >
@@ -474,8 +472,8 @@ export function MentalModelCheckCard({
             onClick={() => setIsCollapsed(!isCollapsed)}
             className="p-1 rounded-md transition-colors"
             style={{
-              color: isDark ? '#94A3B8' : '#64748B',
-              background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,23,42,0.04)',
+              color: isDark ? '#9aa59d' : '#66716a',
+              background: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(26, 36, 32,0.04)',
             }}
             title={isCollapsed ? 'Expand mental model check' : 'Collapse mental model check'}
           >
@@ -490,7 +488,7 @@ export function MentalModelCheckCard({
           {/* Question Text */}
           <p
             className="text-xs font-medium leading-relaxed"
-            style={{ color: isDark ? '#E2E8F0' : '#1E293B' }}
+            style={{ color: isDark ? '#dde1d9' : '#26302b' }}
           >
             {renderInlineContent(resolvedCheck.question, isDark)}
           </p>
@@ -500,9 +498,9 @@ export function MentalModelCheckCard({
             <div
               className="p-2.5 rounded-xl font-mono text-[11px] overflow-x-auto leading-relaxed border select-text"
               style={{
-                background: isDark ? 'rgba(11, 15, 23, 0.85)' : 'rgba(248, 250, 252, 0.95)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
-                color: isDark ? '#CBD5E1' : '#334155',
+                background: isDark ? 'rgba(26, 36, 32, 0.85)' : 'rgba(246, 247, 243, 0.95)',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
+                color: isDark ? '#c6ccc2' : '#3a433e',
               }}
             >
               <pre className="font-mono whitespace-pre">{resolvedCheck.codeSnippet}</pre>
@@ -516,33 +514,33 @@ export function MentalModelCheckCard({
               const isCorrect = option.isCorrect;
 
               // Color styles depending on answered state
-              let optionBg = isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(15, 23, 42, 0.02)';
-              let optionBorder = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)';
-              let badgeBg = isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.06)';
-              let badgeColor = isDark ? '#94A3B8' : '#64748B';
-              let textColor = isDark ? '#CBD5E1' : '#334155';
+              let optionBg = isDark ? 'rgba(255, 255, 255, 0.03)' : 'rgba(26, 36, 32, 0.02)';
+              let optionBorder = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)';
+              let badgeBg = isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(26, 36, 32, 0.06)';
+              let badgeColor = isDark ? '#9aa59d' : '#66716a';
+              let textColor = isDark ? '#c6ccc2' : '#3a433e';
 
               if (hasAnswered) {
                 if (isSelected) {
                   if (isCorrect) {
-                    optionBg = isDark ? 'rgba(16, 185, 129, 0.16)' : 'rgba(16, 185, 129, 0.08)';
-                    optionBorder = isDark ? 'rgba(16, 185, 129, 0.45)' : 'rgba(16, 185, 129, 0.35)';
-                    badgeBg = isDark ? '#10B981' : '#059669';
+                    optionBg = isDark ? 'rgba(47, 125, 79, 0.16)' : 'rgba(47, 125, 79, 0.08)';
+                    optionBorder = isDark ? 'rgba(47, 125, 79, 0.45)' : 'rgba(47, 125, 79, 0.35)';
+                    badgeBg = isDark ? '#2f7d4f' : '#276b43';
                     badgeColor = '#FFFFFF';
-                    textColor = isDark ? '#ECFDF5' : '#064E3B';
+                    textColor = isDark ? '#eff8f2' : '#143624';
                   } else {
-                    optionBg = isDark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.08)';
-                    optionBorder = isDark ? 'rgba(245, 158, 11, 0.45)' : 'rgba(245, 158, 11, 0.35)';
-                    badgeBg = isDark ? '#F59E0B' : '#D97706';
+                    optionBg = isDark ? 'rgba(169, 5, 51, 0.16)' : 'rgba(169, 5, 51, 0.08)';
+                    optionBorder = isDark ? 'rgba(169, 5, 51, 0.45)' : 'rgba(169, 5, 51, 0.35)';
+                    badgeBg = isDark ? '#a90533' : '#8a0429';
                     badgeColor = '#FFFFFF';
-                    textColor = isDark ? '#FFFBEB' : '#78350F';
+                    textColor = isDark ? '#fcf1f4' : '#3d0213';
                   }
                 } else if (isCorrect && !selectedOption?.isCorrect) {
                   // Reveal correct answer if learner missed it
-                  optionBg = isDark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.04)';
-                  optionBorder = isDark ? 'rgba(16, 185, 129, 0.30)' : 'rgba(16, 185, 129, 0.20)';
-                  badgeBg = isDark ? 'rgba(16, 185, 129, 0.25)' : 'rgba(16, 185, 129, 0.15)';
-                  badgeColor = isDark ? '#34D399' : '#059669';
+                  optionBg = isDark ? 'rgba(47, 125, 79, 0.08)' : 'rgba(47, 125, 79, 0.04)';
+                  optionBorder = isDark ? 'rgba(47, 125, 79, 0.30)' : 'rgba(47, 125, 79, 0.20)';
+                  badgeBg = isDark ? 'rgba(47, 125, 79, 0.25)' : 'rgba(47, 125, 79, 0.15)';
+                  badgeColor = isDark ? '#62c08a' : '#276b43';
                 }
               }
 
@@ -596,14 +594,14 @@ export function MentalModelCheckCard({
               className="p-3.5 rounded-xl border text-xs leading-relaxed animate-in fade-in slide-in-from-top-1 duration-200"
               style={{
                 background: selectedOption.isCorrect
-                  ? (isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.06)')
-                  : (isDark ? 'rgba(245, 158, 11, 0.12)' : 'rgba(245, 158, 11, 0.06)'),
+                  ? (isDark ? 'rgba(47, 125, 79, 0.12)' : 'rgba(47, 125, 79, 0.06)')
+                  : (isDark ? 'rgba(169, 5, 51, 0.12)' : 'rgba(169, 5, 51, 0.06)'),
                 borderColor: selectedOption.isCorrect
-                  ? (isDark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.25)')
-                  : (isDark ? 'rgba(245, 158, 11, 0.35)' : 'rgba(245, 158, 11, 0.25)'),
+                  ? (isDark ? 'rgba(47, 125, 79, 0.35)' : 'rgba(47, 125, 79, 0.25)')
+                  : (isDark ? 'rgba(169, 5, 51, 0.35)' : 'rgba(169, 5, 51, 0.25)'),
                 color: selectedOption.isCorrect
-                  ? (isDark ? '#6EE7B7' : '#065F46')
-                  : (isDark ? '#FCD34D' : '#92400E'),
+                  ? (isDark ? '#8dd3a9' : '#1a4630')
+                  : (isDark ? '#ee9bb1' : '#55031a'),
               }}
             >
               <div className="flex items-center gap-1.5 font-bold mb-1 uppercase text-[10px] tracking-wider">

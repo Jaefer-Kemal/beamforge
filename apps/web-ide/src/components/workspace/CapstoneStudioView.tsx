@@ -99,9 +99,9 @@ function CapstoneOtpDocCard({ card, isDark }: { card: OtpDocSignatureCard; isDar
       className="otp-doc-card p-3 my-2 rounded-xl cursor-pointer transition-all"
       onClick={() => setExpanded(!expanded)}
       style={{
-        background: isDark ? 'rgba(15, 23, 42, 0.70)' : 'rgba(241, 245, 249, 0.80)',
-        border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(203, 213, 225, 0.60)',
-        borderLeft: '3px solid #8B5CF6',
+        background: isDark ? 'rgba(26, 36, 32, 0.70)' : 'rgba(236, 238, 232, 0.80)',
+        border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(198, 204, 194, 0.60)',
+        borderLeft: '3px solid #66716a',
       }}
     >
       <div className="flex items-start justify-between gap-2">
@@ -109,50 +109,50 @@ function CapstoneOtpDocCard({ card, isDark }: { card: OtpDocSignatureCard; isDar
           <div className="flex items-center gap-2 mb-1">
             <span
               className="text-[10px] font-bold px-1.5 py-0.5 rounded"
-              style={{ background: 'rgba(139,92,246,0.18)', color: '#8B5CF6' }}
+              style={{ background: 'rgba(102, 113, 106,0.18)', color: '#66716a' }}
             >
               OTP Ref
             </span>
             <span
               className="text-xs font-mono font-bold"
-              style={{ color: isDark ? '#CBD5E1' : '#334155' }}
+              style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}
             >
               {card.module}:{card.functionName}
             </span>
           </div>
           <code
             className="text-[11px] font-mono font-semibold block break-words leading-snug"
-            style={{ color: isDark ? '#E2E8F0' : '#020617' }}
+            style={{ color: isDark ? '#dde1d9' : '#121915' }}
           >
             {card.signature}
           </code>
         </div>
         <ChevronDown
           className={`w-3.5 h-3.5 mt-1 transition-transform flex-shrink-0 ${expanded ? 'rotate-180' : ''}`}
-          style={{ color: isDark ? '#64748B' : '#475569' }}
+          style={{ color: isDark ? '#66716a' : '#515b55' }}
         />
       </div>
 
       {expanded && (
         <div
           className="mt-2.5 space-y-2 border-t pt-2.5"
-          style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}
+          style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)' }}
         >
           <div>
-            <div className="text-[11px] font-bold mb-1" style={{ color: isDark ? '#CBD5E1' : '#334155' }}>
+            <div className="text-[11px] font-bold mb-1" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
               Types:
             </div>
             {card.typesSpec.map((t, i) => (
               <div
                 key={i}
                 className="text-[11px] font-mono pl-2 font-medium"
-                style={{ color: isDark ? '#E2E8F0' : '#0F172A' }}
+                style={{ color: isDark ? '#dde1d9' : '#1a2420' }}
               >
                 {t}
               </div>
             ))}
           </div>
-          <p className="text-[11px] leading-relaxed" style={{ color: isDark ? '#CBD5E1' : '#334155' }}>
+          <p className="text-[11px] leading-relaxed" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
             {renderInlineContent(card.description, isDark)}
           </p>
           <div className="flex items-center gap-1.5 text-[11px] font-medium text-emerald-500">
@@ -165,7 +165,7 @@ function CapstoneOtpDocCard({ card, isDark }: { card: OtpDocSignatureCard; isDar
               target="_blank"
               rel="noreferrer"
               className="text-[11px] font-medium hover:underline flex items-center gap-1"
-              style={{ color: '#007AFF' }}
+              style={{ color: '#3a433e' }}
               onClick={(e) => e.stopPropagation()}
             >
               <span>Official Erlang Docs</span>
@@ -177,7 +177,7 @@ function CapstoneOtpDocCard({ card, isDark }: { card: OtpDocSignatureCard; isDar
                 target="_blank"
                 rel="noreferrer"
                 className="text-[11px] font-medium hover:underline flex items-center gap-1"
-                style={{ color: '#8B5CF6' }}
+                style={{ color: '#66716a' }}
                 onClick={(e) => e.stopPropagation()}
               >
                 <span>OTP Source</span>
@@ -207,21 +207,21 @@ function CompilationErrorCard({
     <div
       className="rounded-xl p-4 my-2 select-text border shadow-lg"
       style={{
-        background: isDark ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.05)',
-        borderColor: isDark ? 'rgba(239, 68, 68, 0.40)' : 'rgba(239, 68, 68, 0.30)',
+        background: isDark ? 'rgba(196, 50, 31, 0.08)' : 'rgba(196, 50, 31, 0.05)',
+        borderColor: isDark ? 'rgba(196, 50, 31, 0.40)' : 'rgba(196, 50, 31, 0.30)',
         userSelect: 'text',
       }}
     >
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#EF4444' }}>
+          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#c4321f' }}>
             Erlang Compiler Failure (erlc)
           </span>
         </div>
         <span
           className="text-xs px-2.5 py-0.5 rounded-full font-bold"
-          style={{ background: 'rgba(239,68,68,0.2)', color: '#EF4444' }}
+          style={{ background: 'rgba(196, 50, 31,0.2)', color: '#c4321f' }}
         >
           {diagnostics && diagnostics.length > 0 ? `${diagnostics.length} Error${diagnostics.length > 1 ? 's' : ''}` : 'Build Failed'}
         </span>
@@ -236,9 +236,9 @@ function CompilationErrorCard({
               onClick={() => onJumpTo(diag.line, diag.col, diag.file)}
               className="group flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all hover:scale-[1.01] active:scale-[0.98] cursor-pointer text-left max-w-full"
               style={{
-                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-                border: isDark ? '1px solid rgba(239,68,68,0.35)' : '1px solid rgba(239,68,68,0.25)',
-                color: isDark ? '#FCA5A5' : '#DC2626',
+                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.06)',
+                border: isDark ? '1px solid rgba(196, 50, 31,0.35)' : '1px solid rgba(196, 50, 31,0.25)',
+                color: isDark ? '#f4a294' : '#b42318',
               }}
               title={`Click to jump to line ${diag.line}, col ${diag.col} in editor`}
             >
@@ -256,8 +256,8 @@ function CompilationErrorCard({
       <div
         className="rounded-lg p-3 font-mono text-xs overflow-x-auto select-text leading-relaxed"
         style={{
-          background: isDark ? '#05070B' : '#0F172A',
-          color: '#E2E8F0',
+          background: isDark ? '#05070B' : '#1a2420',
+          color: '#dde1d9',
           border: '1px solid rgba(255,255,255,0.1)',
           userSelect: 'text',
           WebkitUserSelect: 'text',
@@ -297,27 +297,27 @@ function CompilationWarningCard({
     <div
       className="rounded-xl p-4 my-2 select-text border shadow-lg"
       style={{
-        background: isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(245, 158, 11, 0.05)',
-        borderColor: isDark ? 'rgba(245, 158, 11, 0.40)' : 'rgba(245, 158, 11, 0.30)',
+        background: isDark ? 'rgba(169, 5, 51, 0.08)' : 'rgba(169, 5, 51, 0.05)',
+        borderColor: isDark ? 'rgba(169, 5, 51, 0.40)' : 'rgba(169, 5, 51, 0.30)',
         userSelect: 'text',
       }}
     >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#F59E0B' }}>
+          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#a90533' }}>
             Compiler Warning (erlc -Wall)
           </span>
         </div>
         <span
           className="text-xs px-2.5 py-0.5 rounded-full font-bold"
-          style={{ background: 'rgba(245,158,11,0.2)', color: '#F59E0B' }}
+          style={{ background: 'rgba(169, 5, 51,0.2)', color: '#a90533' }}
         >
           {warnings.length} Warning{warnings.length > 1 ? 's' : ''}
         </span>
       </div>
 
-      <p className="text-xs mb-3 leading-relaxed" style={{ color: isDark ? '#FDE68A' : '#92400E' }}>
+      <p className="text-xs mb-3 leading-relaxed" style={{ color: isDark ? '#f0c2cf' : '#55031a' }}>
         Tolerated on <strong>Run</strong> for iterative drafting, but will fail verification on <strong>Submit</strong>. In Erlang/OTP, prefix unused variables with an underscore (e.g. <code>_Var</code>) or use anonymous <code>_</code>.
       </p>
 
@@ -329,9 +329,9 @@ function CompilationWarningCard({
             onClick={() => onJumpTo(diag.line, diag.col, diag.file)}
             className="group flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono font-medium transition-all hover:scale-[1.01] active:scale-[0.98] cursor-pointer text-left max-w-full"
             style={{
-              background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-              border: isDark ? '1px solid rgba(245,158,11,0.35)' : '1px solid rgba(245,158,11,0.25)',
-              color: isDark ? '#FCD34D' : '#B45309',
+              background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.06)',
+              border: isDark ? '1px solid rgba(169, 5, 51,0.35)' : '1px solid rgba(169, 5, 51,0.25)',
+              color: isDark ? '#ee9bb1' : '#6e0321',
             }}
             title={`Click to jump to line ${diag.line}, col ${diag.col} in editor`}
           >
@@ -740,8 +740,8 @@ export function CapstoneStudioView() {
       <div
         className="flex md:hidden items-center justify-between px-3 py-1.5 border-b flex-shrink-0"
         style={{
-          background: isDark ? 'rgba(15,23,42,0.65)' : 'rgba(255,255,255,0.75)',
-          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
+          background: isDark ? 'rgba(26, 36, 32,0.65)' : 'rgba(255,255,255,0.75)',
+          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
         }}
       >
         <div className="flex items-center gap-1.5 w-full">
@@ -751,9 +751,9 @@ export function CapstoneStudioView() {
             className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bold transition-all"
             style={{
               background: mobileTab === 'guide'
-                ? (isDark ? 'rgba(245,158,11,0.30)' : 'rgba(245,158,11,0.15)')
+                ? (isDark ? 'rgba(169, 5, 51,0.30)' : 'rgba(169, 5, 51,0.15)')
                 : 'transparent',
-              color: mobileTab === 'guide' ? '#FCD34D' : (isDark ? '#94A3B8' : '#64748B'),
+              color: mobileTab === 'guide' ? '#ee9bb1' : (isDark ? '#9aa59d' : '#66716a'),
             }}
           >
             <BookOpen className="w-3.5 h-3.5" />
@@ -766,9 +766,9 @@ export function CapstoneStudioView() {
             className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bold transition-all"
             style={{
               background: mobileTab === 'code'
-                ? (isDark ? 'rgba(0,122,255,0.25)' : 'rgba(0,122,255,0.12)')
+                ? (isDark ? 'rgba(58, 67, 62,0.25)' : 'rgba(58, 67, 62,0.12)')
                 : 'transparent',
-              color: mobileTab === 'code' ? (isDark ? '#60A5FA' : '#007AFF') : (isDark ? '#94A3B8' : '#64748B'),
+              color: mobileTab === 'code' ? (isDark ? '#9aa59d' : '#3a433e') : (isDark ? '#9aa59d' : '#66716a'),
             }}
           >
             <Code2 className="w-3.5 h-3.5" />
@@ -784,9 +784,9 @@ export function CapstoneStudioView() {
             className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-bold transition-all"
             style={{
               background: mobileTab === 'results'
-                ? (isDark ? 'rgba(16,185,129,0.25)' : 'rgba(16,185,129,0.12)')
+                ? (isDark ? 'rgba(47, 125, 79,0.25)' : 'rgba(47, 125, 79,0.12)')
                 : 'transparent',
-              color: mobileTab === 'results' ? '#34D399' : (isDark ? '#94A3B8' : '#64748B'),
+              color: mobileTab === 'results' ? '#62c08a' : (isDark ? '#9aa59d' : '#66716a'),
             }}
           >
             <ShieldCheck className="w-3.5 h-3.5" />
@@ -795,7 +795,7 @@ export function CapstoneStudioView() {
               <span
                 className="w-2 h-2 rounded-full inline-block ml-0.5"
                 style={{
-                  background: passedCount === 6 ? '#10B981' : '#F59E0B',
+                  background: passedCount === 6 ? '#2f7d4f' : '#a90533',
                 }}
               />
             )}
@@ -810,9 +810,7 @@ export function CapstoneStudioView() {
         className={`${mobileTab === 'guide' ? 'w-full flex' : 'hidden md:flex'} md:w-1/2 flex-1 md:h-full flex-col border-r overflow-hidden`}
         style={{
           background: isDark ? 'rgba(11, 17, 30, 0.58)' : 'rgba(255, 255, 255, 0.72)',
-          backdropFilter: 'blur(28px) saturate(190%)',
-          WebkitBackdropFilter: 'blur(28px) saturate(190%)',
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(15, 23, 42, 0.08)',
+          borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(26, 36, 32, 0.08)',
           boxShadow: isDark
             ? 'inset 0 1px 0 0 rgba(255, 255, 255, 0.16)'
             : 'inset 0 1px 0 0 rgba(255, 255, 255, 0.90)',
@@ -822,8 +820,8 @@ export function CapstoneStudioView() {
         <div
           className="shrink-0 p-3.5 border-b select-none"
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.45)' : 'rgba(248, 250, 252, 0.70)',
-            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.08)',
+            background: isDark ? 'rgba(26, 36, 32, 0.45)' : 'rgba(246, 247, 243, 0.70)',
+            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(26, 36, 32, 0.08)',
           }}
         >
           <div className="flex items-center justify-between mb-2">
@@ -831,18 +829,18 @@ export function CapstoneStudioView() {
               <span
                 className="text-xs font-black px-2 py-0.5 rounded-md"
                 style={{
-                  background: 'rgba(245, 158, 11, 0.18)',
-                  color: isDark ? '#FCD34D' : '#D97706',
-                  border: isDark ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(245, 158, 11, 0.28)',
+                  background: 'rgba(169, 5, 51, 0.18)',
+                  color: isDark ? '#ee9bb1' : '#8a0429',
+                  border: isDark ? '1px solid rgba(169, 5, 51, 0.35)' : '1px solid rgba(169, 5, 51, 0.28)',
                 }}
               >
                 CH12 CAPSTONE
               </span>
-              <span className="text-xs font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+              <span className="text-xs font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                 6-Milestone Production Blueprint
               </span>
             </div>
-            <span className="text-[11px] font-mono font-semibold" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <span className="text-[11px] font-mono font-semibold" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               {passedCount}/6 Milestones Verified
             </span>
           </div>
@@ -860,16 +858,16 @@ export function CapstoneStudioView() {
                   className="flex flex-col items-center justify-center py-2 px-2 md:px-1 rounded-xl text-center transition-all duration-200 cursor-pointer min-w-[105px] md:min-w-0 flex-shrink-0 md:flex-shrink snap-start"
                   style={{
                     background: isActive
-                      ? (isDark ? 'rgba(245, 158, 11, 0.22)' : 'rgba(245, 158, 11, 0.16)')
-                      : (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.03)'),
+                      ? (isDark ? 'rgba(169, 5, 51, 0.22)' : 'rgba(169, 5, 51, 0.16)')
+                      : (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(26, 36, 32, 0.03)'),
                     border: isActive
-                      ? (isDark ? '1.5px solid #F59E0B' : '1.5px solid #D97706')
-                      : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)'),
+                      ? (isDark ? '1.5px solid #a90533' : '1.5px solid #8a0429')
+                      : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(26, 36, 32, 0.08)'),
                     color: isActive
-                      ? (isDark ? '#FCD34D' : '#D97706')
-                      : (isDark ? '#94A3B8' : '#64748B'),
+                      ? (isDark ? '#ee9bb1' : '#8a0429')
+                      : (isDark ? '#9aa59d' : '#66716a'),
                     boxShadow: isActive
-                      ? (isDark ? '0 0 14px rgba(245, 158, 11, 0.30)' : '0 2px 10px rgba(245, 158, 11, 0.20)')
+                      ? (isDark ? '0 0 14px rgba(169, 5, 51, 0.30)' : '0 2px 10px rgba(169, 5, 51, 0.20)')
                       : 'none',
                     transform: isActive ? 'scale(1.02)' : 'none',
                   }}
@@ -882,7 +880,7 @@ export function CapstoneStudioView() {
                     ) : (
                       <span
                         className="w-1.5 h-1.5 rounded-full"
-                        style={{ background: isDark ? '#475569' : '#CBD5E1' }}
+                        style={{ background: isDark ? '#515b55' : '#c6ccc2' }}
                       />
                     )}
                   </div>
@@ -898,21 +896,21 @@ export function CapstoneStudioView() {
         {/* ── Left Pane Scrollable Body (Rich Textbook & Specs) ── */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden break-words px-4 sm:px-6 py-4 sm:py-5 space-y-5">
           {/* Milestone Header Info */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)' }}>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)' }}>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(139,92,246,0.18)', color: '#8B5CF6' }}>
+              <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ background: 'rgba(102, 113, 106,0.18)', color: '#66716a' }}>
                 CH12 · Milestone {activeMilestone.number} of 6
               </span>
-              <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: 'rgba(245,158,11,0.15)', color: '#F59E0B' }}>
+              <span className="text-xs font-medium px-2 py-0.5 rounded-md" style={{ background: 'rgba(169, 5, 51,0.15)', color: '#a90533' }}>
                 Production Capstone
               </span>
             </div>
             <span
               className="font-mono text-xs px-2.5 py-0.5 rounded-md"
               style={{
-                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)',
-                color: isDark ? '#CBD5E1' : '#475569',
-                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
+                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.05)',
+                color: isDark ? '#c6ccc2' : '#515b55',
+                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(26, 36, 32,0.08)',
               }}
             >
               {activeMilestone.targetFile}
@@ -942,12 +940,12 @@ export function CapstoneStudioView() {
           <div
             className="p-4 rounded-2xl space-y-2.5"
             style={{
-              background: isDark ? 'rgba(15, 23, 42, 0.65)' : 'rgba(255, 255, 255, 0.75)',
-              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
+              background: isDark ? 'rgba(26, 36, 32, 0.65)' : 'rgba(255, 255, 255, 0.75)',
+              border: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(26, 36, 32, 0.08)',
             }}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider" style={{ color: isDark ? '#FCD34D' : '#D97706' }}>
+              <span className="text-xs font-black uppercase tracking-wider" style={{ color: isDark ? '#ee9bb1' : '#8a0429' }}>
                 Functions to Implement &amp; Export:
               </span>
             </div>
@@ -957,9 +955,9 @@ export function CapstoneStudioView() {
                   key={fn}
                   className="px-2 py-1 rounded-md font-mono text-[11px] font-bold"
                   style={{
-                    background: isDark ? 'rgba(139,92,246,0.22)' : 'rgba(124,58,237,0.12)',
-                    color: isDark ? '#DDD6FE' : '#4C1D95',
-                    border: isDark ? '1px solid rgba(139,92,246,0.35)' : '1px solid rgba(124,58,237,0.28)',
+                    background: isDark ? 'rgba(102, 113, 106,0.22)' : 'rgba(81, 91, 85,0.12)',
+                    color: isDark ? '#dde1d9' : '#1a2420',
+                    border: isDark ? '1px solid rgba(102, 113, 106,0.35)' : '1px solid rgba(81, 91, 85,0.28)',
                   }}
                 >
                   {fn}
@@ -971,15 +969,15 @@ export function CapstoneStudioView() {
             <div
               className="p-3 mt-2 rounded-xl text-xs"
               style={{
-                background: isDark ? 'rgba(0,122,255,0.12)' : 'rgba(0,122,255,0.06)',
-                border: isDark ? '1px solid rgba(0,122,255,0.25)' : '1px solid rgba(0,122,255,0.20)',
+                background: isDark ? 'rgba(58, 67, 62,0.12)' : 'rgba(58, 67, 62,0.06)',
+                border: isDark ? '1px solid rgba(58, 67, 62,0.25)' : '1px solid rgba(58, 67, 62,0.20)',
               }}
             >
-              <strong className="flex items-center gap-1.5 mb-1" style={{ color: isDark ? '#93C5FD' : '#1D4ED8' }}>
+              <strong className="flex items-center gap-1.5 mb-1" style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}>
                 <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                 <span>Verification Hint:</span>
               </strong>
-              <p className="text-[11px] leading-relaxed" style={{ color: isDark ? '#BFDBFE' : '#1E40AF' }}>
+              <p className="text-[11px] leading-relaxed" style={{ color: isDark ? '#dde1d9' : '#26302b' }}>
                 {activeMilestone.verificationHint}
               </p>
             </div>
@@ -987,7 +985,7 @@ export function CapstoneStudioView() {
 
           {/* Official OTP Documentation Cards */}
           <div className="space-y-2 pt-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+            <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               <BookOpen className="w-3.5 h-3.5 text-blue-500 shrink-0" />
               <span>Relevant Official Erlang / OTP Reference Cards</span>
             </h3>
@@ -1001,7 +999,7 @@ export function CapstoneStudioView() {
             <button
               onClick={() => setMobileTab('code')}
               className="w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 text-white shadow-md transition-all active:scale-[0.98]"
-              style={{ background: 'linear-gradient(135deg, #007AFF 0%, #0056B3 100%)' }}
+              style={{ background: '#3a433e' }}
             >
               <Code2 className="w-4 h-4" />
               <span>Open Milestone Editor ({activeMilestone.targetFile})</span>
@@ -1021,7 +1019,7 @@ export function CapstoneStudioView() {
           ? 'fixed inset-0 z-[60] flex flex-col w-full h-full'
           : `${mobileTab === 'code' ? 'w-full flex' : 'hidden md:flex'} md:w-1/2 flex-1 md:h-full flex-col min-h-0 overflow-hidden relative`}
         style={{
-          background: isDark ? '#0B0F17' : '#FFFFFF',
+          background: isDark ? '#121915' : '#FFFFFF',
         }}
       >
         {/* ── Top File Tab Bar: Sleek and Focused ── */}
@@ -1029,8 +1027,8 @@ export function CapstoneStudioView() {
           className="flex items-center justify-between px-3 flex-shrink-0 select-none"
           style={{
             height: '44px',
-            background: isDark ? 'rgba(15, 23, 42, 0.45)' : 'rgba(248, 250, 252, 0.70)',
-            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.08)',
+            background: isDark ? 'rgba(26, 36, 32, 0.45)' : 'rgba(246, 247, 243, 0.70)',
+            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(26, 36, 32, 0.08)',
           }}
         >
           {/* File Switcher Tabs */}
@@ -1055,10 +1053,10 @@ export function CapstoneStudioView() {
                       ? (isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(255, 255, 255, 0.95)')
                       : (isDark ? 'rgba(255, 255, 255, 0.03)' : 'transparent'),
                     color: isActive
-                      ? (isDark ? '#F8FAFC' : '#0F172A')
-                      : (isDark ? '#94A3B8' : '#64748B'),
+                      ? (isDark ? '#f6f7f3' : '#1a2420')
+                      : (isDark ? '#9aa59d' : '#66716a'),
                     border: isActive
-                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.18)' : '1px solid rgba(15, 23, 42, 0.12)')
+                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.18)' : '1px solid rgba(26, 36, 32, 0.12)')
                       : '1px solid transparent',
                     boxShadow: isActive ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
                   }}
@@ -1066,22 +1064,22 @@ export function CapstoneStudioView() {
                   <span
                     className="text-[10px] font-bold px-1 rounded"
                     style={{
-                      background: isActive ? 'rgba(245,158,11,0.20)' : 'rgba(100,116,139,0.15)',
-                      color: isActive ? '#F59E0B' : '#64748B',
+                      background: isActive ? 'rgba(169, 5, 51,0.20)' : 'rgba(102, 113, 106,0.15)',
+                      color: isActive ? '#a90533' : '#66716a',
                     }}
                   >
                     {cf.tag}
                   </span>
-                  <FileCode className="w-3.5 h-3.5" style={{ color: isActive ? '#38BDF8' : '#64748B' }} />
+                  <FileCode className="w-3.5 h-3.5" style={{ color: isActive ? '#9aa59d' : '#66716a' }} />
                   <span className="hidden sm:inline">{cf.label}</span>
                   <span className="sm:hidden">{cf.shortLabel}</span>
                   {isTarget && (
                     <span
                       className="text-[9px] font-black px-1.5 py-0.5 rounded tracking-wide shadow-sm"
                       style={{
-                        background: 'rgba(245, 158, 11, 0.25)',
-                        color: isDark ? '#FCD34D' : '#D97706',
-                        border: isDark ? '1px solid rgba(245, 158, 11, 0.45)' : '1px solid rgba(245, 158, 11, 0.35)',
+                        background: 'rgba(169, 5, 51, 0.25)',
+                        color: isDark ? '#ee9bb1' : '#8a0429',
+                        border: isDark ? '1px solid rgba(169, 5, 51, 0.45)' : '1px solid rgba(169, 5, 51, 0.35)',
                       }}
                     >
                       TARGET
@@ -1100,9 +1098,9 @@ export function CapstoneStudioView() {
               onClick={() => setIsResetModalOpen(true)}
               className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg transition-all duration-200 shrink-0 cursor-pointer"
               style={{
-                color: isDark ? '#CBD5E1' : '#334155',
-                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)',
-                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
+                color: isDark ? '#c6ccc2' : '#3a433e',
+                background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.06)',
+                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(26, 36, 32,0.08)',
               }}
               title="Reset active file to initial challenge template"
             >
@@ -1116,12 +1114,12 @@ export function CapstoneStudioView() {
               className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg transition-all duration-200 shrink-0 cursor-pointer"
               style={{
                 background: isEditorMaximized
-                  ? (isDark ? 'rgba(245, 158, 11, 0.25)' : 'rgba(245, 158, 11, 0.20)')
-                  : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(15, 23, 42, 0.06)'),
-                color: isEditorMaximized ? '#F59E0B' : (isDark ? '#CBD5E1' : '#334155'),
+                  ? (isDark ? 'rgba(169, 5, 51, 0.25)' : 'rgba(169, 5, 51, 0.20)')
+                  : (isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.06)'),
+                color: isEditorMaximized ? '#a90533' : (isDark ? '#c6ccc2' : '#3a433e'),
                 border: isEditorMaximized
-                  ? '1px solid rgba(245, 158, 11, 0.40)'
-                  : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)'),
+                  ? '1px solid rgba(169, 5, 51, 0.40)'
+                  : (isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(26, 36, 32, 0.08)'),
               }}
               title={isEditorMaximized ? 'Minimize Editor (Exit Zen Mode) [Esc]' : 'Maximize Editor (Zen Mode)'}
             >
@@ -1143,7 +1141,7 @@ export function CapstoneStudioView() {
         {/* ── Monaco Editor Instance ── */}
         <div
           className="flex-1 w-full min-h-0 relative overflow-hidden"
-          style={{ background: isDark ? '#0B0F17' : '#FFFFFF' }}
+          style={{ background: isDark ? '#121915' : '#FFFFFF' }}
         >
           {activeFile ? (
             <Editor
@@ -1187,7 +1185,7 @@ export function CapstoneStudioView() {
           ) : (
             <div
               className="flex items-center justify-center h-full font-mono text-xs"
-              style={{ color: isDark ? '#64748B' : '#94A3B8' }}
+              style={{ color: isDark ? '#66716a' : '#9aa59d' }}
             >
               Select a module from the top tab strip to edit
             </div>
@@ -1199,8 +1197,8 @@ export function CapstoneStudioView() {
           id="erlang-syntax-accessory-bar"
           className="flex md:hidden items-center gap-1.5 px-3 py-1.5 border-t overflow-x-auto flex-shrink-0 no-scrollbar"
           style={{
-            background: isDark ? 'rgba(15, 23, 42, 0.90)' : 'rgba(241, 245, 249, 0.95)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+            background: isDark ? 'rgba(26, 36, 32, 0.90)' : 'rgba(236, 238, 232, 0.95)',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.06)',
           }}
         >
           {MOBILE_ERLANG_SYNTAX_TOKENS.map((item) => (
@@ -1211,8 +1209,8 @@ export function CapstoneStudioView() {
               className="px-2.5 py-1 text-xs font-mono font-bold rounded-md flex-shrink-0 transition-transform active:scale-95"
               style={{
                 background: isDark ? 'rgba(255, 255, 255, 0.08)' : '#FFFFFF',
-                color: isDark ? '#E2E8F0' : '#1E293B',
-                border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(15, 23, 42, 0.10)',
+                color: isDark ? '#dde1d9' : '#26302b',
+                border: isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(26, 36, 32, 0.10)',
                 boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
               }}
             >
@@ -1227,11 +1225,9 @@ export function CapstoneStudioView() {
           className={`${isEditorMaximized ? 'hidden sm:flex' : 'flex'} items-center gap-2 px-3 py-1 flex-shrink-0 select-none pb-safe`}
           style={{
             minHeight: '48px',
-            background: isDark ? 'rgba(11, 15, 23, 0.55)' : 'rgba(241, 245, 249, 0.70)',
-            backdropFilter: 'blur(20px) saturate(180%)',
-            WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.08)',
-            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(15, 23, 42, 0.08)',
+            background: isDark ? 'rgba(26, 36, 32, 0.55)' : 'rgba(236, 238, 232, 0.70)',
+            borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(26, 36, 32, 0.08)',
+            borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.10)' : '1px solid rgba(26, 36, 32, 0.08)',
             boxShadow: isDark ? 'inset 0 1px 0 0 rgba(255, 255, 255, 0.12)' : 'inset 0 1px 0 0 rgba(255, 255, 255, 0.80)',
           }}
         >
@@ -1288,12 +1284,12 @@ export function CapstoneStudioView() {
             className="glass-pill flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer"
             style={{
               background: isDrawerOpen && drawerTab === 'solution'
-                ? (isDark ? 'rgba(245,158,11,0.20)' : 'rgba(245,158,11,0.12)')
-                : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)'),
+                ? (isDark ? 'rgba(169, 5, 51,0.20)' : 'rgba(169, 5, 51,0.12)')
+                : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(26, 36, 32,0.04)'),
               color: isDrawerOpen && drawerTab === 'solution'
-                ? (isDark ? '#FCD34D' : '#D97706')
-                : (isDark ? '#94A3B8' : '#64748B'),
-              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
+                ? (isDark ? '#ee9bb1' : '#8a0429')
+                : (isDark ? '#9aa59d' : '#66716a'),
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(26, 36, 32,0.08)',
             }}
             title={`View solution for ${activeFile?.name || activeMilestone.targetFile}`}
           >
@@ -1311,12 +1307,12 @@ export function CapstoneStudioView() {
             className="glass-pill hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer"
             style={{
               background: isDrawerOpen && drawerTab === 'tests'
-                ? (isDark ? 'rgba(0,122,255,0.20)' : 'rgba(0,122,255,0.12)')
-                : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)'),
+                ? (isDark ? 'rgba(58, 67, 62,0.20)' : 'rgba(58, 67, 62,0.12)')
+                : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(26, 36, 32,0.04)'),
               color: isDrawerOpen && drawerTab === 'tests'
-                ? (isDark ? '#93C5FD' : '#007AFF')
-                : (isDark ? '#94A3B8' : '#64748B'),
-              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
+                ? (isDark ? '#c6ccc2' : '#3a433e')
+                : (isDark ? '#9aa59d' : '#66716a'),
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(26, 36, 32,0.08)',
             }}
           >
             <FlaskConical className="w-3.5 h-3.5" />
@@ -1325,8 +1321,8 @@ export function CapstoneStudioView() {
 
           {/* Right: Keyboard Hint & Drawer Chevron */}
           <div className="ml-auto flex items-center gap-2">
-            <div className="text-xs hidden md:block" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
-              <kbd className="px-1 py-0.5 rounded text-[10px] font-mono" style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.06)' }}>
+            <div className="text-xs hidden md:block" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
+              <kbd className="px-1 py-0.5 rounded text-[10px] font-mono" style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(26, 36, 32,0.06)' }}>
                 ⌘↵
               </kbd> Submit
             </div>
@@ -1336,9 +1332,9 @@ export function CapstoneStudioView() {
               onClick={() => setIsDrawerOpen(!isDrawerOpen)}
               className="hidden md:flex p-1 rounded-lg text-xs transition-colors cursor-pointer"
               style={{
-                background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.04)',
-                color: isDark ? '#94A3B8' : '#64748B',
-                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.08)',
+                background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(26, 36, 32,0.04)',
+                color: isDark ? '#9aa59d' : '#66716a',
+                border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(26, 36, 32,0.08)',
               }}
               title={isDrawerOpen ? 'Collapse Drawer' : 'Expand Drawer'}
             >
@@ -1350,12 +1346,12 @@ export function CapstoneStudioView() {
         {/* ── Bottom Collapsible Verification & Output Drawer (Desktop Only in Code Pane) ── */}
         {isDrawerOpen && (
           <div
-            className="hidden md:flex shrink-0 flex-col backdrop-blur-xl transition-all duration-300"
+            className="hidden md:flex shrink-0 flex-col transition-all duration-300"
             style={{
               height: isDrawerExpanded ? '580px' : '320px',
               maxHeight: '100%',
-              background: isDark ? 'rgba(11, 15, 23, 0.95)' : 'rgba(248, 250, 252, 0.96)',
-              borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
+              background: isDark ? 'rgba(26, 36, 32, 0.95)' : 'rgba(246, 247, 243, 0.96)',
+              borderTop: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(26, 36, 32, 0.08)',
             }}
           >
             {/* Drawer Header Tabs */}
@@ -1363,8 +1359,8 @@ export function CapstoneStudioView() {
               className="flex items-center justify-between px-3 py-1 flex-shrink-0 select-none"
               style={{
                 height: '38px',
-                background: isDark ? 'rgba(11, 15, 23, 0.85)' : 'rgba(241, 245, 249, 0.90)',
-                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
+                background: isDark ? 'rgba(26, 36, 32, 0.85)' : 'rgba(236, 238, 232, 0.90)',
+                borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(26, 36, 32, 0.08)',
               }}
             >
               <div className="flex items-center gap-1.5">
@@ -1376,10 +1372,10 @@ export function CapstoneStudioView() {
                       ? (isDark ? 'rgba(255, 255, 255, 0.10)' : '#FFFFFF')
                       : 'transparent',
                     color: drawerTab === 'stages'
-                      ? (isDark ? '#F8FAFC' : '#0F172A')
-                      : (isDark ? '#94A3B8' : '#64748B'),
+                      ? (isDark ? '#f6f7f3' : '#1a2420')
+                      : (isDark ? '#9aa59d' : '#66716a'),
                     border: drawerTab === 'stages'
-                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(15, 23, 42, 0.08)')
+                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(26, 36, 32, 0.08)')
                       : '1px solid transparent',
                   }}
                 >
@@ -1395,10 +1391,10 @@ export function CapstoneStudioView() {
                       ? (isDark ? 'rgba(255, 255, 255, 0.10)' : '#FFFFFF')
                       : 'transparent',
                     color: drawerTab === 'terminal'
-                      ? (isDark ? '#F8FAFC' : '#0F172A')
-                      : (isDark ? '#94A3B8' : '#64748B'),
+                      ? (isDark ? '#f6f7f3' : '#1a2420')
+                      : (isDark ? '#9aa59d' : '#66716a'),
                     border: drawerTab === 'terminal'
-                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(15, 23, 42, 0.08)')
+                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(26, 36, 32, 0.08)')
                       : '1px solid transparent',
                   }}
                 >
@@ -1412,10 +1408,10 @@ export function CapstoneStudioView() {
                       ? (isDark ? 'rgba(255, 255, 255, 0.10)' : '#FFFFFF')
                       : 'transparent',
                     color: drawerTab === 'tests'
-                      ? (isDark ? '#F8FAFC' : '#0F172A')
-                      : (isDark ? '#94A3B8' : '#64748B'),
+                      ? (isDark ? '#f6f7f3' : '#1a2420')
+                      : (isDark ? '#9aa59d' : '#66716a'),
                     border: drawerTab === 'tests'
-                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(15, 23, 42, 0.08)')
+                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(26, 36, 32, 0.08)')
                       : '1px solid transparent',
                   }}
                 >
@@ -1430,13 +1426,13 @@ export function CapstoneStudioView() {
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold transition-colors cursor-pointer"
                   style={{
                     background: drawerTab === 'chat'
-                      ? (isDark ? 'rgba(16, 185, 129, 0.20)' : 'rgba(16, 185, 129, 0.12)')
+                      ? (isDark ? 'rgba(47, 125, 79, 0.20)' : 'rgba(47, 125, 79, 0.12)')
                       : 'transparent',
                     color: drawerTab === 'chat'
-                      ? '#10B981'
-                      : (isDark ? '#94A3B8' : '#64748B'),
+                      ? '#2f7d4f'
+                      : (isDark ? '#9aa59d' : '#66716a'),
                     border: drawerTab === 'chat'
-                      ? '1px solid rgba(16, 185, 129, 0.35)'
+                      ? '1px solid rgba(47, 125, 79, 0.35)'
                       : '1px solid transparent',
                   }}
                 >
@@ -1451,10 +1447,10 @@ export function CapstoneStudioView() {
                       ? (isDark ? 'rgba(255, 255, 255, 0.10)' : '#FFFFFF')
                       : 'transparent',
                     color: drawerTab === 'solution'
-                      ? (isDark ? '#FCD34D' : '#D97706')
-                      : (isDark ? '#94A3B8' : '#64748B'),
+                      ? (isDark ? '#ee9bb1' : '#8a0429')
+                      : (isDark ? '#9aa59d' : '#66716a'),
                     border: drawerTab === 'solution'
-                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(15, 23, 42, 0.08)')
+                      ? (isDark ? '1px solid rgba(255, 255, 255, 0.12)' : '1px solid rgba(26, 36, 32, 0.08)')
                       : '1px solid transparent',
                   }}
                 >
@@ -1462,14 +1458,14 @@ export function CapstoneStudioView() {
                   {isCurrentFileSolved ? (
                     <span
                       className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold"
-                      style={{ background: 'rgba(16,185,129,0.20)', color: '#10B981' }}
+                      style={{ background: 'rgba(47, 125, 79,0.20)', color: '#2f7d4f' }}
                     >
                       Solved
                     </span>
                   ) : isCurrentFileUnlocked ? (
                     <span
                       className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold"
-                      style={{ background: 'rgba(245,158,11,0.20)', color: '#F59E0B' }}
+                      style={{ background: 'rgba(169, 5, 51,0.20)', color: '#a90533' }}
                     >
                       Unlocked
                     </span>
@@ -1486,9 +1482,9 @@ export function CapstoneStudioView() {
                   id="render-cold-boot-banner"
                   className="flex items-center gap-2.5 px-3 py-2 rounded-xl border mb-3 text-xs font-medium animate-pulse"
                   style={{
-                    background: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.08)',
-                    borderColor: isDark ? 'rgba(59, 130, 246, 0.35)' : 'rgba(59, 130, 246, 0.25)',
-                    color: isDark ? '#93C5FD' : '#1D4ED8',
+                    background: isDark ? 'rgba(102, 113, 106, 0.12)' : 'rgba(102, 113, 106, 0.08)',
+                    borderColor: isDark ? 'rgba(102, 113, 106, 0.35)' : 'rgba(102, 113, 106, 0.25)',
+                    color: isDark ? '#c6ccc2' : '#3a433e',
                   }}
                 >
                   <Server className="w-4 h-4 shrink-0 text-blue-500 animate-spin" />
@@ -1500,7 +1496,7 @@ export function CapstoneStudioView() {
               {drawerTab === 'stages' && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between pb-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                       {isFullCapstoneStages
                         ? '6-Stage E2E + Chaos Verification'
                         : lastVerifiedExerciseId && lastVerifiedExerciseId !== targetExerciseId
@@ -1514,9 +1510,9 @@ export function CapstoneStudioView() {
                         disabled={isVerifying || isRunning}
                         className="px-2 py-0.5 rounded-md text-[11px] font-bold border transition-colors cursor-pointer disabled:opacity-40"
                         style={{
-                          background: isDark ? 'rgba(245, 158, 11, 0.14)' : 'rgba(245, 158, 11, 0.10)',
-                          borderColor: 'rgba(245, 158, 11, 0.35)',
-                          color: isDark ? '#FCD34D' : '#D97706',
+                          background: isDark ? 'rgba(169, 5, 51, 0.14)' : 'rgba(169, 5, 51, 0.10)',
+                          borderColor: 'rgba(169, 5, 51, 0.35)',
+                          color: isDark ? '#ee9bb1' : '#8a0429',
                         }}
                       >
                         Run Full 6/6 Capstone
@@ -1561,20 +1557,20 @@ export function CapstoneStudioView() {
                           className="p-2.5 rounded-xl border flex items-start gap-2.5 transition-all"
                           style={{
                             background: isPassed
-                              ? (isDark ? 'rgba(16, 185, 129, 0.12)' : 'rgba(16, 185, 129, 0.06)')
+                              ? (isDark ? 'rgba(47, 125, 79, 0.12)' : 'rgba(47, 125, 79, 0.06)')
                               : isFailed
-                              ? (isDark ? 'rgba(239, 68, 68, 0.12)' : 'rgba(239, 68, 68, 0.06)')
-                              : (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(15, 23, 42, 0.03)'),
+                              ? (isDark ? 'rgba(196, 50, 31, 0.12)' : 'rgba(196, 50, 31, 0.06)')
+                              : (isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(26, 36, 32, 0.03)'),
                             borderColor: isPassed
-                              ? (isDark ? 'rgba(16, 185, 129, 0.30)' : 'rgba(16, 185, 129, 0.20)')
+                              ? (isDark ? 'rgba(47, 125, 79, 0.30)' : 'rgba(47, 125, 79, 0.20)')
                               : isFailed
-                              ? (isDark ? 'rgba(239, 68, 68, 0.30)' : 'rgba(239, 68, 68, 0.20)')
-                              : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'),
+                              ? (isDark ? 'rgba(196, 50, 31, 0.30)' : 'rgba(196, 50, 31, 0.20)')
+                              : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)'),
                             color: isPassed
-                              ? (isDark ? '#6EE7B7' : '#047857')
+                              ? (isDark ? '#8dd3a9' : '#20573a')
                               : isFailed
-                              ? (isDark ? '#FCA5A5' : '#B91C1C')
-                              : (isDark ? '#E2E8F0' : '#1E293B'),
+                              ? (isDark ? '#f4a294' : '#912018')
+                              : (isDark ? '#dde1d9' : '#26302b'),
                           }}
                         >
                           <div className="mt-0.5 shrink-0">
@@ -1590,7 +1586,7 @@ export function CapstoneStudioView() {
                             <div className="flex items-center justify-between">
                               <span className="font-bold">{stage.title}</span>
                               {stage.timeMs !== undefined && (
-                                <span className="font-mono text-[10px]" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                                <span className="font-mono text-[10px]" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                                   {stage.timeMs}ms
                                 </span>
                               )}
@@ -1601,8 +1597,8 @@ export function CapstoneStudioView() {
                       );
                     })
                   ) : (
-                    <div className="text-center py-6" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
-                      Click <strong>Submit</strong> to compile and verify all 6 milestones against the OTP 29 test suite.
+                    <div className="text-center py-6" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                      Click <strong>Submit</strong> to compile and verify all 6 milestones against the test suite.
                     </div>
                   )}
 
@@ -1638,15 +1634,15 @@ export function CapstoneStudioView() {
                       <div
                         className="p-3 rounded-xl overflow-x-auto whitespace-pre-wrap leading-relaxed max-h-28"
                         style={{
-                          background: '#0B0F17',
-                          color: '#E2E8F0',
+                          background: '#121915',
+                          color: '#dde1d9',
                           border: '1px solid rgba(255, 255, 255, 0.08)',
                         }}
                       >
                         {runResult.stdout || 'Simulation executed with 0 stdout output.'}
                       </div>
                       <div className="space-y-1.5 pt-1">
-                        <span className="font-bold uppercase text-[10px] block" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                        <span className="font-bold uppercase text-[10px] block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                           Visible Test Results:
                         </span>
                         {runResult.visibleTests?.map((t, idx) => (
@@ -1655,7 +1651,7 @@ export function CapstoneStudioView() {
                       </div>
                     </>
                   ) : (
-                    <div className="text-center py-6" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                    <div className="text-center py-6" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                       Click <strong>Run</strong> to execute unit tests on the active module.
                     </div>
                   )}
@@ -1672,26 +1668,26 @@ export function CapstoneStudioView() {
                       key={tc.id}
                       className="p-3.5 rounded-xl border"
                       style={{
-                        background: isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(255, 255, 255, 0.70)',
-                        borderColor: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(15, 23, 42, 0.08)',
+                        background: isDark ? 'rgba(26, 36, 32, 0.60)' : 'rgba(255, 255, 255, 0.70)',
+                        borderColor: isDark ? '1px solid rgba(255, 255, 255, 0.08)' : '1px solid rgba(26, 36, 32, 0.08)',
                       }}
                     >
                       <div className="flex items-center justify-between font-sans mb-1.5">
-                        <span className="font-bold text-sm" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                        <span className="font-bold text-sm" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                           {tc.title}
                         </span>
-                        <span className="text-[10px]" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                        <span className="text-[10px]" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                           {tc.id}
                         </span>
                       </div>
                       <code className="text-blue-500 block mb-1.5 text-xs font-bold">
                         {tc.erlangCall}
                       </code>
-                      <div className="text-xs font-sans space-y-1" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                      <div className="text-xs font-sans space-y-1" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                         <div>
                           Expected: <span className="font-mono text-emerald-500 font-bold">{tc.expectedOutput}</span>
                         </div>
-                        <p className="text-[11px]" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                        <p className="text-[11px]" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                           {tc.explanation}
                         </p>
                       </div>
@@ -1718,20 +1714,20 @@ export function CapstoneStudioView() {
                   <div className="flex flex-col items-center justify-center h-full p-6 text-center space-y-3">
                     <div
                       className="w-10 h-10 rounded-xl flex items-center justify-center"
-                      style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#F59E0B' }}
+                      style={{ background: 'rgba(169, 5, 51, 0.15)', color: '#a90533' }}
                     >
                       <Eye className="w-5 h-5" />
                     </div>
-                    <h4 className="text-sm font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <h4 className="text-sm font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       Reference Solution Locked for {activeFile?.name || activeMilestone.targetFile}
                     </h4>
-                    <p className="text-xs max-w-sm" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                    <p className="text-xs max-w-sm" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                       Unlocking this module&apos;s verified reference solution will forfeit XP for this milestone.
                     </p>
                     <button
                       onClick={() => setIsUnlockModalOpen(true)}
                       className="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                      style={{ background: '#F59E0B', color: '#000' }}
+                      style={{ background: '#a90533', color: '#000' }}
                     >
                       Unlock {activeFile?.name || 'Module'} Solution
                     </button>
@@ -1758,7 +1754,7 @@ export function CapstoneStudioView() {
       <div
         className={`${mobileTab === 'results' ? 'w-full flex' : 'hidden'} md:hidden flex-col flex-1 min-h-0 overflow-hidden relative`}
         style={{
-          background: isDark ? '#0B0F17' : '#FFFFFF',
+          background: isDark ? '#121915' : '#FFFFFF',
         }}
       >
         {/* Mobile Results Header Sub-Tabs */}
@@ -1766,8 +1762,8 @@ export function CapstoneStudioView() {
           className="flex items-center justify-between px-3 flex-shrink-0 border-b select-none"
           style={{
             height: '44px',
-            background: isDark ? 'rgba(15,23,42,0.60)' : 'rgba(248,250,252,0.80)',
-            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
+            background: isDark ? 'rgba(26, 36, 32,0.60)' : 'rgba(246, 247, 243,0.80)',
+            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
           }}
         >
           <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -1776,11 +1772,11 @@ export function CapstoneStudioView() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
               style={{
                 background: drawerTab === 'stages'
-                  ? (isDark ? 'rgba(16,185,129,0.25)' : 'rgba(16,185,129,0.12)')
+                  ? (isDark ? 'rgba(47, 125, 79,0.25)' : 'rgba(47, 125, 79,0.12)')
                   : 'transparent',
                 color: drawerTab === 'stages'
-                  ? '#34D399'
-                  : (isDark ? '#94A3B8' : '#64748B'),
+                  ? '#62c08a'
+                  : (isDark ? '#9aa59d' : '#66716a'),
               }}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -1792,11 +1788,11 @@ export function CapstoneStudioView() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
               style={{
                 background: drawerTab === 'terminal'
-                  ? (isDark ? 'rgba(0,122,255,0.25)' : 'rgba(0,122,255,0.12)')
+                  ? (isDark ? 'rgba(58, 67, 62,0.25)' : 'rgba(58, 67, 62,0.12)')
                   : 'transparent',
                 color: drawerTab === 'terminal'
-                  ? (isDark ? '#60A5FA' : '#007AFF')
-                  : (isDark ? '#94A3B8' : '#64748B'),
+                  ? (isDark ? '#9aa59d' : '#3a433e')
+                  : (isDark ? '#9aa59d' : '#66716a'),
               }}
             >
               <Terminal className="w-3.5 h-3.5" />
@@ -1808,11 +1804,11 @@ export function CapstoneStudioView() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
               style={{
                 background: drawerTab === 'tests'
-                  ? (isDark ? 'rgba(139,92,246,0.25)' : 'rgba(139,92,246,0.12)')
+                  ? (isDark ? 'rgba(102, 113, 106,0.25)' : 'rgba(102, 113, 106,0.12)')
                   : 'transparent',
                 color: drawerTab === 'tests'
-                  ? (isDark ? '#A78BFA' : '#7C3AED')
-                  : (isDark ? '#94A3B8' : '#64748B'),
+                  ? (isDark ? '#9aa59d' : '#515b55')
+                  : (isDark ? '#9aa59d' : '#66716a'),
               }}
             >
               <FlaskConical className="w-3.5 h-3.5" />
@@ -1825,11 +1821,11 @@ export function CapstoneStudioView() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
               style={{
                 background: drawerTab === 'chat'
-                  ? (isDark ? 'rgba(16,185,129,0.25)' : 'rgba(16,185,129,0.12)')
+                  ? (isDark ? 'rgba(47, 125, 79,0.25)' : 'rgba(47, 125, 79,0.12)')
                   : 'transparent',
                 color: drawerTab === 'chat'
-                  ? '#34D399'
-                  : (isDark ? '#94A3B8' : '#64748B'),
+                  ? '#62c08a'
+                  : (isDark ? '#9aa59d' : '#66716a'),
               }}
             >
               <MessageSquare className="w-3.5 h-3.5" />
@@ -1841,11 +1837,11 @@ export function CapstoneStudioView() {
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all"
               style={{
                 background: drawerTab === 'solution'
-                  ? (isDark ? 'rgba(245,158,11,0.25)' : 'rgba(245,158,11,0.12)')
+                  ? (isDark ? 'rgba(169, 5, 51,0.25)' : 'rgba(169, 5, 51,0.12)')
                   : 'transparent',
                 color: drawerTab === 'solution'
-                  ? (isDark ? '#FCD34D' : '#D97706')
-                  : (isDark ? '#94A3B8' : '#64748B'),
+                  ? (isDark ? '#ee9bb1' : '#8a0429')
+                  : (isDark ? '#9aa59d' : '#66716a'),
               }}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -1870,9 +1866,9 @@ export function CapstoneStudioView() {
               id="mobile-render-cold-boot-banner"
               className="flex items-center gap-2.5 px-3 py-2 rounded-xl border mb-3 text-xs font-medium animate-pulse"
               style={{
-                background: isDark ? 'rgba(59, 130, 246, 0.12)' : 'rgba(59, 130, 246, 0.08)',
-                borderColor: isDark ? 'rgba(59, 130, 246, 0.35)' : 'rgba(59, 130, 246, 0.25)',
-                color: isDark ? '#93C5FD' : '#1D4ED8',
+                background: isDark ? 'rgba(102, 113, 106, 0.12)' : 'rgba(102, 113, 106, 0.08)',
+                borderColor: isDark ? 'rgba(102, 113, 106, 0.35)' : 'rgba(102, 113, 106, 0.25)',
+                color: isDark ? '#c6ccc2' : '#3a433e',
               }}
             >
               <Server className="w-4 h-4 shrink-0 text-blue-500 animate-spin" />
@@ -1884,7 +1880,7 @@ export function CapstoneStudioView() {
           {drawerTab === 'stages' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 pb-1">
-                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                   {isFullCapstoneStages ? '6-Stage OTP Capstone Verification' : `Milestone ${activeMilestone.number} Verification`}
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -1895,9 +1891,9 @@ export function CapstoneStudioView() {
                       disabled={isVerifying || isRunning}
                       className="text-[10px] font-bold px-2 py-0.5 rounded-full border cursor-pointer disabled:opacity-40"
                       style={{
-                        background: 'rgba(245,158,11,0.12)',
-                        borderColor: 'rgba(245,158,11,0.35)',
-                        color: isDark ? '#FCD34D' : '#D97706',
+                        background: 'rgba(169, 5, 51,0.12)',
+                        borderColor: 'rgba(169, 5, 51,0.35)',
+                        color: isDark ? '#ee9bb1' : '#8a0429',
                       }}
                     >
                       Run Full 6/6
@@ -1907,11 +1903,11 @@ export function CapstoneStudioView() {
                     className="text-xs font-bold px-2 py-0.5 rounded-full"
                     style={{
                       background: passedCount === 6
-                        ? 'rgba(16,185,129,0.20)'
+                        ? 'rgba(47, 125, 79,0.20)'
                         : passedCount > 0
-                        ? 'rgba(245,158,11,0.20)'
-                        : 'rgba(239,68,68,0.20)',
-                      color: passedCount === 6 ? '#10B981' : passedCount > 0 ? '#F59E0B' : '#EF4444',
+                        ? 'rgba(169, 5, 51,0.20)'
+                        : 'rgba(196, 50, 31,0.20)',
+                      color: passedCount === 6 ? '#2f7d4f' : passedCount > 0 ? '#a90533' : '#c4321f',
                     }}
                   >
                     {passedCount}/6 Passed
@@ -1949,15 +1945,15 @@ export function CapstoneStudioView() {
                         className="p-3 rounded-xl border flex items-start gap-2.5"
                         style={{
                           background: isPassed
-                            ? (isDark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.05)')
+                            ? (isDark ? 'rgba(47, 125, 79, 0.08)' : 'rgba(47, 125, 79, 0.05)')
                             : isFailed
-                            ? (isDark ? 'rgba(239, 68, 68, 0.08)' : 'rgba(239, 68, 68, 0.05)')
-                            : (isDark ? 'rgba(15, 23, 42, 0.40)' : 'rgba(241, 245, 249, 0.60)'),
+                            ? (isDark ? 'rgba(196, 50, 31, 0.08)' : 'rgba(196, 50, 31, 0.05)')
+                            : (isDark ? 'rgba(26, 36, 32, 0.40)' : 'rgba(236, 238, 232, 0.60)'),
                           borderColor: isPassed
-                            ? 'rgba(16, 185, 129, 0.30)'
+                            ? 'rgba(47, 125, 79, 0.30)'
                             : isFailed
-                            ? 'rgba(239, 68, 68, 0.30)'
-                            : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)'),
+                            ? 'rgba(196, 50, 31, 0.30)'
+                            : (isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)'),
                         }}
                       >
                         <div className="mt-0.5 shrink-0">
@@ -1971,17 +1967,17 @@ export function CapstoneStudioView() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between">
-                            <span className="font-bold text-xs" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                            <span className="font-bold text-xs" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                               {stage.title}
                             </span>
                             {stage.timeMs && (
-                              <span className="text-[10px] font-mono" style={{ color: isDark ? '#64748B' : '#94A3B8' }}>
+                              <span className="text-[10px] font-mono" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
                                 {stage.timeMs}ms
                               </span>
                             )}
                           </div>
                           {stage.assertionDetails && (
-                            <p className="text-[11px] font-mono mt-1 leading-relaxed select-text" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                            <p className="text-[11px] font-mono mt-1 leading-relaxed select-text" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                               {stage.assertionDetails}
                             </p>
                           )}
@@ -1991,18 +1987,18 @@ export function CapstoneStudioView() {
                   })}
                 </div>
               ) : (
-                <div className="p-6 text-center rounded-2xl border" style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)' }}>
+                <div className="p-6 text-center rounded-2xl border" style={{ borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)' }}>
                   <ShieldCheck className="w-8 h-8 mx-auto mb-2 text-amber-500 opacity-80" />
-                  <h4 className="text-sm font-bold mb-1" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                  <h4 className="text-sm font-bold mb-1" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                     No Verification Run Yet
                   </h4>
-                  <p className="text-xs max-w-xs mx-auto leading-relaxed mb-4" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                  <p className="text-xs max-w-xs mx-auto leading-relaxed mb-4" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                     Tap <strong>Submit Capstone</strong> below to grade all 5 OTP modules and the live Chaos Monkey resilience test.
                   </p>
                   <button
                     onClick={handleSubmit}
                     className="px-4 py-2 rounded-xl text-xs font-bold text-slate-900 shadow-md inline-flex items-center gap-1.5"
-                    style={{ background: '#F59E0B' }}
+                    style={{ background: '#a90533' }}
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Run Verification Now</span>
@@ -2032,15 +2028,15 @@ export function CapstoneStudioView() {
                   isDark={isDark}
                 />
               )}
-              <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+              <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                 Simulation Console Output
               </span>
               <pre
                 className="font-mono text-xs p-3 rounded-xl overflow-x-auto leading-relaxed select-text"
                 style={{
-                  background: isDark ? '#05080E' : '#0F172A',
-                  color: '#34D399',
-                  border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(15,23,42,0.12)',
+                  background: isDark ? '#05080E' : '#1a2420',
+                  color: '#62c08a',
+                  border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(26, 36, 32,0.12)',
                   minHeight: '160px',
                 }}
               >
@@ -2059,26 +2055,26 @@ export function CapstoneStudioView() {
                   key={tc.id}
                   className="p-3.5 rounded-xl border"
                   style={{
-                    background: isDark ? 'rgba(15, 23, 42, 0.60)' : 'rgba(255, 255, 255, 0.70)',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.08)',
+                    background: isDark ? 'rgba(26, 36, 32, 0.60)' : 'rgba(255, 255, 255, 0.70)',
+                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(26, 36, 32, 0.08)',
                   }}
                 >
                   <div className="flex items-center justify-between font-sans mb-1.5">
-                    <span className="font-bold text-sm" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                    <span className="font-bold text-sm" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                       {tc.title}
                     </span>
-                    <span className="text-[10px]" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                    <span className="text-[10px]" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                       {tc.id}
                     </span>
                   </div>
                   <code className="text-blue-500 block mb-1.5 text-xs font-bold">
                     {tc.erlangCall}
                   </code>
-                  <div className="text-xs font-sans space-y-1" style={{ color: isDark ? '#CBD5E1' : '#475569' }}>
+                  <div className="text-xs font-sans space-y-1" style={{ color: isDark ? '#c6ccc2' : '#515b55' }}>
                     <div>
                       Expected: <span className="font-mono text-emerald-500 font-bold">{tc.expectedOutput}</span>
                     </div>
-                    <p className="text-[11px]" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                    <p className="text-[11px]" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                       {tc.explanation}
                     </p>
                   </div>
@@ -2105,20 +2101,20 @@ export function CapstoneStudioView() {
               <div className="flex flex-col items-center justify-center p-6 text-center space-y-3">
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{ background: 'rgba(245, 158, 11, 0.15)', color: '#F59E0B' }}
+                  style={{ background: 'rgba(169, 5, 51, 0.15)', color: '#a90533' }}
                 >
                   <Eye className="w-5 h-5" />
                 </div>
-                <h4 className="text-sm font-bold" style={{ color: isDark ? '#F8FAFC' : '#0F172A' }}>
+                <h4 className="text-sm font-bold" style={{ color: isDark ? '#f6f7f3' : '#1a2420' }}>
                   Reference Solution Locked for {activeFile?.name || activeMilestone.targetFile}
                 </h4>
-                <p className="text-xs max-w-sm" style={{ color: isDark ? '#94A3B8' : '#64748B' }}>
+                <p className="text-xs max-w-sm" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                   Unlocking this module&apos;s verified reference solution will forfeit XP for this milestone.
                 </p>
                 <button
                   onClick={() => setIsUnlockModalOpen(true)}
                   className="px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer"
-                  style={{ background: '#F59E0B', color: '#000' }}
+                  style={{ background: '#a90533', color: '#000' }}
                 >
                   Unlock {activeFile?.name || 'Module'} Solution
                 </button>
@@ -2140,8 +2136,8 @@ export function CapstoneStudioView() {
         <div
           className="flex items-center gap-2 p-3 border-t flex-shrink-0 pb-safe"
           style={{
-            background: isDark ? 'rgba(11,15,23,0.85)' : 'rgba(241,245,249,0.92)',
-            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.06)',
+            background: isDark ? 'rgba(26, 36, 32,0.85)' : 'rgba(236, 238, 232,0.92)',
+            borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
           }}
         >
           <button
@@ -2149,8 +2145,8 @@ export function CapstoneStudioView() {
             className="flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-[0.98]"
             style={{
               background: isDark ? 'rgba(255,255,255,0.08)' : '#FFFFFF',
-              color: isDark ? '#F8FAFC' : '#0F172A',
-              border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(15,23,42,0.10)',
+              color: isDark ? '#f6f7f3' : '#1a2420',
+              border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid rgba(26, 36, 32,0.10)',
             }}
           >
             <Code2 className="w-3.5 h-3.5" />

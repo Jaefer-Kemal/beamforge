@@ -32,23 +32,23 @@ export const BeamForgeLogo: React.FC<BeamForgeLogoProps> = ({
       <defs>
         {/* Dark Mode Squircle Gradient */}
         <linearGradient id="bf-bg-dark" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#1E293B" />
-          <stop offset="50%" stopColor="#0F172A" />
+          <stop offset="0%" stopColor="#26302b" />
+          <stop offset="50%" stopColor="#1a2420" />
           <stop offset="100%" stopColor="#090D16" />
         </linearGradient>
 
         {/* Light Mode Squircle Gradient (Daylight Frosted Glass) */}
         <linearGradient id="bf-bg-light" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#FFFFFF" />
-          <stop offset="60%" stopColor="#F8FAFC" />
-          <stop offset="100%" stopColor="#EEF2F6" />
+          <stop offset="60%" stopColor="#f6f7f3" />
+          <stop offset="100%" stopColor="#eceee8" />
         </linearGradient>
 
         {/* Ambient Core Glow */}
         <radialGradient id="bf-glow" cx="64" cy="54" r="54" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#F59E0B" stopOpacity={isDark ? 0.35 : 0.22} />
-          <stop offset="45%" stopColor="#38BDF8" stopOpacity={isDark ? 0.25 : 0.15} />
-          <stop offset="80%" stopColor="#8B5CF6" stopOpacity={isDark ? 0.15 : 0.08} />
+          <stop offset="0%" stopColor="#a90533" stopOpacity={isDark ? 0.35 : 0.22} />
+          <stop offset="45%" stopColor="#9aa59d" stopOpacity={isDark ? 0.25 : 0.15} />
+          <stop offset="80%" stopColor="#66716a" stopOpacity={isDark ? 0.15 : 0.08} />
           <stop offset="100%" stopColor={isDark ? '#000000' : '#FFFFFF'} stopOpacity="0" />
         </radialGradient>
 
@@ -60,17 +60,17 @@ export const BeamForgeLogo: React.FC<BeamForgeLogoProps> = ({
         </linearGradient>
 
         <linearGradient id="bf-rim-light" x1="64" y1="6" x2="64" y2="122" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#007AFF" stopOpacity="0.30" />
-          <stop offset="40%" stopColor="#CBD5E1" stopOpacity="0.40" />
-          <stop offset="100%" stopColor="#94A3B8" stopOpacity="0.20" />
+          <stop offset="0%" stopColor="#3a433e" stopOpacity="0.30" />
+          <stop offset="40%" stopColor="#c6ccc2" stopOpacity="0.40" />
+          <stop offset="100%" stopColor="#9aa59d" stopOpacity="0.20" />
         </linearGradient>
 
         {/* Multi-stop BEAM & Forge gradient */}
         <linearGradient id="bf-beam-grad" x1="28" y1="28" x2="100" y2="100" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#38BDF8" />
-          <stop offset="35%" stopColor="#818CF8" />
-          <stop offset="68%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#10B981" />
+          <stop offset="0%" stopColor="#9aa59d" />
+          <stop offset="35%" stopColor="#9aa59d" />
+          <stop offset="68%" stopColor="#a90533" />
+          <stop offset="100%" stopColor="#2f7d4f" />
         </linearGradient>
       </defs>
 
@@ -108,7 +108,7 @@ export const BeamForgeLogo: React.FC<BeamForgeLogoProps> = ({
       {/* 2. Translucent OTP Supervisor Hexagon */}
       <polygon
         points="64,22 100,43 100,85 64,106 28,85 28,43"
-        fill={isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,122,255,0.04)'}
+        fill={isDark ? 'rgba(255,255,255,0.04)' : 'rgba(58, 67, 62,0.04)'}
         stroke="url(#bf-beam-grad)"
         strokeWidth={variant === 'glyph' ? 4 : 3.5}
         strokeLinejoin="round"
@@ -117,7 +117,7 @@ export const BeamForgeLogo: React.FC<BeamForgeLogoProps> = ({
       {/* 3. The Refracting BEAM & Linked Actor Pulse */}
       <path
         d="M28 64H52L66 40L58 88L74 64H100"
-        stroke={isDark ? '#FFFFFF' : '#0F172A'}
+        stroke={isDark ? '#FFFFFF' : '#1a2420'}
         strokeWidth={variant === 'glyph' ? 5.5 : 5}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -128,7 +128,7 @@ export const BeamForgeLogo: React.FC<BeamForgeLogoProps> = ({
         cx="66"
         cy="40"
         r="3.5"
-        fill="#F59E0B"
+        fill="#a90533"
       />
 
       {/* 5. Process PID Nodes (Input Cyan, Output Emerald) */}
@@ -136,7 +136,7 @@ export const BeamForgeLogo: React.FC<BeamForgeLogoProps> = ({
         cx="28"
         cy="64"
         r={variant === 'glyph' ? 5 : 5.5}
-        fill="#38BDF8"
+        fill="#9aa59d"
         stroke={isDark ? '#090D16' : '#FFFFFF'}
         strokeWidth="2"
       />
@@ -144,7 +144,7 @@ export const BeamForgeLogo: React.FC<BeamForgeLogoProps> = ({
         cx="100"
         cy="64"
         r={variant === 'glyph' ? 5 : 5.5}
-        fill="#10B981"
+        fill="#2f7d4f"
         stroke={isDark ? '#090D16' : '#FFFFFF'}
         strokeWidth="2"
       />

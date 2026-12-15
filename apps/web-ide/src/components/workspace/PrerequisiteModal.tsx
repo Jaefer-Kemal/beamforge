@@ -44,28 +44,28 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
   const isSameChapter = type === 'same_chapter' || prerequisiteChapterNum === targetChapterNum;
 
   return (
-    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-black/75 animate-fade-in">
       <div
         className="w-full max-w-md rounded-2xl p-6 shadow-2xl relative overflow-hidden animate-scale-up"
         style={{
-          background: isDark ? 'rgba(15, 23, 42, 0.95)' : 'rgba(255, 255, 255, 0.98)',
+          background: isDark ? 'rgba(26, 36, 32, 0.95)' : 'rgba(255, 255, 255, 0.98)',
           border: isAuthRequired
-            ? (isDark ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(245, 158, 11, 0.30)')
-            : (isDark ? '1px solid rgba(139, 92, 246, 0.35)' : '1px solid rgba(124, 58, 237, 0.30)'),
+            ? (isDark ? '1px solid rgba(169, 5, 51, 0.35)' : '1px solid rgba(169, 5, 51, 0.30)')
+            : (isDark ? '1px solid rgba(102, 113, 106, 0.35)' : '1px solid rgba(81, 91, 85, 0.30)'),
           boxShadow: isDark
             ? (isAuthRequired
-                ? '0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(245, 158, 11, 0.20)'
-                : '0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(139, 92, 246, 0.20)')
+                ? '0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(169, 5, 51, 0.20)'
+                : '0 24px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(102, 113, 106, 0.20)')
             : (isAuthRequired
-                ? '0 20px 50px rgba(0, 0, 0, 0.12), 0 0 30px rgba(245, 158, 11, 0.12)'
-                : '0 20px 50px rgba(0, 0, 0, 0.12), 0 0 30px rgba(139, 92, 246, 0.12)'),
+                ? '0 20px 50px rgba(0, 0, 0, 0.12), 0 0 30px rgba(169, 5, 51, 0.12)'
+                : '0 20px 50px rgba(0, 0, 0, 0.12), 0 0 30px rgba(102, 113, 106, 0.12)'),
         }}
       >
         {/* Close Button */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
-          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(15, 23, 42, 0.05)' }}
+          style={{ background: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(26, 36, 32, 0.05)' }}
         >
           <X className="w-4 h-4" />
         </button>
@@ -75,9 +75,9 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
           <div
             className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 shadow-inner"
             style={{
-              background: isAuthRequired ? 'rgba(245, 158, 11, 0.15)' : 'rgba(139, 92, 246, 0.15)',
-              border: isAuthRequired ? '1px solid rgba(245, 158, 11, 0.35)' : '1px solid rgba(139, 92, 246, 0.35)',
-              color: isAuthRequired ? '#F59E0B' : '#A78BFA',
+              background: isAuthRequired ? 'rgba(169, 5, 51, 0.15)' : 'rgba(102, 113, 106, 0.15)',
+              border: isAuthRequired ? '1px solid rgba(169, 5, 51, 0.35)' : '1px solid rgba(102, 113, 106, 0.35)',
+              color: isAuthRequired ? '#a90533' : '#9aa59d',
             }}
           >
             {isAuthRequired ? (
@@ -98,7 +98,7 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
             </h3>
             <p
               className="text-xs font-medium mt-0.5"
-              style={{ color: isAuthRequired ? (isDark ? '#FBBF24' : '#D97706') : (isDark ? '#C4B5FD' : '#7C3AED') }}
+              style={{ color: isAuthRequired ? (isDark ? '#e2557a' : '#8a0429') : (isDark ? '#c6ccc2' : '#515b55') }}
             >
               {isAuthRequired
                 ? 'Foundational Milestone Reached • Account Required'
@@ -114,12 +114,12 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
           className="rounded-xl p-3.5 mb-5 text-xs leading-relaxed"
           style={{
             background: isAuthRequired
-              ? (isDark ? 'rgba(245, 158, 11, 0.08)' : 'rgba(245, 158, 11, 0.05)')
-              : (isDark ? 'rgba(139, 92, 246, 0.08)' : 'rgba(124, 58, 237, 0.05)'),
+              ? (isDark ? 'rgba(169, 5, 51, 0.08)' : 'rgba(169, 5, 51, 0.05)')
+              : (isDark ? 'rgba(102, 113, 106, 0.08)' : 'rgba(81, 91, 85, 0.05)'),
             border: isAuthRequired
-              ? (isDark ? '1px solid rgba(245, 158, 11, 0.20)' : '1px solid rgba(245, 158, 11, 0.20)')
-              : (isDark ? '1px solid rgba(139, 92, 246, 0.20)' : '1px solid rgba(124, 58, 237, 0.20)'),
-            color: isDark ? '#E2E8F0' : '#334155',
+              ? (isDark ? '1px solid rgba(169, 5, 51, 0.20)' : '1px solid rgba(169, 5, 51, 0.20)')
+              : (isDark ? '1px solid rgba(102, 113, 106, 0.20)' : '1px solid rgba(81, 91, 85, 0.20)'),
+            color: isDark ? '#dde1d9' : '#3a433e',
           }}
         >
           {message ||
@@ -142,8 +142,8 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
               }}
               className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition-all hover:brightness-110 shadow-md text-white"
               style={{
-                background: 'linear-gradient(135deg, #F59E0B 0%, #D97706 100%)',
-                boxShadow: '0 4px 14px rgba(245, 158, 11, 0.35)',
+                background: '#a90533',
+                boxShadow: '0 4px 14px rgba(169, 5, 51, 0.35)',
               }}
             >
               <div className="flex items-center gap-2 min-w-0 pr-2 text-left">
@@ -160,8 +160,8 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
               }}
               className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl text-xs font-bold cursor-pointer transition-all hover:brightness-110 shadow-md text-white"
               style={{
-                background: 'linear-gradient(135deg, #3B82F6 0%, #2563EB 100%)',
-                boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
+                background: '#66716a',
+                boxShadow: '0 4px 14px rgba(81, 91, 85, 0.35)',
               }}
             >
               <div className="flex items-center gap-2 min-w-0 pr-2 text-left">
@@ -173,7 +173,7 @@ export const PrerequisiteModal: React.FC<PrerequisiteModalProps> = ({
                 <span className="break-words leading-snug">
                   {isSameChapter
                     ? `Go to Lesson ${prerequisiteLessonNum || 1}: ${prerequisiteLessonTitle || 'Prerequisite'}`
-                    : `Complete CH${prerequisiteChapterNum} Problem Set`}
+                    : `Continue with Chapter ${prerequisiteChapterNum}, lesson ${prerequisiteLessonNum || 1}`}
                 </span>
               </div>
               <ArrowRight className="w-3.5 h-3.5 flex-shrink-0" />

@@ -1,5 +1,35 @@
 import type { Config } from "tailwindcss";
 
+const NEUTRAL = {
+  50: "#f6f7f3", 100: "#eceee8", 200: "#dde1d9", 300: "#c6ccc2", 400: "#9aa59d",
+  500: "#66716a", 600: "#515b55", 700: "#3a433e", 800: "#26302b", 900: "#1a2420", 950: "#121915",
+};
+const SIGNAL = {
+  50: "rgb(var(--sig-50) / <alpha-value>)",
+  100: "rgb(var(--sig-100) / <alpha-value>)",
+  200: "rgb(var(--sig-200) / <alpha-value>)",
+  300: "rgb(var(--sig-300) / <alpha-value>)",
+  400: "rgb(var(--sig-400) / <alpha-value>)",
+  500: "rgb(var(--sig-500) / <alpha-value>)",
+  600: "rgb(var(--sig-600) / <alpha-value>)",
+  700: "rgb(var(--sig-700) / <alpha-value>)",
+  800: "rgb(var(--sig-800) / <alpha-value>)",
+  900: "rgb(var(--sig-900) / <alpha-value>)",
+  950: "rgb(var(--sig-950) / <alpha-value>)",
+};
+const ERROR = {
+  50: "#fdf3f1", 100: "#fbe4df", 200: "#f6c5bc", 300: "#f4a294", 400: "#f0705f",
+  500: "#c4321f", 600: "#b42318", 700: "#912018", 800: "#731c17", 900: "#551510", 950: "#330b07",
+};
+const SUCCESS = {
+  50: "#eff8f2", 100: "#dbefe2", 200: "#b7dfc5", 300: "#8dd3a9", 400: "#62c08a",
+  500: "#2f7d4f", 600: "#276b43", 700: "#20573a", 800: "#1a4630", 900: "#143624", 950: "#0b2216",
+};
+const WARNING = {
+  50: "#fbf6ea", 100: "#f6ead0", 200: "#ecd49f", 300: "#e3bd6e", 400: "#d9a441",
+  500: "#8a5a00", 600: "#734b00", 700: "#5e3d00", 800: "#4a3000", 900: "#362300", 950: "#211500",
+};
+
 const config: Config = {
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
@@ -10,70 +40,80 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // One palette for the whole app, shared with the landing page.
+        // Scale names are kept so existing utility classes resolve to it:
+        //   slate/gray  -> green-gray neutral
+        //   amber       -> Erlang red (the single accent)
+        //   rose/red    -> error
+        //   emerald     -> success
+        //   orange      -> warning
+        //   blue, sky, cyan, indigo, violet, purple, teal, pink -> neutral ink (no decorative hues)
+        slate: NEUTRAL,
+        gray: NEUTRAL,
+        blue: NEUTRAL,
+        sky: NEUTRAL,
+        cyan: NEUTRAL,
+        indigo: NEUTRAL,
+        violet: NEUTRAL,
+        purple: NEUTRAL,
+        teal: NEUTRAL,
+        pink: NEUTRAL,
+        amber: SIGNAL,
+        rose: ERROR,
+        red: ERROR,
+        emerald: SUCCESS,
+        green: SUCCESS,
+        orange: WARNING,
+        yellow: WARNING,
+        white: "#fbfbf9",
         ios: {
-          blue: "#007AFF",
-          "blue-hover": "#0062cc",
-          slate: "#0F172A",
-          muted: "#64748B",
-          dim: "#94A3B8",
-          emerald: "#10B981",
-          amber: "#F59E0B",
-          "amber-hover": "#D97706",
-          violet: "#8B5CF6",
-          crimson: "#EF4444",
-          surface: "rgba(255, 255, 255, 0.78)",
-          border: "rgba(255, 255, 255, 0.85)",
+          blue: NEUTRAL[700],
+          "blue-hover": NEUTRAL[800],
+          slate: "#18212b",
+          muted: NEUTRAL[500],
+          dim: NEUTRAL[400],
+          emerald: SUCCESS[600],
+          amber: SIGNAL[500],
+          "amber-hover": SIGNAL[600],
+          violet: NEUTRAL[600],
+          crimson: ERROR[600],
+          surface: "var(--bf-surface)",
+          border: "var(--bf-rule)",
         },
         glass: {
-          // Daylight tokens
-          "panel-bg": "rgba(255, 255, 255, 0.78)",
-          "panel-border": "rgba(255, 255, 255, 0.85)",
-          "popover-bg": "rgba(255, 255, 255, 0.90)",
-          "popover-border": "rgba(203, 213, 225, 0.80)",
-          // Midnight tokens
-          "dark-panel-bg": "rgba(15, 23, 42, 0.75)",
-          "dark-panel-border": "rgba(255, 255, 255, 0.10)",
-          "dark-popover-bg": "rgba(15, 23, 42, 0.95)",
-          "dark-popover-border": "rgba(255, 255, 255, 0.15)",
+          "panel-bg": "var(--bf-surface)",
+          "panel-border": "var(--bf-rule)",
+          "popover-bg": "var(--bf-surface)",
+          "popover-border": "var(--bf-rule-strong)",
+          "dark-panel-bg": "var(--bf-surface)",
+          "dark-panel-border": "var(--bf-rule)",
+          "dark-popover-bg": "var(--bf-surface)",
+          "dark-popover-border": "var(--bf-rule-strong)",
         },
-        obsidian: {
-          void: "#0B0F17",
-          editor: "#111827",
-          sidebar: "#0F172A",
-          surface: "#1E293B",
-          border: "#1E3A5F",
-          "border-active": "#8B5CF6",
-          text: {
-            primary: "#F8FAFC",
-            secondary: "#94A3B8",
-            muted: "#64748B",
-          },
-          accent: {
-            DEFAULT: "#8b5cf6",
-            glow: "#a855f7",
-            dark: "#6d28d9",
-          },
-        },
-        beam: {
-          emerald: "#10b981",
-          amber: "#f59e0b",
-          crimson: "#ef4444",
-          cyan: "#38bdf8",
-          violet: "#8b5cf6",
-        },
-        // Boot.dev pedagogy semantic colors
         bf: {
-          submit: "#F59E0B",
-          "submit-hover": "#D97706",
-          run: "#007AFF",
-          "run-hover": "#0062CC",
-          pass: "#10B981",
-          fail: "#EF4444",
-          hint: "#8B5CF6",
+          bg: "var(--bf-bg)",
+          surface: "var(--bf-surface)",
+          "surface-2": "var(--bf-surface-2)",
+          rule: "var(--bf-rule)",
+          "rule-strong": "var(--bf-rule-strong)",
+          ink: "var(--bf-text-primary)",
+          "ink-2": "var(--bf-text-secondary)",
+          muted: "var(--bf-text-muted)",
+          accent: "var(--bf-accent)",
+          "accent-hover": "var(--bf-accent-hover)",
+          "on-accent": "var(--bf-on-accent)",
+          pass: "var(--bf-pass)",
+          fail: "var(--bf-fail)",
+          warn: "var(--bf-warn)",
+          submit: "var(--bf-accent)",
+          "submit-hover": "var(--bf-accent-hover)",
+          run: NEUTRAL[700],
+          "run-hover": NEUTRAL[800],
+          hint: NEUTRAL[600],
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+        sans: ["var(--font-inter)", "system-ui", "sans-serif"],
         mono: [
           "var(--font-jetbrains-mono)",
           "JetBrains Mono",
@@ -83,20 +123,17 @@ const config: Config = {
         ],
       },
       boxShadow: {
-        // Daylight glass shadows
-        "glass-panel": "0 8px 32px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.03), inset 0 1px 1px rgba(255,255,255,0.95)",
-        "glass-popover": "0 20px 50px rgba(15, 23, 42, 0.12), 0 8px 20px rgba(15, 23, 42, 0.06)",
-        "glass-float": "0 20px 40px -12px rgba(15, 23, 42, 0.12), 0 8px 16px -4px rgba(15, 23, 42, 0.04)",
-        "glass-pill": "0 4px 12px rgba(0, 0, 0, 0.08)",
-        // Dark glass shadows
-        "obsidian-card": "0 12px 40px rgba(0, 0, 0, 0.45), 0 4px 16px rgba(0, 0, 0, 0.30)",
-        "obsidian-popover": "0 24px 60px rgba(0, 0, 0, 0.60), 0 12px 30px rgba(0, 0, 0, 0.40)",
-        // Glow shadows
-        "obsidian-glow": "0 0 20px -3px rgba(139, 92, 246, 0.35)",
-        "emerald-glow": "0 0 16px -2px rgba(16, 185, 129, 0.4)",
-        "amber-glow": "0 0 16px -2px rgba(245, 158, 11, 0.4)",
-        "crimson-glow": "0 0 16px -2px rgba(239, 68, 68, 0.5)",
-        "blue-glow": "0 0 16px -2px rgba(0, 122, 255, 0.4)",
+        "glass-panel": "none",
+        "glass-popover": "var(--bf-shadow-pop)",
+        "glass-float": "var(--bf-shadow-pop)",
+        "glass-pill": "none",
+        "obsidian-card": "none",
+        "obsidian-popover": "var(--bf-shadow-pop)",
+        "obsidian-glow": "none",
+        "emerald-glow": "none",
+        "amber-glow": "none",
+        "crimson-glow": "none",
+        "blue-glow": "none",
       },
       backdropBlur: {
         xs: "4px",
@@ -108,9 +145,9 @@ const config: Config = {
         "3xl": "64px",
       },
       animation: {
-        "progress-pulse": "progress-pulse 1.8s ease-in-out infinite",
+        "progress-pulse": "none",
         "stage-spin": "stage-spinner 0.9s linear infinite",
-        "xp-glow": "xp-glow 2.5s ease-in-out infinite",
+        "xp-glow": "none",
         "pulse-packet": "pulse-packet 1.5s infinite ease-in-out",
         "slide-down": "slide-down 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
         "fade-in": "fade-in 0.18s ease-out",

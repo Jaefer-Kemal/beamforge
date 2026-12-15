@@ -1,5 +1,5 @@
 import { ALL_CURRICULUM_CHAPTERS, ALL_LESSONS_FLAT, getLessonById } from '../data/curriculumCatalog';
-import { CHAPTERS } from '../components/navigation/BootDevTopBar';
+import { CHAPTERS } from '../data/chapterMeta';
 
 export type PrerequisiteType = 'same_chapter' | 'previous_chapter' | 'auth_required';
 
@@ -125,6 +125,14 @@ export function checkLessonAccess(
     const prevFinalLesson = prevChapterLessons.length > 0 ? prevChapterLessons[prevChapterLessons.length - 1] : null;
 
     if (prevFinalLesson && !effectiveCompleted.includes(prevFinalLesson.id)) {
+      // Point at the first lesson, in course order, that the learner has not finished.
+      // Every lesson before it is complete, so it is always open (or needs sign-in),
+      // which avoids sending the learner to another locked page.
+      const nextLesson =
+        ALL_LESSONS_FLAT.find(
+          (l: any) => l.chapterNumber < chapterNum && !effectiveCompleted.includes(l.id),
+        ) || prevFinalLesson;
+      const nextChapterNum: number = (nextLesson as any).chapterNumber ?? prevChapterNum;
       return {
         isUnlocked: false,
         prerequisite: {
@@ -134,11 +142,11 @@ export function checkLessonAccess(
           targetLessonNum: lessonNum,
           targetLessonId,
           targetLessonTitle,
-          prereqChapterNum: prevChapterNum,
-          prereqLessonId: prevFinalLesson.id,
-          prereqLessonTitle: prevFinalLesson.title,
-          prereqLessonNum: prevFinalLesson.lessonNumber,
-          message: `Chapter ${chapterNum} requires mastering the Chapter ${prevChapterNum} Problem Set (${prevFinalLesson.title}) first.`,
+          prereqChapterNum: nextChapterNum,
+          prereqLessonId: nextLesson.id,
+          prereqLessonTitle: nextLesson.title,
+          prereqLessonNum: nextLesson.lessonNumber,
+          message: `Chapter ${chapterNum} opens after you finish Chapter ${prevChapterNum}. Continue with Chapter ${nextChapterNum}, lesson ${nextLesson.lessonNumber}: ${nextLesson.title}.`,
         },
       };
     }
