@@ -6,20 +6,21 @@
 
 ### Interactive In-Browser Training Platform for Erlang/OTP & BEAM Ecosystem Languages
 
-[![Version](https://img.shields.io/badge/version-0.9.0--beta-38BDF8.svg?style=flat-square)](https://github.com/Jaefer-Kemal/beamforge)
-[![Erlang/OTP](https://img.shields.io/badge/Erlang%2FOTP-27%20%7C%2028%20%7C%2029-A90533.svg?style=flat-square)](https://www.erlang.org/)
+[![Version](https://img.shields.io/badge/version-0.9.0--beta-A90533.svg?style=flat-square)](https://github.com/Jaefer-Kemal/beamforge)
+[![Erlang/OTP](https://img.shields.io/badge/Erlang%2FOTP-26%2B-A90533.svg?style=flat-square)](https://www.erlang.org/)
 [![Go](https://img.shields.io/badge/Go%20Orchestrator-1.22+-00ADD8.svg?style=flat-square)](https://golang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-14.2%20(App%20Router)-000000.svg?style=flat-square)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.5%20Strict-3178C6.svg?style=flat-square)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg?style=flat-square)](LICENSE)
 [![Specs](https://img.shields.io/badge/Architecture-Specs%2001--08-8B5CF6.svg?style=flat-square)](docs/specs/)
 
-[**Explore Curriculum**](#-curriculum-master-blueprint-5-worlds--12-chapters) &nbsp;|&nbsp;
-[**Architecture Deep-Dive**](#-system-architecture--dual-engine-topology) &nbsp;|&nbsp;
-[**Authentication & Cloud**](#-authentication--cloud-persistence-neon-auth--lakebase-postgres) &nbsp;|&nbsp;
-[**Quickstart Guide**](#-quickstart--local-development) &nbsp;|&nbsp;
-[**Roadmap & Coming Soon**](#-roadmap--future-platform-expansion) &nbsp;|&nbsp;
-[**Specifications Suite**](#-formal-engineering-specifications)
+[**Explore Curriculum**](#curriculum-master-blueprint-5-worlds--12-chapters) &nbsp;|&nbsp;
+[**Architecture Deep-Dive**](#system-architecture--dual-engine-topology) &nbsp;|&nbsp;
+[**Authentication & Cloud**](#authentication--cloud-persistence-neon-auth--lakebase-postgres) &nbsp;|&nbsp;
+[**Quickstart Guide**](#quickstart--local-development) &nbsp;|&nbsp;
+[**Roadmap & Coming Soon**](#roadmap--future-platform-expansion) &nbsp;|&nbsp;
+[**Security**](#security-model--known-gaps) &nbsp;|&nbsp;
+[**Specifications Suite**](#formal-engineering-specifications)
 
 </div>
 
@@ -48,12 +49,13 @@ Starting with a complete 12-chapter Erlang/OTP core and expanding to **Elixir, G
 
 ### 1. Interactive Deliberate Practice Workspace
 - **Boot.dev-Style Dual-Pane Layout:** Clean, uncrowded 50/50 horizontal split between concept lessons with official OTP signature cards (left) and the code editor with live test verification drawers (right).
-- **Daylight & Midnight Theme Support:** Ergonomically designed high-contrast themes for daytime and late-night coding sessions.
+- **Daylight & Midnight Theme Support:** Flat, high-contrast light and dark themes with one accent color (Erlang red), tuned for long coding sessions on desktop and phones.
+- **Progress That Reads Plainly:** The syllabus is a table of contents: five parts, twelve chapters, a Continue button, and "N of 93 complete". Chapters 1 to 4 are free; the rest need a free account.
 - **Zero Trivia Quizzes:** Every lesson demands functional implementation. No multiple-choice trivia masquerading as learning.
 
-### 2. Dual-Engine Execution Pipeline: `▷ Run` vs `▶ Submit`
-- **`▷ Run` (Low-Friction Experimentation):** Instant compilation and execution against visible test cases with standard output capture (`io:format/1,2`).
-- **`▶ Submit` (Comprehensive Mastery Verification):** Executes multi-stage evaluation including export audits, AST rule checks, bytecode inspection, visible tests, and hidden edge-case suites with synchronized results.
+### 2. Dual-Engine Execution Pipeline: Run vs Submit
+- **Run (Low-Friction Experimentation):** Instant compilation and execution against visible test cases with standard output capture (`io:format/1,2`).
+- **Submit (Comprehensive Mastery Verification):** Executes multi-stage evaluation including export audits, AST rule checks, bytecode inspection, visible tests, and hidden edge-case suites. A passing result comes back as a signed verdict; the server only records a pass it can verify (see [Security Model](#security-model--known-gaps)).
 
 ### 3. AST Inspection & Tail-Recursion Bytecode Grader
 - **Syntactic Rule Enforcement (`bf_ast_verifier.erl`):** Uses Erlang's native `epp:parse_file/2` parser to detect forbidden remote calls (e.g. banning `lists:sum/1` when manual recursion is taught) and verify required language constructs (guards, binary syntax, pattern matches).
@@ -61,10 +63,11 @@ Starting with a complete 12-chapter Erlang/OTP core and expanding to **Elixir, G
 
 ### 4. Unified Test Suite & Visual Erlang Term Diffing
 - **Token Monospace Diffs (`<ErlangTermDiffCard />`):** Side-by-side and inline token diffs highlighting exact atom, tuple, list, or binary mismatches when a test fails.
-- **Interactive Test Cards:** Displays execution duration in milliseconds, status badges, expected outputs, and a one-click **Copy Call** button for immediate shell reproduction.
+- **Interactive Test Cards:** Displays execution duration in milliseconds, status badges, and expected outputs. Results are grouped under Tests, Console and Checks tabs.
 
 ### 5. Developer Experience, Autocomplete & Real-Time Linter
-- **300ms Debounced BEAM Micro-Linter (`bf_linter.erl`):** OTP 29 scanning and parsing engine that analyzes active code as you type, rendering Monaco red squiggly underlines and hover diagnostics before submission.
+- **300ms Debounced BEAM Micro-Linter (`bf_linter.erl`):** Erlang scanning and parsing engine that analyzes active code as you type, rendering Monaco red squiggly underlines and hover diagnostics before submission.
+- **Self-Hosted Editor:** Monaco is served from the app's own origin (`/monaco`), not a CDN, so the editor works offline and behind strict firewalls.
 - **Tab-Expandable Snippets & OTP IntelliSense:** Native Monaco completions for `case`, `try...catch`, `receive...after`, `-module`, `-export`, and OTP standard library signatures (`lists:`, `maps:`, `erlang:`, `gen_server:`, `ets:`).
 - **Terminal-Authentic Error Navigation:** Clickable `➔ Jump to File:Line:Col` links on compilation error cards that focus and position the Monaco cursor instantly.
 
@@ -107,14 +110,14 @@ BeamForge encompasses **87 hands-on lessons plus a 6-milestone capstone** struct
                                     ▼
 ┌────────────────────────────────────────────────────────────────────────┐
 │                      BEAM Runtime (Execution Plane)                    │
-│   • erlc (OTP 29 Bytecode Compilation)    • epp AST Rule Verifier      │
+│   • erlc (Bytecode Compilation)           • epp AST Rule Verifier      │
 │   • beam_disasm Tail-Recursion Checker    • Timeout-Bounded OS Process │
 │   • Ephemeral Execution via init:stop()   • Per-Process Garbage Coll.  │
 └────────────────────────────────────────────────────────────────────────┘
 ```
 
 ### Why BEAM + Go?
-- **Go Orchestrator:** Provides high-throughput, low-memory HTTP/WebSocket concurrency (~18 MB idle RAM), managing per-session student workspaces and bounding concurrency so small cloud containers are not exhausted. Learner code currently runs **without an OS-level sandbox** — see [Security Model & Known Gaps](#security-model--known-gaps).
+- **Go Orchestrator:** Provides high-throughput, low-memory HTTP/WebSocket concurrency with a small memory footprint, managing per-session student workspaces and bounding concurrency so small cloud containers are not exhausted. Learner code runs as an unprivileged OS user with a minimal environment, resource caps and path confinement — see [Security Model & Known Gaps](#security-model--known-gaps).
 - **BEAM VM Execution:** Provides preemptive reduction-based scheduling (4,000 reductions per time slice), per-process isolated garbage collection ($O(1)$ teardown), and comprehensive fault tolerance.
 - For a deep systems comparison analyzing BEAM vs. JVM (Java), CLR (.NET), Python, and native binaries under cloud workloads, consult [docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md](docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md).
 
@@ -126,7 +129,7 @@ The following platform capabilities, multi-language tracks, and pedagogical syst
 
 | Horizon | Capability / Feature | Target Language / Area | Architectural Design & Scope |
 | :---: | :--- | :--- | :--- |
-| **Coming Soon** | **XP Economy & Gated Progression** | Platform Gamification | Comprehensive learner progression: strict XP requirements to unlock advanced worlds, daily streak counters, achievement badges, and level advancement (`Novice` ➔ `Pattern Matcher` ➔ `OTP Architect`). |
+| **Shipped** | **XP, Levels, Streaks & Badges** | Platform Progression | XP per lesson (reading a solution completes a lesson for 0 XP), levels, daily streaks, 14 achievements, a leaderboard, and chapter gating (chapters 1 to 4 free, a free account from chapter 5).
 | **Coming Soon** | **Multi-BEAM Language Track: Elixir** | Elixir / Phoenix | First-class Elixir track utilizing `elixirc`. Exercises covering Elixir syntax, pattern matching, pipeline operator (`\|>`), `GenServer`, `Supervisor`, `Task`, `Agent`, `Registry`, and Phoenix Channel wire protocols. |
 | **Coming Soon** | **Multi-BEAM Language Track: Gleam** | Gleam (Type-Safe BEAM) | Hands-on Gleam track exploring statically typed functional programming on the BEAM VM, algebraic data types, type-safe actor loops, and zero-overhead BEAM interoperability. |
 | **Planned** | **Multi-BEAM Language Track: LFE** | LFE (Lisp Flavoured Erlang) | Exploration of homoiconic S-expressions, meta-programming macros, and distributed systems architecture on the BEAM. |
@@ -143,8 +146,8 @@ BeamForge features a hybrid serverless identity and persistence architecture pow
 
 ### 1. Zero-Friction Guest Mode & Anti-Spoiler Preserved Suspense
 - **Instant Onboarding:** New learners start coding and solving challenges immediately without registration barriers or credit cards.
-- **Preserved Suspense & Progressive Discovery:** Foundational chapters (World 1: Chapters 1 through 4) are 100% free and open. Rather than spoiling gating mechanics upfront with discount banners or locks, learners experience the curriculum naturally. Only upon completing Chapter 4 does Chapter 5 prompt them with a milestone celebration to create a free account and persist their progress to the cloud.
-- **Unreached Chapter Neutrality:** Unreached chapters display standard sequential prerequisite requirements (`Prerequisite: CH${N-1}`), keeping learners focused on learning without artificial paywall distractions.
+- **Preserved Suspense & Progressive Discovery:** Foundational chapters (World 1: Chapters 1 through 4) are 100% free and open. Rather than spoiling gating mechanics upfront with discount banners or locks, learners experience the curriculum naturally. Chapter 5 and later need a free account, which also saves progress to the cloud. The syllabus shows this once, at the chapter 4/5 boundary.
+- **Plain Locks:** A locked chapter says why once ("Finish chapter N first" or "Needs a free account"); its lessons do not repeat the message.
 
 ### 2. Transparent Guest-to-Cloud Auto-Migration
 - When a guest signs in or creates an account (via in-modal Email/Password or full-page Google OAuth redirect), BeamForge automatically scans browser `localStorage` for:
@@ -157,30 +160,38 @@ BeamForge features a hybrid serverless identity and persistence architecture pow
 ### 3. Dual-Mode Topology: Cloud vs. Local/Offline
 BeamForge dynamically switches between two operation modes based on environment configuration:
 - **Cloud Mode (Production & Authenticated Dev):** Connected to Neon Auth and Neon PostgreSQL. Sessions are cryptographically signed with cookies, and user submissions, drafts, and profile statistics persist across devices and browsers.
-- **Local / Offline Mode (Zero Configuration Fallback):** If `NEON_AUTH_BASE_URL` is omitted or the local environment is offline, BeamForge operates with complete offline functionality using browser `localStorage`. Offline developer profiles (`user_alpha`, `user_beta`, `user_master`) are preserved in a developer drawer for rapid offline testing.
+- **Local / Offline Mode (Zero Configuration Fallback):** If `NEON_AUTH_BASE_URL` is omitted or the local environment is offline, BeamForge operates with complete offline functionality using browser `localStorage`. Demo profiles (`user_alpha`, `user_beta`, `user_master`) are available outside production, or when `BEAMFORGE_ENABLE_DEMO_USERS=1`.
 
 ### 4. Environment Variables Configuration
 
-To run BeamForge with full cloud authentication and database synchronization, configure the following keys in `apps/web-ide/.env.local`:
+Copy `apps/web-ide/.env.example` to `apps/web-ide/.env.local` and fill in the values:
 
 ```env
-# Neon Auth Configuration (Managed Better Auth)
+# Neon Auth (managed Better Auth) and Neon Postgres
 NEON_AUTH_BASE_URL=https://<your-endpoint>.neonauth.<region>.aws.neon.tech/<database>/auth
 NEXT_PUBLIC_NEON_AUTH_BASE_URL=https://<your-endpoint>.neonauth.<region>.aws.neon.tech/<database>/auth
 NEON_AUTH_COOKIE_SECRET=<random-32-character-secret>
-
-# Neon Lakebase Postgres Connection String
 DATABASE_URL=postgres://<user>:<password>@<ep-endpoint>.<region>.aws.neon.tech/<database>?sslmode=require
+
+# Go orchestrator, as seen from the browser
+NEXT_PUBLIC_ORCHESTRATOR_URL=http://localhost:8080
+
+# Shared secret that signs and verifies "passed" results (at least 32 random characters).
+# Must be identical on the web app and the orchestrator. Optional in local development,
+# required in production (without it, passes are not recorded).
+BEAMFORGE_VERDICT_KEY=
 ```
+
+Orchestrator-only settings (all optional): `BEAMFORGE_ALLOWED_ORIGINS` (comma-separated browser origins, defaults to the production site plus localhost), `MAX_CONCURRENT_WORKERS`, and `BEAMFORGE_SANDBOX_UID` / `BEAMFORGE_SANDBOX_GID` (the unprivileged user learner code runs as; set in the Docker image).
 
 ---
 
 ## Quickstart & Local Development
 
 ### Prerequisites
-- **Erlang/OTP:** 26, 27, 28, or 29 (`erl` and `erlc` must be on your system `PATH`).
-- **Go:** 1.21 or higher (`go` command available).
-- **Node.js:** 18.x or 20.x (`node` and `npm` available).
+- **Erlang/OTP:** 26 or newer, including `eunit` (`erl` and `erlc` must be on your system `PATH`).
+- **Go:** 1.22 or higher.
+- **Node.js:** 18.18 or newer (20.x recommended) with `npm`.
 
 ### 1. Clone the Repository
 ```bash
@@ -209,6 +220,7 @@ cd apps/web-ide
 npm install
 npm run dev
 # Web IDE will be live at http://localhost:3000
+# `npm run dev` and `npm run build` first copy the Monaco editor into public/monaco (git-ignored).
 ```
 
 Open `http://localhost:3000` in your browser. Click any chapter or lesson to begin writing and executing Erlang code immediately.
@@ -217,26 +229,26 @@ Open `http://localhost:3000` in your browser. Click any chapter or lesson to beg
 
 ## Production Cloud Deployment (Render / Docker)
 
-BeamForge is optimized for cost-effective deployment on container platforms like **Render**, **Fly.io**, or **AWS ECS**:
-- **Concurrency Limiting:** The Go Orchestrator acts as a bounded semaphore pool (`runtime.NumCPU() * 2`), preventing memory spikes and eliminating Out-Of-Memory (OOM) crashes on low-resource (512 MB) instances.
-- **RAM Disk (`tmpfs`):** Mounting workspaces to `/tmp` in memory accelerates file creation and compilation cycles by ~30%.
-- **Complete Multi-Stage Dockerfile:** See the production Dockerfile specification in [docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md#7-render-deployment-specification](docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md#7-render-deployment-specification).
+The reference deployment is the web app on **Vercel** and the orchestrator on **Render** (Docker). Any container host works for the orchestrator.
+
+- **Web app (Vercel):** project root `apps/web-ide`. Set the variables from the section above, plus the same `BEAMFORGE_VERDICT_KEY` as the orchestrator.
+- **Orchestrator (Render, `render.yaml` + `Dockerfile`):** a multi-stage Go build on Alpine. The image runs as root only to drop privileges: learner code runs as the unprivileged `bfrunner` user (uid/gid 10001) with a minimal environment. Set `BEAMFORGE_VERDICT_KEY` (same value as the web app) in the service environment; add any new web domain to `BEAMFORGE_ALLOWED_ORIGINS`.
+- **Concurrency limiting:** the orchestrator is a bounded worker pool (`MAX_CONCURRENT_WORKERS`), which keeps small (512 MB) instances from running out of memory.
+- **Deploy order:** set `BEAMFORGE_VERDICT_KEY` on both services before shipping a version that signs verdicts, otherwise production refuses to record passes.
+- More detail: [docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md](docs/specs/08_BEAM_EXECUTION_AND_CLOUD_DEPLOYMENT_ARCHITECTURE.md#7-render-deployment-specification).
 
 ---
 
 ## Security Model & Known Gaps
 
-An audit in December 2026 ([docs/SECURITY_AUDIT_2026-12.md](docs/SECURITY_AUDIT_2026-12.md)) found:
+A December 2026 audit ([docs/SECURITY_AUDIT_2026-12.md](docs/SECURITY_AUDIT_2026-12.md)) found no SQL injection (every query uses Neon's parameterized `sql` tagged template) and several access-control and execution problems. Most are now fixed:
 
-- **SQL injection: not vulnerable.** Every query uses Neon's parameterized `sql` tagged template.
-- **Open, not yet fixed:**
-  - `/api/user-progress` does not check the signed-in session, so it trusts any `userId` it is sent.
-  - The browser can report a submission as `passed` and set its own XP.
-  - Learner Erlang runs with the orchestrator's OS privileges (`os:cmd/1`, `open_port/2`, `file:*`).
-  - File paths sent to the orchestrator can escape the session directory.
-  - The orchestrator accepts requests from any origin and has no auth, rate limiting or body-size limits.
+- **Identity:** `/api/user-progress` takes the user from the signed-in session only, and guest progress migrates into the signed-in account.
+- **Grading:** the orchestrator signs a passed result (HMAC-SHA256, 2-hour lifetime, bound to the exercise and the submitted files). The web app records a pass only with a valid token and computes XP on the server.
+- **Execution:** learner code runs as an unprivileged user with a minimal environment, output and heap caps, and process-group kill on timeout. File paths are allow-listed and confined to the session directory.
+- **Orchestrator edge:** an origin allow-list, a 512 KB request cap, in-flight limits per connection, and per-IP rate limits.
 
-Do not run the orchestrator on a host that holds secrets until these are fixed. The remediation plan is in the audit document.
+**Still open** (tracker item 285.4c): network isolation for learner code and a global AST deny-list for dangerous calls (`os:cmd/1`, `open_port/2` and similar). Until then, do not run the orchestrator on a host that holds secrets or can reach internal services.
 
 ---
 
@@ -247,7 +259,7 @@ BeamForge was designed and verified using a comprehensive RFC-style specificatio
 | Specification Document | Focus Area & Systems Scope |
 | :--- | :--- |
 | [**Spec 01: Architecture & AST Grader**](docs/specs/01_ARCHITECTURE_AND_AST_GRADER.md) | Dual `Run` vs `Submit` engine, AST verifier (`epp`), and `beam_disasm` TCO rules. |
-| [**Spec 02: Boot.dev UI & Visual Design System**](docs/specs/02_UI_BOOTDEV_GLASS_SPEC.md) | Workspace layout, visual design principles, and high-contrast ergonomics. |
+| [**Spec 02: Visual Design System**](docs/specs/02_UI_BOOTDEV_GLASS_SPEC.md) | Workspace layout, visual design principles, and high-contrast ergonomics. |
 | [**Spec 03: Curriculum Master Blueprint**](docs/specs/03_CURRICULUM_MASTER_BLUEPRINT.md) | Comprehensive 12-chapter curriculum master specification. |
 | [**Spec 04: Pedagogy & Lesson Template**](docs/specs/04_PEDAGOGY_AND_LESSON_TEMPLATE.md) | Boot.dev pedagogical rules, cognitive load design, and test assertions. |
 | [**Spec 05: Execution & Audit Tracker**](docs/specs/05_EXECUTION_TRACKER.md) | Verification phases, test matrices, and cross-check audit history. |
@@ -261,4 +273,4 @@ BeamForge was designed and verified using a comprehensive RFC-style specificatio
 
 This project is licensed under the terms of the [MIT License](LICENSE).
 
-Copyright &copy; 2026 Jaefer Mohammed Kemal. All rights reserved.
+Copyright &copy; 2026 Jaefer Mohammed Kemal.
