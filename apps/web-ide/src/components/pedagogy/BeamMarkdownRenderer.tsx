@@ -598,7 +598,7 @@ export function MarkdownCallout({
         </div>
         <div className="flex items-center gap-2 flex-wrap min-w-0">
           <span
-            className="text-[10px] font-extrabold uppercase tracking-widest px-1.5 py-0.5 rounded flex-shrink-0"
+            className="text-[10px] font-extrabold px-1.5 py-0.5 rounded flex-shrink-0"
             style={{
               background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.06)',
               color: isDark ? cfg.titleColorDark : cfg.titleColorLight,
@@ -683,7 +683,7 @@ export function MarkdownTable({
             {headers.map((h, hIdx) => (
               <th
                 key={hIdx}
-                className="px-4 py-3 font-bold uppercase tracking-wider text-[11px] whitespace-nowrap [&_code]:whitespace-nowrap [&_code]:break-normal"
+                className="px-4 py-3 font-bold text-[11px] whitespace-nowrap [&_code]:whitespace-nowrap [&_code]:break-normal"
                 style={{
                   textAlign: alignments[hIdx] || 'left',
                   color: isDark ? '#f6f7f3' : '#1a2420',
@@ -843,7 +843,7 @@ export function BeamMarkdownRenderer({ md, isDark: explicitDark }: { md: string;
       elements.push(
         <h4
           key={`h4-${i}`}
-          className="text-xs font-bold mt-3 mb-1 uppercase tracking-wider"
+          className="text-xs font-bold mt-3 mb-1"
           style={{ color: isDark ? '#c6ccc2' : '#3a433e' }}
         >
           {renderInlineContent(line.slice(5), isDark)}

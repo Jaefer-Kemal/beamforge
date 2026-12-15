@@ -562,7 +562,7 @@ export function BeamConceptVisualizer({ scene, activeMilestone = 1 }: BeamConcep
                 {config.title}
               </span>
               <span
-                className="text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded font-bold uppercase tracking-wider hidden md:inline shrink-0"
+                className="text-[10px] sm:text-[11px] px-1.5 sm:px-2 py-0.5 rounded font-bold hidden md:inline shrink-0"
                 style={{
                   background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(26, 36, 32,0.08)',
                   color: isDark ? '#c6ccc2' : '#3a433e',

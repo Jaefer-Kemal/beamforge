@@ -90,7 +90,7 @@ export const LessonSuccessToast: React.FC = () => {
           {/* Info Message */}
           <div className="flex flex-col min-w-0 pr-1 flex-1">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
                 {isNewChapter ? 'Chapter Complete!' : 'Lesson Complete!'}
               </span>
               {xpAwarded > 0 && (

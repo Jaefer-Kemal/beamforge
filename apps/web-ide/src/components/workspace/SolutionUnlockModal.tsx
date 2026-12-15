@@ -154,7 +154,7 @@ export const SolutionUnlockModal: React.FC<SolutionUnlockModalProps> = ({
                   border: isDark ? '1px solid rgba(154, 165, 157, 0.25)' : '1px solid rgba(81, 91, 85, 0.25)',
                 }}
               >
-                <div className="flex items-center gap-1.5 mb-1.5 font-semibold text-[11px] text-sky-400 uppercase tracking-wide">
+                <div className="flex items-center gap-1.5 mb-1.5 font-semibold text-[11px] text-sky-400 tracking-wide">
                   <Sparkles className="w-3 h-3 text-sky-400" />
                   <span>Tier 1 · Mental Model Hint</span>
                 </div>
@@ -172,7 +172,7 @@ export const SolutionUnlockModal: React.FC<SolutionUnlockModalProps> = ({
                     border: isDark ? '1px solid rgba(102, 113, 106, 0.25)' : '1px solid rgba(81, 91, 85, 0.25)',
                   }}
                 >
-                  <div className="flex items-center gap-1.5 mb-1.5 font-semibold text-[11px] text-purple-400 uppercase tracking-wide">
+                  <div className="flex items-center gap-1.5 mb-1.5 font-semibold text-[11px] text-purple-400 tracking-wide">
                     <Code2 className="w-3 h-3 text-purple-400" />
                     <span>Tier 2 · Syntax & Structure Skeleton</span>
                   </div>

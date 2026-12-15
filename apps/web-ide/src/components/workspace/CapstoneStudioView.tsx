@@ -216,7 +216,7 @@ function CompilationErrorCard({
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#c4321f' }}>
+          <span className="text-xs font-bold" style={{ color: '#c4321f' }}>
             Erlang Compiler Failure (erlc)
           </span>
         </div>
@@ -306,7 +306,7 @@ function CompilationWarningCard({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#a90533' }}>
+          <span className="text-xs font-bold" style={{ color: '#a90533' }}>
             Compiler Warning (erlc -Wall)
           </span>
         </div>
@@ -946,7 +946,7 @@ export function CapstoneStudioView() {
             }}
           >
             <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider" style={{ color: isDark ? '#ee9bb1' : '#8a0429' }}>
+              <span className="text-xs font-black" style={{ color: isDark ? '#ee9bb1' : '#8a0429' }}>
                 Functions to Implement &amp; Export:
               </span>
             </div>
@@ -986,7 +986,7 @@ export function CapstoneStudioView() {
 
           {/* Official OTP Documentation Cards */}
           <div className="space-y-2 pt-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+            <h3 className="text-xs font-bold flex items-center gap-1.5" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
               <BookOpen className="w-3.5 h-3.5 text-blue-500 shrink-0" />
               <span>Relevant Official Erlang / OTP Reference Cards</span>
             </h3>
@@ -1497,7 +1497,7 @@ export function CapstoneStudioView() {
               {drawerTab === 'stages' && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between pb-1">
-                    <span className="text-[11px] font-bold uppercase tracking-wider" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                    <span className="text-[11px] font-bold" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                       {isFullCapstoneStages
                         ? '6-Stage E2E + Chaos Verification'
                         : lastVerifiedExerciseId && lastVerifiedExerciseId !== targetExerciseId
@@ -1643,7 +1643,7 @@ export function CapstoneStudioView() {
                         {runResult.stdout || 'Simulation executed with 0 stdout output.'}
                       </div>
                       <div className="space-y-1.5 pt-1">
-                        <span className="font-bold uppercase text-[10px] block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                        <span className="font-bold text-[10px] block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                           Visible Test Results:
                         </span>
                         {runResult.visibleTests?.map((t, idx) => (
@@ -1881,7 +1881,7 @@ export function CapstoneStudioView() {
           {drawerTab === 'stages' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2 pb-1">
-                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                <span className="text-xs font-bold" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                   {isFullCapstoneStages ? '6-Stage OTP Capstone Verification' : `Milestone ${activeMilestone.number} Verification`}
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -2029,7 +2029,7 @@ export function CapstoneStudioView() {
                   isDark={isDark}
                 />
               )}
-              <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+              <span className="text-xs font-bold block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                 Simulation Console Output
               </span>
               <pre

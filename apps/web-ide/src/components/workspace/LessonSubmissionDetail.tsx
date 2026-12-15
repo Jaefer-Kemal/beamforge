@@ -283,7 +283,7 @@ export const LessonSubmissionDetail: React.FC<LessonSubmissionDetailProps> = ({
             {filePath}
           </span>
           <span
-            className="hidden sm:inline-block text-[10px] uppercase font-bold px-1.5 py-0.5 rounded flex-shrink-0"
+            className="hidden sm:inline-block text-[10px] font-bold px-1.5 py-0.5 rounded flex-shrink-0"
             style={{
               background: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(26, 36, 32, 0.05)',
               color: isDark ? '#9aa59d' : '#66716a',

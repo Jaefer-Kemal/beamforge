@@ -247,7 +247,7 @@ export function AuthModal({
             <div className="w-full border-t border-slate-200/60 dark:border-white/10" />
           </div>
           <span
-            className="relative px-3 text-[11px] font-semibold uppercase tracking-wider"
+            className="relative px-3 text-[11px] font-semibold"
             style={{
               background: isDark ? '#1a2420' : '#FFFFFF',
               color: isDark ? '#66716a' : '#9aa59d',

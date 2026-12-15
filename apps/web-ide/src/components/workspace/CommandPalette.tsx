@@ -211,7 +211,7 @@ export const CommandPalette: React.FC = () => {
                       </span>
                     </div>
                   </div>
-                  <span className="text-[9px] uppercase tracking-wider text-slate-500 px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 ml-2 flex-shrink-0 font-mono font-medium">
+                  <span className="text-[9px] text-slate-500 px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 ml-2 flex-shrink-0 font-mono font-medium">
                     {item.category}
                   </span>
                 </div>

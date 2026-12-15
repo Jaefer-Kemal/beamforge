@@ -58,11 +58,11 @@ export const BeamFootprintCard: React.FC<BeamFootprintCardProps> = ({ footprint,
           <div className="relative flex items-center justify-center w-5 h-5 rounded-md" style={{ background: isDark ? 'rgba(47, 125, 79, 0.15)' : 'rgba(47, 125, 79, 0.10)' }}>
             <Activity className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
           </div>
-          <span className="text-[11px] font-bold tracking-wider uppercase" style={{ color: isDark ? '#dde1d9' : '#1a2420' }}>
+          <span className="text-[11px] font-bold " style={{ color: isDark ? '#dde1d9' : '#1a2420' }}>
             BEAM VM Telemetry
           </span>
           <span
-            className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wide"
+            className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tracking-wide"
             style={{
               background: isDark ? 'rgba(102, 113, 106, 0.20)' : 'rgba(81, 91, 85, 0.10)',
               color: isDark ? '#c6ccc2' : '#3a433e',

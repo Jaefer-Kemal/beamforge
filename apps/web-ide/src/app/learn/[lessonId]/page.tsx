@@ -9,7 +9,6 @@ import { LessonSplitView } from '../../../components/workspace/LessonSplitView';
 import { CapstoneStudioView } from '../../../components/workspace/CapstoneStudioView';
 import { CurriculumWorldMap } from '../../../components/curriculum/CurriculumWorldMap';
 import { ReferencesVaultView } from '../../../components/references/ReferencesVaultView';
-import { GlassWorkspace } from '../../../components/workspace/GlassWorkspace';
 import { CommandPalette } from '../../../components/workspace/CommandPalette';
 import { BadgeCelebrationModal } from '../../../components/workspace/BadgeCelebrationModal';
 import { LessonSuccessToast } from '../../../components/workspace/LessonSuccessToast';
@@ -161,13 +160,6 @@ export default function LessonPage() {
       <div className="flex-1 h-full w-full overflow-hidden">
         {renderContent()}
       </div>
-
-      {/* Legacy Inspector Workspace if opened */}
-      {activeView === 'inspector' && (
-        <div className="absolute inset-0 z-20 pt-14">
-          <GlassWorkspace />
-        </div>
-      )}
 
       {/* Command Palette */}
       <CommandPalette />

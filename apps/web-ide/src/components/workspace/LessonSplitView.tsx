@@ -345,7 +345,7 @@ function CompilationErrorCard({
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#c4321f' }}>
+          <span className="text-xs font-bold" style={{ color: '#c4321f' }}>
             Erlang Compiler Failure (erlc)
           </span>
         </div>
@@ -435,7 +435,7 @@ function CompilationWarningCard({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
-          <span className="text-xs font-bold uppercase tracking-wider" style={{ color: '#a90533' }}>
+          <span className="text-xs font-bold" style={{ color: '#a90533' }}>
             Compiler Warning (erlc -Wall)
           </span>
         </div>
@@ -494,7 +494,7 @@ function AstRulesCard({ rules, isDark }: { rules: AstRuleSpec; isDark: boolean }
       <div className="space-y-2 text-sm">
         {rules.requireTailRecursion && rules.requireTailRecursion.length > 0 && (
           <div>
-            <span className="font-bold text-xs uppercase tracking-wide"
+            <span className="font-bold text-xs tracking-wide"
               style={{ color: isDark ? '#c6ccc2' : '#1a2420' }}>Must be tail-recursive:</span>
             <div className="flex flex-wrap gap-1.5 mt-1">
               {rules.requireTailRecursion.map((f) => (
@@ -510,7 +510,7 @@ function AstRulesCard({ rules, isDark }: { rules: AstRuleSpec; isDark: boolean }
         )}
         {rules.forbiddenCalls && rules.forbiddenCalls.length > 0 && (
           <div>
-            <span className="font-bold text-xs uppercase tracking-wide"
+            <span className="font-bold text-xs tracking-wide"
               style={{ color: isDark ? '#c6ccc2' : '#1a2420' }}>Forbidden calls:</span>
             <div className="flex flex-wrap gap-1.5 mt-1">
               {rules.forbiddenCalls.map((f) => (
@@ -526,7 +526,7 @@ function AstRulesCard({ rules, isDark }: { rules: AstRuleSpec; isDark: boolean }
         )}
         {rules.forbiddenConstructs && rules.forbiddenConstructs.length > 0 && (
           <div>
-            <span className="font-bold text-xs uppercase tracking-wide"
+            <span className="font-bold text-xs tracking-wide"
               style={{ color: isDark ? '#c6ccc2' : '#1a2420' }}>Forbidden constructs:</span>
             <div className="flex flex-wrap gap-1.5 mt-1">
               {rules.forbiddenConstructs.map((c) => (
@@ -1097,12 +1097,12 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   ? 'rgba(58, 67, 62,0.12)'
                   : 'rgba(47, 125, 79,0.12)',
                 color: lesson.lessonType === 'incident_triage'
-                  ? '#c4321f'
+                  ? (isDark ? '#f0705f' : '#b42318')
                   : lesson.lessonType === 'problem_set'
-                  ? '#a90533'
+                  ? (isDark ? '#ee9bb1' : '#a90533')
                   : lesson.lessonType === 'guided_demo'
-                  ? '#3a433e'
-                  : '#2f7d4f',
+                  ? (isDark ? '#c6ccc2' : '#3a433e')
+                  : (isDark ? '#62c08a' : '#276b43'),
               }}>
               {lesson.lessonType === 'incident_triage' ? (
                 <>
@@ -1256,7 +1256,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
             {/* Slot 4: OTP Doc Cards */}
             {lesson.otpDocCards.length > 0 && (
               <div className="mt-4">
-                <div className="text-xs font-bold uppercase tracking-widest mb-2 flex items-center gap-1.5"
+                <div className="text-xs font-bold mb-2 flex items-center gap-1.5"
                   style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
                   <BookOpen className="w-3.5 h-3.5 text-blue-500" />
                   <span>Official Erlang Docs &amp; Function Reference</span>
@@ -1968,7 +1968,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   {/* Extra tests in runResult that weren't in visibleTestCases (if any) */}
                   {runResult && runResult.compileOk && runResult.visibleTests.length > lesson.visibleTestCases.length && (
                     <div className="pt-2">
-                      <div className="text-xs font-bold uppercase tracking-wide mb-2" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
+                      <div className="text-xs font-bold tracking-wide mb-2" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
                         Additional Dynamic Test Results
                       </div>
                       {runResult.visibleTests.slice(lesson.visibleTestCases.length).map((extra, i) => (
@@ -2114,7 +2114,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   ) : (
                     <div>
                       <div className="flex items-center justify-between mb-3">
-                        <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
+                        <span className="text-xs font-bold" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
                           Grading Verification Pipeline
                         </span>
                         <span
@@ -2149,7 +2149,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                           {/* Desktop Full Test Case Cards */}
                           <div className="pt-3 hidden sm:block">
                             <div className="flex items-center justify-between mb-2">
-                              <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
+                              <span className="text-xs font-bold" style={{ color: isDark ? '#66716a' : '#9aa59d' }}>
                                 Visible Test Cases &amp; Assertions
                               </span>
                               {runResult?.visibleTests && runResult.visibleTests.length > 0 && (
@@ -2392,7 +2392,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
               {runResult?.visibleTests && runResult.visibleTests.length > 0 ? (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between pb-1">
-                    <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                    <span className="text-xs font-bold" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                       Test Case Assertions
                     </span>
                     <span
@@ -2507,7 +2507,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   </span>
                 </div>
               )}
-              <span className="text-xs font-bold uppercase tracking-wider block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+              <span className="text-xs font-bold block" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                 BEAM Process Standard Output (stdout)
               </span>
               <pre
@@ -2527,7 +2527,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
           {lessonOutputTab === 'verification' && (
             <div className="space-y-2">
               <div className="flex items-center justify-between pb-1">
-                <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                <span className="text-xs font-bold" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                   Verification Pipeline
                 </span>
                 {verificationStages.length > 0 && (
@@ -2568,7 +2568,7 @@ export function LessonSplitView({ lesson }: LessonSplitViewProps) {
                   {lesson.visibleTestCases && lesson.visibleTestCases.length > 0 && (
                     <div className="pt-2">
                       <div className="flex items-center justify-between pb-1">
-                        <span className="text-xs font-bold uppercase tracking-wider" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                        <span className="text-xs font-bold" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                           Visible Test Assertions
                         </span>
                         {runResult?.visibleTests && runResult.visibleTests.length > 0 && (

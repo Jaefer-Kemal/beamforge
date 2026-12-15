@@ -66,14 +66,14 @@ export function IncidentAlertBanner({ alert, isDark = true }: IncidentAlertBanne
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span
-                className="text-xs font-black tracking-wider uppercase flex items-center gap-1.5"
+                className="text-xs font-black flex items-center gap-1.5"
                 style={{ color: isCritical ? (isDark ? '#f4a294' : '#912018') : (isDark ? '#f0c2cf' : '#6e0321') }}
               >
                 <Radio className="w-3 h-3 animate-ping" />
                 PRODUCTION INCIDENT #{incidentId}
               </span>
               <span
-                className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase"
+                className="text-[10px] font-bold px-2 py-0.5 rounded-full "
                 style={{
                   background: isCritical
                     ? (isDark ? 'rgba(180, 35, 24, 0.30)' : 'rgba(196, 50, 31, 0.15)')
@@ -118,7 +118,7 @@ export function IncidentAlertBanner({ alert, isDark = true }: IncidentAlertBanne
               <AlertTriangle className="w-3.5 h-3.5" />
             </div>
             <div className="min-w-0">
-              <span className="font-bold uppercase tracking-wider text-[10px] text-rose-500 dark:text-rose-400 block mb-0.5">
+              <span className="font-bold text-[10px] text-rose-500 dark:text-rose-400 block mb-0.5">
                 PagerDuty Symptom
               </span>
               <p className="leading-relaxed" style={{ color: isDark ? '#dde1d9' : '#26302b' }}>
@@ -140,7 +140,7 @@ export function IncidentAlertBanner({ alert, isDark = true }: IncidentAlertBanne
                 <Activity className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
-                <span className="font-bold uppercase tracking-wider text-[10px] text-amber-500 dark:text-amber-400 block mb-0.5">
+                <span className="font-bold text-[10px] text-amber-500 dark:text-amber-400 block mb-0.5">
                   BEAM Telemetry Clue
                 </span>
                 <p className="leading-relaxed font-mono text-[11px]" style={{ color: isDark ? '#f0c2cf' : '#3d0213' }}>
@@ -163,7 +163,7 @@ export function IncidentAlertBanner({ alert, isDark = true }: IncidentAlertBanne
                 <Wrench className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
-                <span className="font-bold uppercase tracking-wider text-[10px] text-emerald-500 dark:text-emerald-400 block mb-0.5">
+                <span className="font-bold text-[10px] text-emerald-500 dark:text-emerald-400 block mb-0.5">
                   Your Triage &amp; Fix Objective
                 </span>
                 <p className="leading-relaxed font-medium" style={{ color: isDark ? '#dbefe2' : '#1a4630' }}>

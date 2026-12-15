@@ -989,7 +989,7 @@ export function LiveXmppChatSimulator({
 
                 {/* Architectural Module Mapping Cards */}
                 <div className="p-3.5 space-y-2 overflow-y-auto flex-1 text-xs">
-                  <div className="text-[11px] font-bold uppercase tracking-wider mb-1 flex items-center justify-between" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+                  <div className="text-[11px] font-bold mb-1 flex items-center justify-between" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                     <span>XMPP Blueprint (6/6)</span>
                     <span className="text-[10px] font-mono text-emerald-400">{passedTotalCount}/6 Live</span>
                   </div>
@@ -1107,7 +1107,7 @@ export function LiveXmppChatSimulator({
           ) : subTab === 'arch' ? (
             /* ── Dedicated Mobile Architecture View (< md) ── */
             <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5" style={{ background: isDark ? '#121915' : '#FFFFFF' }}>
-              <div className="text-xs font-bold uppercase tracking-wider mb-1 flex items-center justify-between" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
+              <div className="text-xs font-bold mb-1 flex items-center justify-between" style={{ color: isDark ? '#9aa59d' : '#66716a' }}>
                 <span>XMPP Blueprint (6/6)</span>
                 <span className="text-[10px] font-mono text-emerald-400">{passedTotalCount}/6 Live</span>
               </div>

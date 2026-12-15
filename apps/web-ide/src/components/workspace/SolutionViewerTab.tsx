@@ -55,7 +55,7 @@ export const SolutionViewerTab: React.FC<SolutionViewerTabProps> = ({
           </div>
           <div className="min-w-0 flex-1">
             <span
-              className="text-[10px] font-bold block tracking-wider uppercase"
+              className="text-[10px] font-bold block "
               style={{ color: isDark ? '#9aa59d' : '#66716a' }}
             >
               Active File Solution

@@ -438,7 +438,7 @@ export function MentalModelCheckCard({
                 Quick Mental Model Check
               </span>
               <span
-                className="text-[10px] font-semibold px-2 py-0.5 rounded-full uppercase tracking-wider flex items-center gap-1"
+                className="text-[10px] font-semibold px-2 py-0.5 rounded-full flex items-center gap-1"
                 style={{
                   background: isDark ? 'rgba(169, 5, 51, 0.18)' : 'rgba(138, 4, 41, 0.12)',
                   color: isDark ? '#ee9bb1' : '#6e0321',
@@ -604,7 +604,7 @@ export function MentalModelCheckCard({
                   : (isDark ? '#ee9bb1' : '#55031a'),
               }}
             >
-              <div className="flex items-center gap-1.5 font-bold mb-1 uppercase text-[10px] tracking-wider">
+              <div className="flex items-center gap-1.5 font-bold mb-1 text-[10px]">
                 {selectedOption.isCorrect ? (
                   <>
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />

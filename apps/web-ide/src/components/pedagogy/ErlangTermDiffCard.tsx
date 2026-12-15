@@ -148,7 +148,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {/* Status Badge */}
           <span
-            className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1 flex-shrink-0"
+            className="px-2 py-0.5 rounded-full text-[10px] font-black flex items-center gap-1 flex-shrink-0"
             style={{
               background: test.passed
                 ? (isDark ? 'rgba(47, 125, 79, 0.20)' : 'rgba(47, 125, 79, 0.12)')
@@ -252,7 +252,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
           // ── Case 1: Passed Test (Clean actual term return preview) ─────────
           <div className="flex items-start gap-2 font-mono text-xs select-text">
             <span
-              className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded shrink-0"
+              className="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0"
               style={{
                 background: isDark ? 'rgba(47, 125, 79, 0.15)' : 'rgba(47, 125, 79, 0.10)',
                 color: isDark ? '#62c08a' : '#276b43',
@@ -285,7 +285,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
                 }}
               >
                 <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between"
+                  className="text-[10px] font-bold mb-1.5 flex items-center justify-between"
                   style={{ color: isDark ? '#8dd3a9' : '#20573a' }}
                 >
                   <span>Expected Term:</span>
@@ -327,7 +327,7 @@ export function ErlangTermDiffCard({ test, isDark }: ErlangTermDiffCardProps) {
                 }}
               >
                 <div
-                  className="text-[10px] font-bold uppercase tracking-wider mb-1.5 flex items-center justify-between"
+                  className="text-[10px] font-bold mb-1.5 flex items-center justify-between"
                   style={{ color: isDark ? '#f4a294' : '#912018' }}
                 >
                   <span>Actual Return:</span>

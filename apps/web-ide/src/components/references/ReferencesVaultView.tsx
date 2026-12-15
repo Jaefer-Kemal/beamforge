@@ -67,7 +67,7 @@ export function ReferencesVaultView() {
             </div>
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-violet-700 bg-violet-100/60 px-2.5 py-0.5 rounded-full font-mono">
+                <span className="text-xs font-bold text-violet-700 bg-violet-100/60 px-2.5 py-0.5 rounded-full font-mono">
                   Official BEAM Reference Vault
                 </span>
                 <span className="text-xs font-semibold text-ios-muted">{allReferences.length} Verified Sources</span>

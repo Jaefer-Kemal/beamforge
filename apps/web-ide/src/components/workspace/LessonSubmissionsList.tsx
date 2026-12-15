@@ -59,7 +59,7 @@ export const LessonSubmissionsList: React.FC<LessonSubmissionsListProps> = ({
         <div className="flex items-center gap-2">
           <History className="w-4 h-4 text-amber-500" />
           <span
-            className="text-xs font-bold uppercase tracking-wider"
+            className="text-xs font-bold"
             style={{ color: isDark ? '#dde1d9' : '#26302b' }}
           >
             Submission History
