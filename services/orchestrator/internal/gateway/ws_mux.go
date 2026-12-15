@@ -11,12 +11,13 @@ import (
 
 	"github.com/beamforge/orchestrator/internal/bridge"
 	"github.com/beamforge/orchestrator/internal/pool"
+	"github.com/beamforge/orchestrator/internal/sandbox"
 	"github.com/gorilla/websocket"
 )
 
 var upgrader = websocket.Upgrader{
 	CheckOrigin: func(r *http.Request) bool {
-		return true // Allow development connections from localhost:3000
+		return OriginAllowed(r.Header.Get("Origin"))
 	},
 }
 
@@ -37,12 +38,14 @@ type ResponseFrame struct {
 type Handler struct {
 	poolMgr *pool.Manager
 	runner  *bridge.Runner
+	limiter *RateLimiter
 }
 
 func NewHandler(poolMgr *pool.Manager, runner *bridge.Runner) *Handler {
 	return &Handler{
 		poolMgr: poolMgr,
 		runner:  runner,
+		limiter: NewRateLimiter(20, 1.0/3.0),
 	}
 }
 
@@ -54,10 +57,11 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 	}
 	defer conn.Close()
 
-	sessionID := r.URL.Query().Get("session_id")
-	if sessionID == "" {
-		sessionID = fmt.Sprintf("guest-%d", time.Now().UnixNano())
-	}
+	// Never reuse a client-chosen workspace ID.
+	sessionID := NewSessionID("ws")
+	conn.SetReadLimit(MaxRequestBytes)
+	clientIP := ClientIP(r)
+	inFlight := make(chan struct{}, MaxInFlightPerConn)
 
 	session, err := h.poolMgr.ClaimSession(sessionID)
 	if err != nil {
@@ -81,7 +85,7 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 			"status":      "ok",
 			"otp_release": h.poolMgr.OTPRelease(),
 			"session_id":  session.ID,
-			"banner":      "Connected to BeamForge Live OTP 29 Gateway (learner@127.0.0.1)",
+			"banner":      fmt.Sprintf("Connected to the BeamForge grader (Erlang/OTP %s)", h.poolMgr.OTPRelease()),
 		},
 	})
 
@@ -115,9 +119,20 @@ func (h *Handler) ServeWS(w http.ResponseWriter, r *http.Request) {
 					h.handleJSONChannel(connCtx, frame, session, sendResponse)
 					continue
 				}
+				if f := frame; f.Channel == 5 && !h.limiter.Allow(clientIP) {
+					sendResponse(ResponseFrame{Channel: f.Channel, Type: "error", ID: f.ID, Payload: map[string]interface{}{"error": "too many requests; wait a few seconds and try again"}})
+					continue
+				}
+				select {
+				case inFlight <- struct{}{}:
+				default:
+					sendResponse(ResponseFrame{Channel: frame.Channel, Type: "error", ID: frame.ID, Payload: map[string]interface{}{"error": "too many requests in progress on this connection"}})
+					continue
+				}
 				wg.Add(1)
 				go func(f Frame) {
 					defer wg.Done()
+					defer func() { <-inFlight }()
 					ctx, cancel := context.WithTimeout(connCtx, 55*time.Second)
 					defer cancel()
 					h.handleJSONChannel(ctx, f, session, sendResponse)
@@ -306,6 +321,9 @@ func (h *Handler) handleJSONChannel(
 		time.Sleep(100 * time.Millisecond)
 
 		report, err := h.runner.RunVerification(ctx, session, req.ExerciseID, req.Files, req.VisibleTests...)
+		if report != nil {
+			report.VerdictToken = sandbox.SignVerdict(req.ExerciseID, report.Verdict, report.Score, req.Files)
+		}
 		errStr := ""
 		if err != nil {
 			errStr = err.Error()

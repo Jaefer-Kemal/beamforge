@@ -658,8 +658,8 @@ code_change(_OldVsn, State, _Extra) ->
 			visibleCount: 1,
 		},
 		{
-			name:         "ch07-l02 Wallet Server",
-			exerciseID:   "ch07-l02",
+			name:       "ch07-l02 Wallet Server",
+			exerciseID: "ch07-l02",
 			files: map[string]string{
 				"src/wallet_server.erl": walletServerSolution,
 			},

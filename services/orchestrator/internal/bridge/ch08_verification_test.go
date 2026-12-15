@@ -142,8 +142,8 @@ reverse_shutdown_order(StartupChildIdsList) when is_list(StartupChildIdsList) ->
 		visibleCount int
 	}{
 		{
-			name:         "ch08-l01 Strategy Planner",
-			exerciseID:   "ch08-l01",
+			name:       "ch08-l01 Strategy Planner",
+			exerciseID: "ch08-l01",
 			files: map[string]string{
 				"src/strategy_planner.erl": strategyPlannerSolution,
 			},
@@ -152,8 +152,8 @@ reverse_shutdown_order(StartupChildIdsList) when is_list(StartupChildIdsList) ->
 			visibleCount: 3,
 		},
 		{
-			name:         "ch08-l02 Child Spec Factory",
-			exerciseID:   "ch08-l02",
+			name:       "ch08-l02 Child Spec Factory",
+			exerciseID: "ch08-l02",
 			files: map[string]string{
 				"src/child_spec_factory.erl": childSpecFactorySolution,
 			},
@@ -162,8 +162,8 @@ reverse_shutdown_order(StartupChildIdsList) when is_list(StartupChildIdsList) ->
 			visibleCount: 3,
 		},
 		{
-			name:         "ch08-l03 Escalation Analyzer",
-			exerciseID:   "ch08-l03",
+			name:       "ch08-l03 Escalation Analyzer",
+			exerciseID: "ch08-l03",
 			files: map[string]string{
 				"src/escalation_analyzer.erl": escalationAnalyzerSolution,
 			},

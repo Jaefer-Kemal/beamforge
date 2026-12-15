@@ -1,6 +1,7 @@
 'use client';
 
 import { create } from 'zustand';
+import { canonicalLessonId, lessonXpReward } from '../lib/xp';
 import { 
   BeamNode, 
   BeamEdge, 
@@ -450,6 +451,8 @@ let verifyAckTimer: ReturnType<typeof setTimeout> | null = null;
 let syncFilesTimer: ReturnType<typeof setTimeout> | null = null;
 let activeVerifyMode: 'none' | 'ws' | 'http' = 'none';
 let activeVerifyWsId: string | null = null;
+// The exact files sent for grading; the signed verdict is bound to them.
+let activeVerifyFiles: Record<string, string> | null = null;
 let activeVerifyFallbackFn: (() => void) | null = null;
 
 function clearVerifyTimers() {
@@ -526,6 +529,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         details: st.details,
       })),
       durationMs: Number(report.total_time_ms || 0),
+      verdictToken: typeof report.verdict_token === 'string' ? report.verdict_token : undefined,
     });
 
     if (isPassed) {
@@ -549,7 +553,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
       if (typeof get === 'function' && get()?.addTerminalEntry) {
         get().addTerminalEntry({
           type: 'output',
-          text: `[Gateway] Connected to live Go Orchestrator (${ORCHESTRATOR_HTTP_URL}) • Native Erlang/OTP 29`,
+          text: `[Gateway] Connected to live Go Orchestrator (${ORCHESTRATOR_HTTP_URL}) • Erlang/OTP`,
         });
       }
     } else if ((status === 'disconnected' || status === 'fallback_sim') && typeof get === 'function') {
@@ -680,8 +684,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
           return;
         }
 
-        const fileMap: Record<string, string> = {};
-        get().files.forEach((f) => { fileMap[f.path] = f.content; });
+        const fileMap: Record<string, string> = activeVerifyFiles ? { ...activeVerifyFiles } : {};
+        if (Object.keys(fileMap).length === 0) {
+          get().files.forEach((f) => { fileMap[f.path] = f.content; });
+        }
+        activeVerifyFiles = null;
         applyVerificationReport(report, targetExerciseId, fileMap);
       } else if (frame.type === 'run_result') {
         const payload = frame.payload || {};
@@ -1524,17 +1531,15 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         (completedWithXpLevelIds || []).includes(levelId);
       const isCapstoneFinal =
         canonicalLevelId === 'ch12-capstone' || canonicalLevelId === 'ch12-m6' || canonicalLevelId === 'ch12-l06';
-      const anyCh12SolutionUnlocked = ['ch12-m1', 'ch12-m2', 'ch12-m3', 'ch12-m4', 'ch12-m5', 'ch12-m6', 'ch12-capstone'].some(
-        (k) => (unlockedSolutionLessonIds || []).includes(k)
-      );
+      // Opening a solution forfeits only that lesson's (or that milestone's) XP.
+      const openedSolutions = (unlockedSolutionLessonIds || []).map(canonicalLessonId);
       const isSolutionUnlocked =
-        (unlockedSolutionLessonIds || []).includes(canonicalLevelId) ||
-        (unlockedSolutionLessonIds || []).includes(levelId) ||
-        (isCapstoneFinal ? anyCh12SolutionUnlocked : (unlockedSolutionLessonIds || []).includes(activeExerciseId));
+        openedSolutions.includes(canonicalLessonId(canonicalLevelId)) ||
+        (!isCapstoneFinal && !isCh12SubMilestone && openedSolutions.includes(canonicalLessonId(activeExerciseId)));
       const isTesterMode = devModeUnlockedAll;
 
       // Sub-milestones (ch12-m1..ch12-m5) track granular mastery (50 XP each max when clean); ch12-capstone awards the capstone reward.
-      const rawReward = isCh12SubMilestone ? 50 : (lessonObj?.xpReward || level?.xpReward || 100);
+      const rawReward = lessonXpReward(canonicalLevelId);
       const effectiveXpReward = isTesterMode || isSolutionUnlocked || isAlreadyCompletedWithXp ? 0 : rawReward;
 
       const finalCompleted = isAlreadyCompleted ? [...completedLevelIds] : [...completedLevelIds, canonicalLevelId];
@@ -2284,6 +2289,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         });
       }
 
+      activeVerifyFiles = { ...fileMap };
       const runHttpVerify = async () => {
         activeVerifyMode = 'http';
         activeVerifyWsId = null;

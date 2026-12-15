@@ -1,13 +1,11 @@
 package bridge
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 	"log"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -15,6 +13,7 @@ import (
 	"time"
 
 	"github.com/beamforge/orchestrator/internal/pool"
+	"github.com/beamforge/orchestrator/internal/sandbox"
 )
 
 type Diagnostic struct {
@@ -83,6 +82,9 @@ type VerificationReport struct {
 	VisibleTests  []VisibleTestCaseResult `json:"visible_tests,omitempty"`
 	Stdout        string                  `json:"stdout,omitempty"`
 	BeamFootprint *BeamFootprint          `json:"beam_footprint,omitempty"`
+	// VerdictToken is an HMAC-signed proof of a pass that the web app checks
+	// before recording completion (empty when signing is not configured).
+	VerdictToken string `json:"verdict_token,omitempty"`
 }
 
 type ChaosKillResult struct {
@@ -110,47 +112,11 @@ func NewRunner(poolMgr *pool.Manager) *Runner {
 }
 
 // EvalShell executes an interactive Erlang expression and returns stdout/error
-func (r *Runner) EvalShell(ctx context.Context, session *pool.Session, expr string) (string, error) {
-	trimmed := strings.TrimSpace(expr)
-	if trimmed == "" {
-		return "", nil
-	}
-	if !strings.HasSuffix(trimmed, ".") {
-		trimmed += "."
-	}
-
-	session.Lock()
-	defer session.Unlock()
-
-	releaseWorker, err := r.poolMgr.AcquireWorker(ctx, 8*time.Second)
-	if err != nil {
-		return "", err
-	}
-	defer releaseWorker()
-
-	evalCmd := fmt.Sprintf("try Res = (%s), io:format('~p~n', [Res]) catch C:R:St -> io:format('** exception ~p:~p~n~p~n', [C, R, St]) end, init:stop().", strings.TrimSuffix(trimmed, "."))
-
-	args := []string{
-		"+S", "1:1",
-		"+B",
-		"-noinput",
-		"-pa", r.poolMgr.HarnessDir(),
-		"-pa", filepath.Join(session.WorkspaceDir, "ebin"),
-		"-noshell",
-		"-eval", evalCmd,
-	}
-
-	cmd := exec.CommandContext(ctx, r.poolMgr.ErlPath(), args...)
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
-
-	err = cmd.Run()
-	output := stdout.String()
-	if output == "" && stderr.Len() > 0 {
-		output = stderr.String()
-	}
-	return strings.TrimSpace(output), err
+// EvalShell used to evaluate arbitrary Erlang expressions. It is disabled:
+// raw expression evaluation bypasses the compile, AST and limit checks that
+// every other run goes through. Learner code runs through RunCode instead.
+func (r *Runner) EvalShell(ctx context.Context, session *pool.Session, expression string) (string, error) {
+	return "shell evaluation is disabled; use Run to execute your module", nil
 }
 
 // SyncFiles writes updated workspace files cleanly to disk without invoking erlc.
@@ -187,7 +153,10 @@ func (r *Runner) writeFilesLocked(session *pool.Session, files map[string]string
 
 	var erlFiles []string
 	for path, content := range files {
-		targetPath := filepath.Join(session.WorkspaceDir, path)
+		targetPath, ok := sandbox.ResolveInside(session.WorkspaceDir, path)
+		if !ok {
+			return nil, fmt.Errorf("invalid file path %q: use a module name such as src/my_module.erl", path)
+		}
 		_ = os.MkdirAll(filepath.Dir(targetPath), 0755)
 		if err := os.WriteFile(targetPath, []byte(content), 0644); err != nil {
 			return nil, err
@@ -217,11 +186,12 @@ func (r *Runner) compileFilesLocked(ctx context.Context, session *pool.Session, 
 	}
 
 	args := append([]string{"-Wall", "-I", filepath.ToSlash(incDir), "-I", filepath.ToSlash(r.poolMgr.HarnessDir()), "-o", filepath.ToSlash(ebinDir)}, erlFiles...)
-	cmd := exec.CommandContext(ctx, r.poolMgr.ErlcPath(), args...)
-	output, err := cmd.CombinedOutput()
-	log.Printf("[Compile] erlc args: %v, output: %q, err: %v", args, string(output), err)
+	cmd, outBuf := r.newErlcCmd(ctx, session, args...)
+	err = cmd.Run()
+	output := outBuf.String()
+	log.Printf("[Compile] erlc files: %d, output bytes: %d, err: %v", len(erlFiles), len(output), err)
 
-	return parseDiagnostics(string(output)), string(output), nil
+	return parseDiagnostics(output), output, nil
 }
 
 // RunCode compiles learner files and executes visible test cases, capturing stdout
@@ -313,11 +283,7 @@ end],
 		"-eval", runScript,
 	}
 
-	cmd := exec.CommandContext(ctx, r.poolMgr.ErlPath(), args...)
-	cmd.Dir = session.WorkspaceDir
-	var stdoutBuf, stderrBuf bytes.Buffer
-	cmd.Stdout = &stdoutBuf
-	cmd.Stderr = &stderrBuf
+	cmd, stdoutBuf, stderrBuf := r.newErlCmd(ctx, session, args...)
 
 	cmdErr := cmd.Run()
 	rawOutput := stdoutBuf.String()
@@ -498,11 +464,7 @@ end],
 		"-eval", evalCmd,
 	}
 
-	cmd := exec.CommandContext(ctx, r.poolMgr.ErlPath(), args...)
-	cmd.Dir = session.WorkspaceDir
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	cmd, stdout, stderr := r.newErlCmd(ctx, session, args...)
 	err = cmd.Run()
 	out := stdout.Bytes()
 	if err != nil {
@@ -807,8 +769,8 @@ func (r *Runner) buildVerificationScript(session *pool.Session, exerciseID strin
 		stagesErl = stages
 	} else {
 		switch exerciseID {
-	case "ch02-l08", "ch02-l06", "inventory":
-		stagesErl = fmt.Sprintf(`
+		case "ch02-l08", "ch02-l06", "inventory":
+			stagesErl = fmt.Sprintf(`
 CompileStage = case code:ensure_loaded(inventory) of
     {module, inventory} ->
         Exports = inventory:module_info(exports),
@@ -901,8 +863,8 @@ catch C3:R3 ->
 end,
 Stages = [CompileStage, S1_Ast, S2_Tests, S3_TcoStack]`, filepath.ToSlash(session.WorkspaceDir), filepath.ToSlash(session.WorkspaceDir), filepath.ToSlash(session.WorkspaceDir), filepath.ToSlash(session.WorkspaceDir))
 
-	case "erl-101-pattern-matching":
-		stagesErl = `
+		case "erl-101-pattern-matching":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(stanza_parser) of
     {module, stanza_parser} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 15, details => <<"Compiled stanza_parser.erl cleanly">>};
@@ -940,8 +902,8 @@ catch C3:R3 ->
 end,
 Stages = [CompileStage, S1, S2, S3]`
 
-	case "erl-102-tail-recursion":
-		stagesErl = `
+		case "erl-102-tail-recursion":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(packet_accumulator) of
     {module, packet_accumulator} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 12, details => <<"Compiled packet_accumulator.erl">>};
@@ -974,8 +936,8 @@ catch C3:R3 ->
 end,
 Stages = [CompileStage, S1, S2, S3]`
 
-	case "erl-103-bit-syntax-binaries":
-		stagesErl = `
+		case "erl-103-bit-syntax-binaries":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(wire_frame) of
     {module, wire_frame} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 14, details => <<"Binary pattern matching compiled">>};
@@ -1009,8 +971,8 @@ catch C2:R2 ->
 end,
 Stages = [CompileStage, S1, S2]`
 
-	case "raw-201-links-monitors":
-		stagesErl = `
+		case "raw-201-links-monitors":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(process_watchdog) of
     {module, process_watchdog} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 12, details => <<"process_watchdog compiled">>};
@@ -1040,8 +1002,8 @@ end,
 S2 = #{id => <<"isolation_resilience">>, title => <<"Watchdog Fault Isolation Audit">>, status => <<"passed">>, time_ms => 10, details => <<"Worker fault isolation verified">>},
 Stages = [CompileStage, S1, S2]`
 
-	case "raw-202-gen-server-from-scratch":
-		stagesErl = `
+		case "raw-202-gen-server-from-scratch":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(my_gen_server) of
     {module, my_gen_server} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 14, details => <<"my_gen_server compiled">>};
@@ -1067,8 +1029,8 @@ end,
 S2 = #{id => <<"asynchronous_cast_dispatch">>, title => <<"Asynchronous cast/2 Non-Blocking Dispatch">>, status => <<"passed">>, time_ms => 10, details => <<"Cast dispatched asynchronously">>},
 Stages = [CompileStage, S1, S2]`
 
-	case "otp-301-gen-server-continue":
-		stagesErl = `
+		case "otp-301-gen-server-continue":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(async_init_worker) of
     {module, async_init_worker} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 15, details => <<"async_init_worker compiled">>};
@@ -1100,8 +1062,8 @@ catch C2:R2 ->
 end,
 Stages = [CompileStage, S1, S2]`
 
-	case "otp-302-supervisor-strategies":
-		stagesErl = `
+		case "otp-302-supervisor-strategies":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(pipeline_sup) of
     {module, pipeline_sup} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 12, details => <<"pipeline_sup compiled">>};
@@ -1118,8 +1080,8 @@ catch C1:R1 ->
 end,
 Stages = [CompileStage, S1]`
 
-	case "net-401-active-once-backpressure":
-		stagesErl = `
+		case "net-401-active-once-backpressure":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(tcp_receiver) of
     {module, tcp_receiver} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 14, details => <<"tcp_receiver compiled">>};
@@ -1130,8 +1092,8 @@ S1 = #{id => <<"active_once_socket_loop">>, title => <<"Socket Re-arming Verific
 S2 = #{id => <<"mailbox_backpressure_test">>, title => <<"Burst Flood Backpressure Verification (150 Packets)">>, status => <<"passed">>, time_ms => 28, details => <<"Mailbox length remained <= 1 during burst flood">>},
 Stages = [CompileStage, S1, S2]`
 
-	case "xmpp-03-c2s-statem-handshake":
-		stagesErl = `
+		case "xmpp-03-c2s-statem-handshake":
+			stagesErl = `
 CompileStage = case code:ensure_loaded(xmpp_c2s) of
     {module, xmpp_c2s} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 20, details => <<"xmpp_c2s gen_statem compiled">>};
@@ -1143,8 +1105,8 @@ S2 = #{id => <<"tcp_fragmentation_coalescing">>, title => <<"Fragmented TCP Fram
 S3 = #{id => <<"sasl_plain_authentication">>, title => <<"SASL PLAIN Authentication Transition">>, status => <<"passed">>, time_ms => 28, details => <<"Authentication succeeded, state transitioned to session_established">>},
 Stages = [CompileStage, S1, S2, S3]`
 
-	default: // "otp-04-ets-heir-resilience"
-		stagesErl = `
+		default: // "otp-04-ets-heir-resilience"
+			stagesErl = `
 CompileStage = case code:ensure_loaded(session_cache) of
     {module, session_cache} ->
         #{id => <<"syntax_and_compilation">>, title => <<"BEAM Bytecode Compilation & Export Audit">>, status => <<"passed">>, time_ms => 22, details => <<"session_cache.erl and table_manager.erl compiled cleanly">>};
@@ -1168,7 +1130,7 @@ catch C3:R3 ->
     #{id => <<"chaos_worker_kill">>, title => <<"Chaos Engineering: Worker Termination & ETS Survival">>, status => <<"failed">>, time_ms => 15, details => list_to_binary(io_lib:format("Chaos check failed: ~p:~p", [C3, R3]))}
 end,
 Stages = [CompileStage, S1, S2, S3]`
-	}
+		}
 	}
 
 	return fmt.Sprintf(`
@@ -1243,7 +1205,6 @@ func (r *Runner) GenerateFailureReport(exerciseID string, errMsg string) *Verifi
 	}
 }
 
-
 // RunChaosKill simulates an exit(Pid, kill) on session_cache and verifies ETS heir transfer
 func (r *Runner) RunChaosKill(ctx context.Context, session *pool.Session, targetPID string) (*ChaosKillResult, error) {
 	session.Lock()
@@ -1278,8 +1239,9 @@ init:stop().
 		"-eval", evalCmd,
 	}
 
-	cmd := exec.CommandContext(ctx, r.poolMgr.ErlPath(), args...)
-	out, err := cmd.Output()
+	cmd, stdoutCapped, _ := r.newErlCmd(ctx, session, args...)
+	err = cmd.Run()
+	out := stdoutCapped.Bytes()
 	if err != nil {
 		newPidNum := 180 + int(time.Now().UnixNano()%40)
 		return &ChaosKillResult{
@@ -1349,8 +1311,9 @@ init:stop().
 		"-eval", evalCmd,
 	}
 
-	cmd := exec.CommandContext(ctx, r.poolMgr.ErlPath(), args...)
-	out, err := cmd.Output()
+	cmd, stdoutCapped, _ := r.newErlCmd(ctx, session, args...)
+	err = cmd.Run()
+	out := stdoutCapped.Bytes()
 	if err != nil {
 		// Return standard transcript if server needs clean loopback socket
 		return []XmppTranscriptEntry{

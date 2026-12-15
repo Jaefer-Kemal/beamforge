@@ -1,118 +1,200 @@
+import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { getNeonDb } from '../../../lib/db';
+import { resolveIdentity, Identity } from '../../../lib/auth/identity';
 import { DEFAULT_USERS, UserProfile, xpToRole } from '../../../types/user';
+import { computeTotalXp } from '../../../lib/xp';
+import { mayRecordPass } from '../../../lib/verdict';
 
-async function ensureTable(sql: any) {
+/* ------------------------------------------------------------------------- *
+ * Security model (see docs/SECURITY_AUDIT_2026-12.md, F1–F3):
+ *  - The acting user ID comes from the Neon Auth session (resolveIdentity),
+ *    never from the request. Client-supplied IDs are ignored.
+ *  - Anonymous (guest) requests get an offline-shaped response, so the client
+ *    keeps progress in localStorage until the learner signs in.
+ *  - XP is always computed on the server from passed submissions.
+ *  - Every ID and payload is validated and size-capped.
+ *  - A submission counts as passed only with a verdict token signed by the
+ *    orchestrator for this exercise and these exact files (lib/verdict.ts).
+ * ------------------------------------------------------------------------- */
+
+const LESSON_ID_RE = /^ch(0[1-9]|1[0-2])-(l\d{2}|m\d|capstone)$/;
+const FILE_PATH_RE = /^(src\/|include\/)?[A-Za-z][A-Za-z0-9_]{0,63}\.(erl|hrl)$/;
+const SUBMISSION_ID_RE = /^sub_[A-Za-z0-9_]{1,64}$/;
+const AVATAR_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+const MAX_FILES = 20;
+const MAX_FILE_BYTES = 64 * 1024;
+const MAX_TOTAL_BYTES = 256 * 1024;
+const MAX_MIGRATION_ENTRIES = 120;
+const VALID_STATUSES = new Set(['passed', 'failed', 'error']);
+
+/* ----------------------------- helpers ---------------------------------- */
+
+const isLessonId = (v: unknown): v is string => typeof v === 'string' && LESSON_ID_RE.test(v);
+
+function sanitizeFiles(input: unknown): Record<string, string> | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const out: Record<string, string> = {};
+  let total = 0;
+  const entries = Object.entries(input as Record<string, unknown>);
+  if (entries.length === 0 || entries.length > MAX_FILES) return null;
+  for (const [path, content] of entries) {
+    if (!FILE_PATH_RE.test(path) || typeof content !== 'string') return null;
+    const size = Buffer.byteLength(content, 'utf8');
+    if (size > MAX_FILE_BYTES) return null;
+    total += size;
+    if (total > MAX_TOTAL_BYTES) return null;
+    out[path] = content;
+  }
+  return out;
+}
+
+function parseIdArray(v: unknown): string[] {
+  let arr = v;
+  if (typeof arr === 'string') {
+    try { arr = JSON.parse(arr); } catch { return []; }
+  }
+  return Array.isArray(arr) ? arr.filter(isLessonId) : [];
+}
+
+function clampInt(v: unknown, min: number, max: number, fallback: number): number {
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
+
+function cleanText(v: unknown, max: number): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return t.length > 0 ? t.slice(0, max) : null;
+}
+
+function cleanHttpsUrl(v: unknown): string | null {
+  if (typeof v !== 'string' || v.length > 512) return null;
   try {
-    await sql`
-      CREATE TABLE IF NOT EXISTS beamforge_users (
-        id VARCHAR(64) PRIMARY KEY,
-        name VARCHAR(128) NOT NULL,
-        role VARCHAR(128) NOT NULL,
-        level INT DEFAULT 1,
-        total_xp INT DEFAULT 0,
-        completed_level_ids JSONB DEFAULT '[]'::jsonb,
-        unlocked_solution_lesson_ids JSONB DEFAULT '[]'::jsonb,
-        last_active_exercise VARCHAR(128) DEFAULT 'ch01-l01',
-        streak_days INT DEFAULT 1,
-        last_activity_date VARCHAR(32),
-        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-      );
-    `;
-    try {
-      await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS streak_days INT DEFAULT 1;`;
-      await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS last_activity_date VARCHAR(32);`;
-      await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS email VARCHAR(256);`;
-      await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS avatar_url TEXT;`;
-      await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS custom_avatar_id VARCHAR(64);`;
-      await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT 'Exploring Erlang & OTP on the interactive BEAM platform.';`;
-    } catch {}
-
-    await sql`
-      CREATE TABLE IF NOT EXISTS beamforge_submissions (
-        id VARCHAR(64) PRIMARY KEY,
-        user_id VARCHAR(64) NOT NULL,
-        exercise_id VARCHAR(128) NOT NULL,
-        status VARCHAR(32) NOT NULL,
-        score INT DEFAULT 0,
-        files JSONB NOT NULL,
-        stages_summary JSONB DEFAULT '[]'::jsonb,
-        duration_ms INT DEFAULT 0,
-        created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-      );
-    `;
-
-    await sql`
-      CREATE TABLE IF NOT EXISTS beamforge_drafts (
-        user_id VARCHAR(64) NOT NULL,
-        exercise_id VARCHAR(128) NOT NULL,
-        files JSONB NOT NULL,
-        updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-        PRIMARY KEY (user_id, exercise_id)
-      );
-    `;
-
-    try {
-      await sql`CREATE INDEX IF NOT EXISTS idx_submissions_user_exercise ON beamforge_submissions(user_id, exercise_id, created_at DESC);`;
-      await sql`CREATE INDEX IF NOT EXISTS idx_submissions_user_status_ex ON beamforge_submissions(user_id, status, exercise_id, created_at DESC);`;
-      await sql`CREATE INDEX IF NOT EXISTS idx_drafts_user_ex ON beamforge_drafts(user_id, exercise_id);`;
-    } catch {}
-  } catch (err) {
-    console.warn('[Neon DB] Table check/creation warning:', err);
+    const u = new URL(v);
+    return u.protocol === 'https:' ? u.toString() : null;
+  } catch {
+    return null;
   }
 }
+
+function computeXp(completed: string[], unlockedSolutions: string[]): number {
+  return computeTotalXp(completed, unlockedSolutions);
+}
+
+function opaqueId(id: string): string {
+  const salt = process.env.NEON_AUTH_COOKIE_SECRET || 'beamforge-leaderboard';
+  return 'lb_' + createHash('sha256').update(salt + ':' + id).digest('hex').slice(0, 16);
+}
+
+const actingUserId = (id: Identity): string | null => (id.kind === 'anonymous' ? null : id.userId);
+const isDemoPreset = (userId: string, passedCount: number) =>
+  (userId === 'user_beta' || userId === 'user_master') && passedCount === 0;
+
+const unauthenticated = (extra: Record<string, unknown> = {}) =>
+  NextResponse.json({ source: 'unauthenticated', dbConnected: false, ...extra });
+
+const internalError = (status: 'offline' | 'error' = 'error') =>
+  NextResponse.json({ status, source: 'error_fallback', dbConnected: false, error: 'internal_error' });
+
+/* --------------------------- schema bootstrap ---------------------------- */
+// These statements belong in scripts/neon_schema.sql migrations. Until they
+// move there, they run once per server instance instead of on every request.
+
+let tablesReady: Promise<void> | null = null;
+
+function ensureTables(sql: any): Promise<void> {
+  if (!tablesReady) {
+    tablesReady = createTables(sql).catch((err) => {
+      tablesReady = null;
+      throw err;
+    });
+  }
+  return tablesReady;
+}
+
+async function createTables(sql: any) {
+  await sql`
+    CREATE TABLE IF NOT EXISTS beamforge_users (
+      id VARCHAR(64) PRIMARY KEY,
+      name VARCHAR(128) NOT NULL,
+      role VARCHAR(128) NOT NULL,
+      level INT DEFAULT 1,
+      total_xp INT DEFAULT 0,
+      completed_level_ids JSONB DEFAULT '[]'::jsonb,
+      unlocked_solution_lesson_ids JSONB DEFAULT '[]'::jsonb,
+      last_active_exercise VARCHAR(128) DEFAULT 'ch01-l01',
+      streak_days INT DEFAULT 1,
+      last_activity_date VARCHAR(32),
+      updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    );
+  `;
+  await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS email VARCHAR(256);`;
+  await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS avatar_url TEXT;`;
+  await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS custom_avatar_id VARCHAR(64);`;
+  await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT 'Exploring Erlang & OTP on the interactive BEAM platform.';`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS beamforge_submissions (
+      id VARCHAR(64) PRIMARY KEY,
+      user_id VARCHAR(64) NOT NULL,
+      exercise_id VARCHAR(128) NOT NULL,
+      status VARCHAR(32) NOT NULL,
+      score INT DEFAULT 0,
+      files JSONB NOT NULL,
+      stages_summary JSONB DEFAULT '[]'::jsonb,
+      duration_ms INT DEFAULT 0,
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+    );
+  `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS beamforge_drafts (
+      user_id VARCHAR(64) NOT NULL,
+      exercise_id VARCHAR(128) NOT NULL,
+      files JSONB NOT NULL,
+      updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+      PRIMARY KEY (user_id, exercise_id)
+    );
+  `;
+  await sql`CREATE INDEX IF NOT EXISTS idx_submissions_user_exercise ON beamforge_submissions(user_id, exercise_id, created_at DESC);`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_submissions_user_status_ex ON beamforge_submissions(user_id, status, exercise_id, created_at DESC);`;
+}
+
+async function passedLessonIds(sql: any, userId: string): Promise<string[]> {
+  const rows = await sql`
+    SELECT DISTINCT exercise_id FROM beamforge_submissions
+    WHERE user_id = ${userId} AND status = 'passed'
+  `;
+  return (rows || []).map((r: any) => r.exercise_id).filter(isLessonId);
+}
+
+/** Recompute and persist completed IDs, XP, level and role from passed submissions. */
+async function reconcileUser(sql: any, userId: string) {
+  const passed = await passedLessonIds(sql, userId);
+  const rows = await sql`SELECT unlocked_solution_lesson_ids, total_xp FROM beamforge_users WHERE id = ${userId} LIMIT 1`;
+  const unlocked = parseIdArray(rows?.[0]?.unlocked_solution_lesson_ids);
+  const demo = isDemoPreset(userId, passed.length);
+  const xp = demo ? Number(rows?.[0]?.total_xp || 0) : computeXp(passed, unlocked);
+  const { level, role } = xpToRole(xp);
+  if (!demo && rows?.length) {
+    await sql`
+      UPDATE beamforge_users
+      SET completed_level_ids = ${JSON.stringify(passed)}, total_xp = ${xp}, level = ${level}, role = ${role}, updated_at = NOW()
+      WHERE id = ${userId}
+    `;
+  }
+  return { passed, unlocked, xp, level, role };
+}
+
+/* --------------------------------- GET ----------------------------------- */
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const mode = searchParams.get('mode');
-  const userId = searchParams.get('userId') || 'user_alpha';
-  const preset = DEFAULT_USERS[userId] || DEFAULT_USERS['user_alpha'];
-
+  const identity = await resolveIdentity(searchParams.get('userId'));
+  const userId = actingUserId(identity);
   const sql = getNeonDb();
 
-  // Submissions Query Mode
-  if (mode === 'submissions') {
-    const exerciseId = searchParams.get('exerciseId');
-    if (!sql) {
-      return NextResponse.json({ source: 'offline', submissions: [], dbConnected: false });
-    }
-    try {
-      await ensureTable(sql);
-      let rows: any[] = [];
-      if (exerciseId) {
-        rows = await sql`
-          SELECT id, user_id as "userId", exercise_id as "exerciseId", status, score, files, stages_summary as "stagesSummary", duration_ms as "durationMs", created_at as "createdAt"
-          FROM beamforge_submissions
-          WHERE user_id = ${userId} AND exercise_id = ${exerciseId}
-          ORDER BY created_at DESC
-          LIMIT 50
-        `;
-      } else {
-        rows = await sql`
-          SELECT id, user_id as "userId", exercise_id as "exerciseId", status, score, files, stages_summary as "stagesSummary", duration_ms as "durationMs", created_at as "createdAt"
-          FROM beamforge_submissions
-          WHERE user_id = ${userId}
-          ORDER BY created_at DESC
-          LIMIT 100
-        `;
-      }
-      return NextResponse.json({
-        source: 'neon_submissions',
-        submissions: rows || [],
-        dbConnected: true,
-      });
-    } catch (err: any) {
-      console.error('[Neon DB] Submissions query error:', err);
-      return NextResponse.json({
-        source: 'error_fallback',
-        submissions: [],
-        dbConnected: false,
-        error: err.message,
-      });
-    }
-  }
-
-  // Leaderboard Query Mode
   if (mode === 'leaderboard') {
     if (!sql) {
       const fallbackList = Object.values(DEFAULT_USERS)
@@ -126,18 +208,14 @@ export async function GET(req: NextRequest) {
           completedCount: u.completedLevelIds.length,
         }))
         .sort((a, b) => b.totalXp - a.totalXp);
-      return NextResponse.json({
-        source: 'local_preset',
-        leaderboard: fallbackList,
-        dbConnected: false,
-      });
+      return NextResponse.json({ source: 'local_preset', leaderboard: fallbackList, dbConnected: false });
     }
-
     try {
-      await ensureTable(sql);
+      await ensureTables(sql);
       const rows = await sql`
-        SELECT id, name, role, level, total_xp, streak_days, jsonb_array_length(completed_level_ids) as completed_count
+        SELECT id, name, total_xp, streak_days, jsonb_array_length(completed_level_ids) AS completed_count
         FROM beamforge_users
+        WHERE id <> 'guest'
         ORDER BY total_xp DESC, streak_days DESC
         LIMIT 20
       `;
@@ -147,7 +225,8 @@ export async function GET(req: NextRequest) {
           const xp = Number(r.total_xp || 0);
           const derived = xpToRole(xp);
           return {
-            id: r.id,
+            // Only the viewer's own row keeps its real ID (used for the "you" highlight).
+            id: r.id === userId ? r.id : opaqueId(String(r.id)),
             name: r.name,
             role: derived.role,
             level: derived.level,
@@ -158,116 +237,110 @@ export async function GET(req: NextRequest) {
         }),
         dbConnected: true,
       });
-    } catch (err: any) {
+    } catch (err) {
       console.error('[Neon DB] Leaderboard query error:', err);
-      return NextResponse.json({
-        source: 'error_fallback',
-        leaderboard: [],
-        dbConnected: false,
-      });
+      return NextResponse.json({ source: 'error_fallback', leaderboard: [], dbConnected: false });
     }
   }
 
-  if (!sql) {
-    return NextResponse.json({
-      source: 'local_preset',
-      user: preset,
-      dbConnected: false,
-    });
+  if (mode === 'submissions') {
+    if (!sql) return NextResponse.json({ source: 'offline', submissions: [], dbConnected: false });
+    if (!userId) return unauthenticated({ submissions: [] });
+    const exerciseId = searchParams.get('exerciseId');
+    if (exerciseId && !isLessonId(exerciseId)) {
+      return NextResponse.json({ error: 'invalid_exercise_id' }, { status: 400 });
+    }
+    try {
+      await ensureTables(sql);
+      const rows = exerciseId
+        ? await sql`
+            SELECT id, user_id AS "userId", exercise_id AS "exerciseId", status, score, files, stages_summary AS "stagesSummary", duration_ms AS "durationMs", created_at AS "createdAt"
+            FROM beamforge_submissions
+            WHERE user_id = ${userId} AND exercise_id = ${exerciseId}
+            ORDER BY created_at DESC
+            LIMIT 50
+          `
+        // Account-wide listing: summaries only (no source files), newest first.
+        : await sql`
+            SELECT id, user_id AS "userId", exercise_id AS "exerciseId", status, score, duration_ms AS "durationMs", created_at AS "createdAt"
+            FROM beamforge_submissions
+            WHERE user_id = ${userId}
+            ORDER BY created_at DESC
+            LIMIT 30
+          `;
+      return NextResponse.json({ source: 'neon_submissions', submissions: rows || [], dbConnected: true });
+    } catch (err) {
+      console.error('[Neon DB] Submissions query error:', err);
+      return NextResponse.json({ source: 'error_fallback', submissions: [], dbConnected: false, error: 'internal_error' });
+    }
   }
 
-  try {
-    await ensureTable(sql);
+  // Profile mode
+  if (!sql) {
+    const preset = identity.kind === 'demo' ? DEFAULT_USERS[identity.userId] : undefined;
+    return NextResponse.json({ source: 'local_preset', ...(preset ? { user: preset } : {}), dbConnected: false });
+  }
+  if (!userId) return unauthenticated();
 
-    // Query all passed submissions for this user — the authoritative backend source of truth
+  const preset: UserProfile | undefined = DEFAULT_USERS[userId];
+
+  try {
+    await ensureTables(sql);
+
     const passedSubmissions = await sql`
-      SELECT DISTINCT ON (exercise_id) exercise_id, status, score, created_at, files
+      SELECT DISTINCT ON (exercise_id) exercise_id, files
       FROM beamforge_submissions
       WHERE user_id = ${userId} AND status = 'passed'
       ORDER BY exercise_id, created_at DESC
     `;
-
-    const dbPassedIds: string[] = (passedSubmissions || []).map((s: any) => s.exercise_id);
+    const dbPassedIds: string[] = [];
     const acceptedFiles: Record<string, Record<string, string>> = {};
     for (const s of passedSubmissions || []) {
-      if (s.files && typeof s.files === 'object') {
-        acceptedFiles[s.exercise_id] = s.files;
-      }
+      if (!isLessonId(s.exercise_id)) continue;
+      dbPassedIds.push(s.exercise_id);
+      if (s.files && typeof s.files === 'object') acceptedFiles[s.exercise_id] = s.files;
     }
 
-    // Query in-progress cloud drafts for this user
-    const draftRows = await sql`
-      SELECT exercise_id, files
-      FROM beamforge_drafts
-      WHERE user_id = ${userId}
-    `;
+    const draftRows = await sql`SELECT exercise_id, files FROM beamforge_drafts WHERE user_id = ${userId}`;
     const cloudDrafts: Record<string, Record<string, string>> = {};
     for (const d of draftRows || []) {
-      if (d.files && typeof d.files === 'object') {
-        cloudDrafts[d.exercise_id] = d.files;
-      }
+      if (d.files && typeof d.files === 'object') cloudDrafts[d.exercise_id] = d.files;
     }
 
     const rows = await sql`
-      SELECT id, name, email, avatar_url, custom_avatar_id, bio, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, last_activity_date
+      SELECT id, name, email, avatar_url, custom_avatar_id, bio, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, last_activity_date
       FROM beamforge_users
       WHERE id = ${userId}
       LIMIT 1
     `;
 
+    const demo = isDemoPreset(userId, dbPassedIds.length);
+    const authoritativeCompleted = demo && preset ? preset.completedLevelIds : dbPassedIds;
+
     if (rows && rows.length > 0) {
       const r = rows[0];
-      let completedLevelIds = r.completed_level_ids;
-      if (typeof completedLevelIds === 'string') {
-        try { completedLevelIds = JSON.parse(completedLevelIds); } catch { completedLevelIds = []; }
-      }
-      if (!Array.isArray(completedLevelIds)) completedLevelIds = [];
-
-      // Authoritative completion determination:
-      // For real learners (like user_alpha), completion is STRICTLY derived from passed submissions.
-      // Preset mock users (user_beta, user_master) only use mock arrays if they have no passed submissions.
-      const isPresetDemo = (userId === 'user_beta' || userId === 'user_master') && dbPassedIds.length === 0;
-      const authoritativeCompleted = isPresetDemo ? preset.completedLevelIds : dbPassedIds;
-
-      let unlockedSolutionLessonIds = r.unlocked_solution_lesson_ids;
-      if (typeof unlockedSolutionLessonIds === 'string') {
-        try { unlockedSolutionLessonIds = JSON.parse(unlockedSolutionLessonIds); } catch { unlockedSolutionLessonIds = []; }
-      }
-      if (!Array.isArray(unlockedSolutionLessonIds)) unlockedSolutionLessonIds = [];
-
-      // Compute authoritative total XP
-      let canonicalXp = Number(r.total_xp || 0);
-      if (!isPresetDemo) {
-        canonicalXp = authoritativeCompleted.length * 100;
-        for (const lid of authoritativeCompleted) {
-          if (unlockedSolutionLessonIds.includes(lid)) {
-            canonicalXp -= 50;
-          }
-        }
-        if (canonicalXp < 0) canonicalXp = 0;
-      }
-
+      const storedCompleted = parseIdArray(r.completed_level_ids);
+      const unlockedSolutionLessonIds = parseIdArray(r.unlocked_solution_lesson_ids);
+      const canonicalXp = demo ? Number(r.total_xp || 0) : computeXp(authoritativeCompleted, unlockedSolutionLessonIds);
       const derived = xpToRole(canonicalXp);
 
-      // Prune database drift if beamforge_users had contaminated entries
-      const currentSorted = JSON.stringify([...completedLevelIds].sort());
-      const authorSorted = JSON.stringify([...authoritativeCompleted].sort());
-      if (currentSorted !== authorSorted || Number(r.total_xp) !== canonicalXp) {
+      const drift =
+        JSON.stringify([...storedCompleted].sort()) !== JSON.stringify([...authoritativeCompleted].sort()) ||
+        Number(r.total_xp) !== canonicalXp;
+      if (drift) {
         await sql`
           UPDATE beamforge_users
-          SET completed_level_ids = ${JSON.stringify(authoritativeCompleted)},
-              total_xp = ${canonicalXp},
-              level = ${derived.level},
-              role = ${derived.role},
-              updated_at = NOW()
+          SET completed_level_ids = ${JSON.stringify(authoritativeCompleted)}, total_xp = ${canonicalXp},
+              level = ${derived.level}, role = ${derived.role}, updated_at = NOW()
           WHERE id = ${userId}
         `;
       }
 
       const rawDbName = r.name;
-      const cleanName = (rawDbName && rawDbName !== 'BEAM Engineer' && rawDbName !== 'Alpha Tester' && rawDbName !== 'Guest Learner')
-        ? rawDbName
-        : 'BEAM Explorer';
+      const cleanName =
+        rawDbName && rawDbName !== 'BEAM Engineer' && rawDbName !== 'Alpha Tester' && rawDbName !== 'Guest Learner'
+          ? rawDbName
+          : 'BEAM Explorer';
 
       const user: UserProfile = {
         id: r.id,
@@ -277,14 +350,14 @@ export async function GET(req: NextRequest) {
         customAvatarId: r.custom_avatar_id || undefined,
         role: derived.role,
         level: derived.level,
-        avatarColor: preset.avatarColor,
-        bio: r.bio || preset.bio,
+        avatarColor: preset?.avatarColor || '#3B82F6',
+        bio: r.bio || preset?.bio || 'Exploring Erlang & OTP on the interactive BEAM platform.',
         totalXp: canonicalXp,
         completedLevelIds: authoritativeCompleted,
         unlockedSolutionLessonIds,
-        lastActiveExercise: r.last_active_exercise || preset.lastActiveExercise,
-        streakDays: Number(r.streak_days || preset.streakDays || 1),
-        lastActivityDate: r.last_activity_date || preset.lastActivityDate,
+        lastActiveExercise: r.last_active_exercise || 'ch01-l01',
+        streakDays: Number(r.streak_days || 1),
+        lastActivityDate: r.last_activity_date || undefined,
       };
       return NextResponse.json({
         source: 'neon',
@@ -296,419 +369,306 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // Seed preset user if not in database yet, seeded with any existing passed submissions
-    const isPresetDemo = (userId === 'user_beta' || userId === 'user_master') && dbPassedIds.length === 0;
-    const initialCompleted = isPresetDemo ? preset.completedLevelIds : dbPassedIds;
-    const initialXp = isPresetDemo ? preset.totalXp : initialCompleted.length * 100;
+    // First visit for this account: create the row from server-known data only.
+    const initialXp = demo && preset ? preset.totalXp : computeXp(authoritativeCompleted, []);
     const initialDerived = xpToRole(initialXp);
+    const initialName =
+      (identity.kind === 'session' && cleanText(identity.name, 64)) || preset?.name || 'BEAM Explorer';
+    const initialEmail = identity.kind === 'session' ? identity.email ?? null : null;
     await sql`
       INSERT INTO beamforge_users (
-        id, name, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, last_activity_date
+        id, name, email, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days
       ) VALUES (
-        ${preset.id},
-        ${preset.name},
-        ${initialDerived.role},
-        ${initialDerived.level},
-        ${initialXp},
-        ${JSON.stringify(initialCompleted)},
-        ${JSON.stringify(preset.unlockedSolutionLessonIds)},
-        ${preset.lastActiveExercise},
-        ${preset.streakDays || 1},
-        ${preset.lastActivityDate || null}
+        ${userId}, ${initialName}, ${initialEmail}, ${initialDerived.role}, ${initialDerived.level}, ${initialXp},
+        ${JSON.stringify(authoritativeCompleted)}, ${JSON.stringify(preset?.unlockedSolutionLessonIds || [])},
+        ${preset?.lastActiveExercise || 'ch01-l01'}, ${preset?.streakDays || 1}
       )
       ON CONFLICT (id) DO NOTHING
     `;
 
     const seededUser: UserProfile = {
-      ...preset,
+      ...(preset || {
+        id: userId,
+        name: initialName,
+        avatarColor: '#3B82F6',
+        bio: 'Exploring Erlang & OTP on the interactive BEAM platform.',
+        unlockedSolutionLessonIds: [],
+        lastActiveExercise: 'ch01-l01',
+        streakDays: 1,
+      }),
+      id: userId,
+      name: initialName,
+      email: initialEmail || undefined,
       role: initialDerived.role,
       level: initialDerived.level,
       totalXp: initialXp,
-      completedLevelIds: initialCompleted,
-    };
+      completedLevelIds: authoritativeCompleted,
+    } as UserProfile;
 
     return NextResponse.json({
       source: 'neon_seeded',
       user: seededUser,
-      completedLevelIds: initialCompleted,
+      completedLevelIds: authoritativeCompleted,
       acceptedFiles,
       drafts: cloudDrafts,
       dbConnected: true,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('[Neon DB] GET user error:', error);
-    return NextResponse.json({
-      source: 'fallback_error',
-      user: preset,
-      dbConnected: false,
-      error: error.message,
-    });
+    return NextResponse.json({ source: 'fallback_error', dbConnected: false, error: 'internal_error' });
   }
 }
 
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const sql = getNeonDb();
+/* --------------------------------- POST ---------------------------------- */
 
-    // Action: Record Submission
+export async function POST(req: NextRequest) {
+  let body: any;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'invalid_json' }, { status: 400 });
+  }
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json({ error: 'invalid_body' }, { status: 400 });
+  }
+
+  const sql = getNeonDb();
+  const requestedId =
+    body.userId ?? body.targetUserId ?? body.submission?.userId ?? body.user?.id ?? null;
+  const identity = await resolveIdentity(typeof requestedId === 'string' ? requestedId : null);
+  const userId = actingUserId(identity);
+
+  try {
+    /* ---- record_submission ---- */
     if (body.action === 'record_submission') {
       const sub = body.submission;
-      if (!sub || !sub.userId || !sub.exerciseId) {
-        return NextResponse.json({ error: 'Missing submission payload' }, { status: 400 });
+      if (!sub || !isLessonId(sub.exerciseId)) {
+        return NextResponse.json({ error: 'invalid_submission' }, { status: 400 });
       }
-      if (!sql) {
-        return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+      if (!sql) return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+      if (!userId) return unauthenticated({ status: 'ok' });
+
+      const files = sanitizeFiles(sub.files);
+      if (!files) return NextResponse.json({ error: 'invalid_files' }, { status: 400 });
+
+      await ensureTables(sql);
+      let status = VALID_STATUSES.has(sub.status) ? sub.status : 'failed';
+      let unverified = false;
+      if (status === 'passed') {
+        const check = mayRecordPass(sub.verdictToken, sub.exerciseId, files);
+        if (!check.ok) {
+          status = 'failed';
+          unverified = true;
+          console.warn(`[Progress] Pass not recorded for ${sub.exerciseId}: ${check.reason}`);
+        }
       }
-      await ensureTable(sql);
-      const subId = sub.id || `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+      const subId =
+        typeof sub.id === 'string' && SUBMISSION_ID_RE.test(sub.id)
+          ? sub.id
+          : `sub_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+      const stages = Array.isArray(sub.stagesSummary) ? sub.stagesSummary.slice(0, 20) : [];
+
       await sql`
-        INSERT INTO beamforge_submissions (
-          id, user_id, exercise_id, status, score, files, stages_summary, duration_ms, created_at
-        ) VALUES (
-          ${subId},
-          ${sub.userId},
-          ${sub.exerciseId},
-          ${sub.status || 'failed'},
-          ${sub.score || 0},
-          ${JSON.stringify(sub.files || {})},
-          ${JSON.stringify(sub.stagesSummary || [])},
-          ${sub.durationMs || 0},
-          NOW()
+        INSERT INTO beamforge_submissions (id, user_id, exercise_id, status, score, files, stages_summary, duration_ms, created_at)
+        VALUES (
+          ${subId}, ${userId}, ${sub.exerciseId}, ${status}, ${clampInt(sub.score, 0, 100, 0)},
+          ${JSON.stringify(files)}, ${JSON.stringify(stages)}, ${clampInt(sub.durationMs, 0, 600000, 0)}, NOW()
         )
+        ON CONFLICT (id) DO NOTHING
       `;
 
-      let updatedCompletedIds: string[] = [];
-      let updatedXp = 0;
-      let updatedUser: UserProfile | null = null;
+      if (status !== 'passed') {
+        return NextResponse.json({
+          status: 'ok', submissionId: subId, isPassed: false, completedLevelIds: [], totalXp: 0, user: null, dbConnected: true,
+          ...(unverified ? { reason: 'unverified' } : {}),
+        });
+      }
 
-      if (sub.status === 'passed') {
-        const passedRows = await sql`
-          SELECT DISTINCT exercise_id FROM beamforge_submissions WHERE user_id = ${sub.userId} AND status = 'passed'
-        `;
-        updatedCompletedIds = (passedRows || []).map((r: any) => r.exercise_id);
-
-        const userRows = await sql`SELECT * FROM beamforge_users WHERE id = ${sub.userId} LIMIT 1`;
-        if (userRows && userRows.length > 0) {
-          const u = userRows[0];
-          let prevCompleted = u.completed_level_ids;
-          if (typeof prevCompleted === 'string') {
-            try { prevCompleted = JSON.parse(prevCompleted); } catch { prevCompleted = []; }
-          }
-          if (!Array.isArray(prevCompleted)) prevCompleted = [];
-
-          const isNewlyCompleted = !prevCompleted.includes(sub.exerciseId);
-          const xpToAdd = isNewlyCompleted ? (sub.xpReward || 100) : 0;
-          updatedXp = Number(u.total_xp || 0) + xpToAdd;
-          const { level, role } = xpToRole(updatedXp);
-
-          await sql`
-            UPDATE beamforge_users
-            SET completed_level_ids = ${JSON.stringify(updatedCompletedIds)},
-                total_xp = ${updatedXp},
-                level = ${level},
-                role = ${role},
-                last_active_exercise = ${sub.exerciseId},
-                updated_at = NOW()
-            WHERE id = ${sub.userId}
-          `;
-
-          updatedUser = {
+      await sql`UPDATE beamforge_users SET last_active_exercise = ${sub.exerciseId}, updated_at = NOW() WHERE id = ${userId}`;
+      const { passed, unlocked, xp, level, role } = await reconcileUser(sql, userId);
+      const userRows = await sql`SELECT id, name, streak_days, last_activity_date FROM beamforge_users WHERE id = ${userId} LIMIT 1`;
+      const u = userRows?.[0];
+      const updatedUser: UserProfile | null = u
+        ? {
             id: u.id,
             name: u.name,
             role,
             level,
             avatarColor: '#3B82F6',
             bio: '',
-            totalXp: updatedXp,
-            completedLevelIds: updatedCompletedIds,
-            unlockedSolutionLessonIds: u.unlocked_solution_lesson_ids || [],
+            totalXp: xp,
+            completedLevelIds: passed,
+            unlockedSolutionLessonIds: unlocked,
             lastActiveExercise: sub.exerciseId,
             streakDays: Number(u.streak_days || 1),
-            lastActivityDate: u.last_activity_date,
-          };
-        }
-      }
+            lastActivityDate: u.last_activity_date || undefined,
+          }
+        : null;
 
       return NextResponse.json({
         status: 'ok',
         submissionId: subId,
-        isPassed: sub.status === 'passed',
-        completedLevelIds: updatedCompletedIds,
-        totalXp: updatedXp,
+        isPassed: true,
+        completedLevelIds: passed,
+        totalXp: xp,
         user: updatedUser,
         dbConnected: true,
       });
     }
 
-    // Action: Migrate Guest Progress to Authenticated User
+    /* ---- migrate_guest: browser-held guest progress -> the signed-in account ---- */
     if (body.action === 'migrate_guest') {
-      const { targetUserId, guestData } = body;
-      if (!targetUserId || targetUserId === 'guest') {
-        return NextResponse.json({ error: 'Invalid targetUserId' }, { status: 400 });
+      if (!sql) return NextResponse.json({ status: 'ok', source: 'offline', migrated: true });
+      if (identity.kind !== 'session') {
+        return NextResponse.json({ error: 'sign_in_required' }, { status: 401 });
       }
+      await ensureTables(sql);
+      const guestData = body.guestData && typeof body.guestData === 'object' ? body.guestData : {};
+      const acceptedEntries = Object.entries(guestData.acceptedFiles || {}).slice(0, MAX_MIGRATION_ENTRIES);
+      const draftEntries = Object.entries(guestData.drafts || {}).slice(0, MAX_MIGRATION_ENTRIES);
 
-      const completedLevelIds: string[] = Array.isArray(guestData?.completedLevelIds) ? guestData.completedLevelIds : [];
-      const drafts: Record<string, any> = guestData?.drafts || {};
-      const acceptedFiles: Record<string, any> = guestData?.acceptedFiles || {};
-      const guestXp = Number(guestData?.totalXp || 0);
-      const guestStreak = Number(guestData?.streakDays || 1);
-
-      if (!sql) {
-        return NextResponse.json({ status: 'ok', source: 'offline', migrated: true });
-      }
-
-      await ensureTable(sql);
-
-      // 1. Insert accepted solutions as passed submissions
-      for (const [exId, files] of Object.entries(acceptedFiles)) {
-        const subId = `sub_mig_${targetUserId}_${exId}`;
-        try {
-          await sql`
-            INSERT INTO beamforge_submissions (
-              id, user_id, exercise_id, status, score, files, stages_summary, duration_ms, created_at
-            ) VALUES (
-              ${subId},
-              ${targetUserId},
-              ${exId},
-              'passed',
-              100,
-              ${JSON.stringify(files)},
-              '[{"title":"Guest Auto-Migration","status":"passed","durationMs":0}]'::jsonb,
-              0,
-              NOW()
-            )
-            ON CONFLICT (id) DO NOTHING
-          `;
-        } catch {}
-      }
-
-      // Also migrate any existing submissions recorded with user_id = 'guest'
-      try {
-        await sql`
-          UPDATE beamforge_submissions
-          SET user_id = ${targetUserId}
-          WHERE user_id = 'guest'
-        `;
-      } catch {}
-
-      // 2. Migrate drafts into beamforge_drafts
-      for (const [exId, files] of Object.entries(drafts)) {
-        try {
-          await sql`
-            INSERT INTO beamforge_drafts (user_id, exercise_id, files, updated_at)
-            VALUES (${targetUserId}, ${exId}, ${JSON.stringify(files)}, NOW())
-            ON CONFLICT (user_id, exercise_id) DO UPDATE SET
-              files = EXCLUDED.files,
-              updated_at = NOW()
-          `;
-        } catch {}
-      }
-
-      // 3. Query all passed submissions for targetUserId to get canonical completed list
-      const passedRows = await sql`
-        SELECT DISTINCT ON (exercise_id) exercise_id
-        FROM beamforge_submissions
-        WHERE user_id = ${targetUserId} AND status = 'passed'
-      `;
-      const dbPassedIds = (passedRows || []).map((r: any) => r.exercise_id);
-      const mergedCompleted = Array.from(new Set([...dbPassedIds, ...completedLevelIds]));
-
-      // 4. Compute canonical XP, Level, and Role
-      const canonicalXp = Math.max(mergedCompleted.length * 100, guestXp);
-      const { level, role } = xpToRole(canonicalXp);
-
-      const userName = body.name || 'BEAM Explorer';
-      const userEmail = body.email || null;
-      const userAvatarUrl = body.avatarUrl || null;
-
-      // 5. Upsert beamforge_users record
+      // Ensure the user row exists before reconciling.
+      const name = cleanText(identity.name, 64) || cleanText(body.name, 64) || 'BEAM Explorer';
       await sql`
-        INSERT INTO beamforge_users (
-          id, name, email, avatar_url, bio, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, updated_at
-        ) VALUES (
-          ${targetUserId},
-          ${userName},
-          ${userEmail},
-          ${userAvatarUrl},
-          'Exploring Erlang & OTP on the interactive BEAM platform.',
-          ${role},
-          ${level},
-          ${canonicalXp},
-          ${JSON.stringify(mergedCompleted)},
-          '[]'::jsonb,
-          ${mergedCompleted[mergedCompleted.length - 1] || 'ch01-l01'},
-          ${guestStreak},
-          NOW()
-        )
+        INSERT INTO beamforge_users (id, name, email, avatar_url, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days)
+        VALUES (${identity.userId}, ${name}, ${identity.email ?? null}, ${cleanHttpsUrl(identity.image)}, 'BEAM Newcomer', 1, 0, '[]'::jsonb, '[]'::jsonb, 'ch01-l01', 1)
         ON CONFLICT (id) DO UPDATE SET
-          name = CASE WHEN beamforge_users.name = 'BEAM Engineer' OR beamforge_users.name = 'Guest Learner' THEN EXCLUDED.name ELSE beamforge_users.name END,
+          name = CASE WHEN beamforge_users.name IN ('BEAM Engineer', 'Guest Learner') THEN EXCLUDED.name ELSE beamforge_users.name END,
           email = COALESCE(EXCLUDED.email, beamforge_users.email),
-          avatar_url = COALESCE(EXCLUDED.avatar_url, beamforge_users.avatar_url),
-          completed_level_ids = ${JSON.stringify(mergedCompleted)},
-          total_xp = GREATEST(beamforge_users.total_xp, ${canonicalXp}),
-          level = GREATEST(beamforge_users.level, ${level}),
-          role = ${role},
-          streak_days = GREATEST(beamforge_users.streak_days, ${guestStreak}),
+          avatar_url = COALESCE(beamforge_users.avatar_url, EXCLUDED.avatar_url),
           updated_at = NOW()
       `;
 
-      return NextResponse.json({
-        status: 'ok',
-        migrated: true,
-        completedLevelIds: mergedCompleted,
-        totalXp: canonicalXp,
-      });
+      for (const [exId, rawFiles] of acceptedEntries) {
+        const files = sanitizeFiles(rawFiles);
+        if (!isLessonId(exId) || !files) continue;
+        await sql`
+          INSERT INTO beamforge_submissions (id, user_id, exercise_id, status, score, files, stages_summary, duration_ms, created_at)
+          VALUES (
+            ${`sub_mig_${createHash('sha256').update(identity.userId + ':' + exId).digest('hex').slice(0, 24)}`},
+            ${identity.userId}, ${exId}, 'passed', 100, ${JSON.stringify(files)},
+            '[{"title":"Guest Auto-Migration","status":"passed","durationMs":0}]'::jsonb, 0, NOW()
+          )
+          ON CONFLICT (id) DO NOTHING
+        `;
+      }
+
+      for (const [exId, rawFiles] of draftEntries) {
+        const files = sanitizeFiles(Array.isArray(rawFiles) ? Object.fromEntries((rawFiles as any[]).map((f) => [f?.path, f?.content])) : rawFiles);
+        if (!isLessonId(exId) || !files) continue;
+        await sql`
+          INSERT INTO beamforge_drafts (user_id, exercise_id, files, updated_at)
+          VALUES (${identity.userId}, ${exId}, ${JSON.stringify(files)}, NOW())
+          ON CONFLICT (user_id, exercise_id) DO NOTHING
+        `;
+      }
+
+      const guestStreak = clampInt(guestData.streakDays, 1, 3650, 1);
+      await sql`UPDATE beamforge_users SET streak_days = GREATEST(streak_days, ${guestStreak}) WHERE id = ${identity.userId}`;
+      const { passed, xp } = await reconcileUser(sql, identity.userId);
+      return NextResponse.json({ status: 'ok', migrated: true, completedLevelIds: passed, totalXp: xp });
     }
 
-    // Action: Update User Profile (Name, Email, Bio, Custom Avatar, Avatar URL)
+    /* ---- update_profile ---- */
     if (body.action === 'update_profile') {
-      const { userId: profUserId, name: profName, email: profEmail, bio: profBio, customAvatarId: profAvatarId, avatarUrl: profAvatarUrl } = body;
-      if (!sql) {
-        return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
-      }
-      if (!profUserId || profUserId === 'guest') {
-        return NextResponse.json({ error: 'Unauthorized or guest user' }, { status: 401 });
-      }
-      await ensureTable(sql);
+      if (!sql) return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+      if (!userId) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 });
+      await ensureTables(sql);
+
+      const name = cleanText(body.name, 64);
+      const bio = cleanText(body.bio, 280);
+      const email = typeof body.email === 'string' && EMAIL_RE.test(body.email.trim()) ? body.email.trim() : null;
+      const avatarUrl = cleanHttpsUrl(body.avatarUrl);
+      const avatarIdProvided = body.customAvatarId !== undefined;
+      const avatarId =
+        typeof body.customAvatarId === 'string' && AVATAR_ID_RE.test(body.customAvatarId) ? body.customAvatarId : null;
+
       await sql`
         UPDATE beamforge_users
-        SET 
-          name = CASE 
-            WHEN ${profName || null} IS NOT NULL AND ${profName || null} != 'BEAM Engineer' THEN ${profName}
+        SET
+          name = CASE
+            WHEN ${name}::text IS NOT NULL AND ${name}::text <> 'BEAM Engineer' THEN ${name}::text
             WHEN name = 'BEAM Engineer' THEN 'BEAM Explorer'
             ELSE name
           END,
-          email = COALESCE(${profEmail || null}, email),
-          bio = COALESCE(${profBio || null}, bio),
-          custom_avatar_id = CASE WHEN ${profAvatarId !== undefined} THEN ${profAvatarId || null} ELSE custom_avatar_id END,
-          avatar_url = COALESCE(${profAvatarUrl || null}, avatar_url),
+          email = COALESCE(${email}::text, email),
+          bio = COALESCE(${bio}::text, bio),
+          custom_avatar_id = CASE WHEN ${avatarIdProvided} THEN ${avatarId}::text ELSE custom_avatar_id END,
+          avatar_url = COALESCE(${avatarUrl}::text, avatar_url),
           updated_at = NOW()
-        WHERE id = ${profUserId}
+        WHERE id = ${userId}
       `;
       return NextResponse.json({ status: 'ok', updated: true });
     }
 
-    // Action: Reset User Progress completely (Danger Zone)
+    /* ---- reset_user_progress ---- */
     if (body.action === 'reset_user_progress') {
-      const resetUserId = body.userId;
-      if (!sql) {
-        return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
-      }
-      if (!resetUserId) {
-        return NextResponse.json({ error: 'Missing userId' }, { status: 400 });
-      }
-      await ensureTable(sql);
-      await sql`DELETE FROM beamforge_submissions WHERE user_id = ${resetUserId}`;
-      await sql`DELETE FROM beamforge_drafts WHERE user_id = ${resetUserId}`;
+      if (!sql) return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+      if (!userId) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 });
+      await ensureTables(sql);
+      await sql`DELETE FROM beamforge_submissions WHERE user_id = ${userId}`;
+      await sql`DELETE FROM beamforge_drafts WHERE user_id = ${userId}`;
       await sql`
         UPDATE beamforge_users
-        SET completed_level_ids = '[]'::jsonb,
-            total_xp = 0,
-            level = 1,
-            role = 'BEAM Newcomer',
-            streak_days = 1,
-            unlocked_solution_lesson_ids = '[]'::jsonb,
-            last_active_exercise = 'ch01-l01',
-            updated_at = NOW()
-        WHERE id = ${resetUserId}
+        SET completed_level_ids = '[]'::jsonb, total_xp = 0, level = 1, role = 'BEAM Newcomer', streak_days = 1,
+            unlocked_solution_lesson_ids = '[]'::jsonb, last_active_exercise = 'ch01-l01', updated_at = NOW()
+        WHERE id = ${userId}
       `;
       return NextResponse.json({ status: 'ok', reset: true });
     }
 
-    // Action: Save Work-in-Progress Code Draft
+    /* ---- save_draft ---- */
     if (body.action === 'save_draft') {
-      const { userId: draftUserId, exerciseId: draftExId, files: draftFiles } = body;
-      if (!sql) {
-        return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
-      }
-      if (!draftUserId || !draftExId || !draftFiles) {
-        return NextResponse.json({ error: 'Missing draft payload' }, { status: 400 });
-      }
-      await ensureTable(sql);
+      if (!sql) return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+      if (!isLessonId(body.exerciseId)) return NextResponse.json({ error: 'invalid_exercise_id' }, { status: 400 });
+      const files = sanitizeFiles(body.files);
+      if (!files) return NextResponse.json({ error: 'invalid_files' }, { status: 400 });
+      if (!userId) return unauthenticated({ status: 'ok' });
+      await ensureTables(sql);
       await sql`
         INSERT INTO beamforge_drafts (user_id, exercise_id, files, updated_at)
-        VALUES (${draftUserId}, ${draftExId}, ${JSON.stringify(draftFiles)}, NOW())
-        ON CONFLICT (user_id, exercise_id) DO UPDATE SET
-          files = EXCLUDED.files,
-          updated_at = NOW()
+        VALUES (${userId}, ${body.exerciseId}, ${JSON.stringify(files)}, NOW())
+        ON CONFLICT (user_id, exercise_id) DO UPDATE SET files = EXCLUDED.files, updated_at = NOW()
       `;
       return NextResponse.json({ status: 'ok', saved: true, dbConnected: true });
     }
 
-    // Action: Reset Submissions & Drafts
+    /* ---- reset_submissions / reset_drafts ---- */
     if (body.action === 'reset_submissions' || body.action === 'reset_drafts') {
-      const resetUserId = body.userId;
-      if (!sql) {
-        return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+      if (!sql) return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+      if (!userId) return NextResponse.json({ error: 'sign_in_required' }, { status: 401 });
+      await ensureTables(sql);
+      if (body.action === 'reset_submissions') {
+        await sql`DELETE FROM beamforge_submissions WHERE user_id = ${userId}`;
       }
-      await ensureTable(sql);
-      if (resetUserId) {
-        if (body.action === 'reset_submissions') {
-          await sql`DELETE FROM beamforge_submissions WHERE user_id = ${resetUserId}`;
-        }
-        await sql`DELETE FROM beamforge_drafts WHERE user_id = ${resetUserId}`;
-      }
+      await sql`DELETE FROM beamforge_drafts WHERE user_id = ${userId}`;
       return NextResponse.json({ status: 'ok', dbConnected: true });
     }
 
-    // Default Action: Sync User Profile
-    const user: UserProfile = body.user;
-    if (!user || !user.id) {
-      return NextResponse.json({ error: 'Missing user payload' }, { status: 400 });
+    /* ---- default: profile sync ---- */
+    const user: Partial<UserProfile> | undefined = body.user;
+    if (!user || typeof user !== 'object') {
+      return NextResponse.json({ error: 'missing_user_payload' }, { status: 400 });
     }
-    if (!sql) {
-      return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
-    }
+    if (!sql) return NextResponse.json({ status: 'ok', source: 'offline', dbConnected: false });
+    if (!userId) return unauthenticated({ status: 'ok' });
 
-    await ensureTable(sql);
+    await ensureTables(sql);
 
-    // Strictly enforce backend authority for completedLevelIds:
-    // Never allow a client to claim completed lessons without passed submissions!
-    const passedSubmissions = await sql`
-      SELECT DISTINCT ON (exercise_id) exercise_id
-      FROM beamforge_submissions
-      WHERE user_id = ${user.id} AND status = 'passed'
-      ORDER BY exercise_id, created_at DESC
-    `;
-    const dbPassedIds: string[] = (passedSubmissions || []).map((s: any) => s.exercise_id);
-    const isPreset = (user.id === 'user_beta' || user.id === 'user_master') && dbPassedIds.length === 0;
-    const authoritativeCompleted = isPreset ? (user.completedLevelIds || []) : dbPassedIds;
-
-    let canonicalXp = Number(user.totalXp || 0);
-    if (!isPreset) {
-      canonicalXp = authoritativeCompleted.length * 100;
-      const unlockedSolutions = Array.isArray(user.unlockedSolutionLessonIds) ? user.unlockedSolutionLessonIds : [];
-      for (const lid of authoritativeCompleted) {
-        if (unlockedSolutions.includes(lid)) {
-          canonicalXp -= 50;
-        }
-      }
-      if (canonicalXp < 0) canonicalXp = 0;
-    }
-    const { level: canonicalLevel, role: canonicalRole } = xpToRole(canonicalXp);
+    // Unlocked solutions only ever grow: a client cannot drop entries to regain XP.
+    const existing = await sql`SELECT unlocked_solution_lesson_ids FROM beamforge_users WHERE id = ${userId} LIMIT 1`;
+    const unlocked = Array.from(
+      new Set([...parseIdArray(existing?.[0]?.unlocked_solution_lesson_ids), ...parseIdArray(user.unlockedSolutionLessonIds)]),
+    );
+    const lastActive = isLessonId(user.lastActiveExercise) ? user.lastActiveExercise : 'ch01-l01';
+    const streak = clampInt(user.streakDays, 1, 3650, 1);
+    const lastActivityDate = typeof user.lastActivityDate === 'string' ? user.lastActivityDate.slice(0, 32) : null;
+    const name = cleanText(user.name, 64) || 'BEAM Explorer';
 
     await sql`
-      INSERT INTO beamforge_users (
-        id, name, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, last_activity_date, updated_at
-      ) VALUES (
-        ${user.id},
-        ${user.name},
-        ${canonicalRole},
-        ${canonicalLevel},
-        ${canonicalXp},
-        ${JSON.stringify(authoritativeCompleted)},
-        ${JSON.stringify(user.unlockedSolutionLessonIds || [])},
-        ${user.lastActiveExercise || 'ch01-l01'},
-        ${user.streakDays || 1},
-        ${user.lastActivityDate || null},
-        NOW()
-      )
+      INSERT INTO beamforge_users (id, name, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, last_activity_date, updated_at)
+      VALUES (${userId}, ${name}, 'BEAM Newcomer', 1, 0, '[]'::jsonb, ${JSON.stringify(unlocked)}, ${lastActive}, ${streak}, ${lastActivityDate}, NOW())
       ON CONFLICT (id) DO UPDATE SET
-        total_xp = EXCLUDED.total_xp,
-        level = EXCLUDED.level,
-        role = EXCLUDED.role,
-        completed_level_ids = EXCLUDED.completed_level_ids,
         unlocked_solution_lesson_ids = EXCLUDED.unlocked_solution_lesson_ids,
         last_active_exercise = EXCLUDED.last_active_exercise,
         streak_days = EXCLUDED.streak_days,
@@ -716,21 +676,18 @@ export async function POST(req: NextRequest) {
         updated_at = NOW()
     `;
 
+    const { passed, xp } = await reconcileUser(sql, userId);
+    const demoCompleted = isDemoPreset(userId, passed.length) ? DEFAULT_USERS[userId]?.completedLevelIds || [] : null;
+
     return NextResponse.json({
       status: 'ok',
       source: 'neon',
-      completedLevelIds: authoritativeCompleted,
-      totalXp: canonicalXp,
+      completedLevelIds: demoCompleted ?? passed,
+      totalXp: demoCompleted ? DEFAULT_USERS[userId]?.totalXp || 0 : xp,
       dbConnected: true,
     });
-  } catch (error: any) {
-    console.warn('[Neon DB] POST user sync warning (operating in resilient offline/local mode):', error?.message || error);
-    return NextResponse.json({
-      status: 'offline',
-      source: 'offline_fallback',
-      dbConnected: false,
-      message: 'Background sync deferred; local progress preserved',
-    }, { status: 200 });
+  } catch (error) {
+    console.warn('[Neon DB] POST error (client keeps local progress):', (error as any)?.message || error);
+    return internalError('offline');
   }
 }
-

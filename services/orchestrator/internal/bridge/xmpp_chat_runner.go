@@ -1,12 +1,10 @@
 package bridge
 
 import (
-	"bytes"
 	"context"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -385,11 +383,7 @@ init:stop().
 		"-eval", evalCmd,
 	}
 
-	cmd := exec.CommandContext(ctx, r.poolMgr.ErlPath(), args...)
-	cmd.Dir = session.WorkspaceDir
-	var stdout, stderr bytes.Buffer
-	cmd.Stdout = &stdout
-	cmd.Stderr = &stderr
+	cmd, stdout, stderr := r.newErlCmd(ctx, session, args...)
 	runErr := cmd.Run()
 	rawOut := stdout.String()
 
@@ -419,4 +413,3 @@ init:stop().
 		Error:     errDetail,
 	}, nil
 }
-

@@ -3,6 +3,7 @@ package pool
 import (
 	"context"
 	"fmt"
+	"github.com/beamforge/orchestrator/internal/sandbox"
 	"log"
 	"os"
 	"os/exec"
@@ -98,13 +99,13 @@ func NewManager(projectRoot string) (*Manager, error) {
 	return m, nil
 }
 
-func (m *Manager) ErlPath() string       { return m.erlPath }
-func (m *Manager) ErlcPath() string      { return m.erlcPath }
-func (m *Manager) OTPRelease() string    { return m.otpRelease }
-func (m *Manager) HarnessDir() string    { return m.harnessDir }
-func (m *Manager) WarmCount() int        { m.mu.RLock(); defer m.mu.RUnlock(); return len(m.warmPool) }
-func (m *Manager) MaxWorkers() int       { return cap(m.workerSem) }
-func (m *Manager) ActiveWorkers() int    { return len(m.workerSem) }
+func (m *Manager) ErlPath() string    { return m.erlPath }
+func (m *Manager) ErlcPath() string   { return m.erlcPath }
+func (m *Manager) OTPRelease() string { return m.otpRelease }
+func (m *Manager) HarnessDir() string { return m.harnessDir }
+func (m *Manager) WarmCount() int     { m.mu.RLock(); defer m.mu.RUnlock(); return len(m.warmPool) }
+func (m *Manager) MaxWorkers() int    { return cap(m.workerSem) }
+func (m *Manager) ActiveWorkers() int { return len(m.workerSem) }
 
 // AcquireLint reserves a lightweight compilation slot for background editor linting
 // so keystroke diagnostics never starve interactive Run/Submit worker slots.
@@ -193,6 +194,10 @@ func (m *Manager) createSession(id string) (*Session, error) {
 	_ = os.MkdirAll(filepath.Join(sessDir, "src"), 0755)
 	_ = os.MkdirAll(filepath.Join(sessDir, "include"), 0755)
 	_ = os.MkdirAll(filepath.Join(sessDir, "ebin"), 0755)
+	if err := sandbox.PrepareWorkspace(sessDir); err != nil {
+		_ = os.RemoveAll(sessDir)
+		return nil, fmt.Errorf("prepare sandbox workspace: %w", err)
+	}
 
 	return &Session{
 		ID:           id,

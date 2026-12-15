@@ -14,4 +14,8 @@ services:
         value: 4
       - key: PROJECT_ROOT
         value: /app
+      - key: BEAMFORGE_VERDICT_KEY
+        sync: false
+      - key: BEAMFORGE_ALLOWED_ORIGINS
+        value: https://beamforge-eight.vercel.app
 

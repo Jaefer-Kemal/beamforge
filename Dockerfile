@@ -27,8 +27,13 @@ RUN apk add --no-cache \
 
 WORKDIR /app
 
+# Learner code runs as this unprivileged user (see internal/sandbox). The
+# orchestrator itself stays root and its binary is not readable by the runner.
+RUN addgroup -S -g 10001 bfrunner && adduser -S -D -H -u 10001 -G bfrunner -s /sbin/nologin bfrunner
+
 # Copy binary from builder
 COPY --from=builder /build/orchestrator /app/bin/orchestrator
+RUN chmod 0700 /app/bin/orchestrator
 
 # Copy runtimes harness directory
 COPY runtimes/erl-harness /app/runtimes/erl-harness
@@ -43,6 +48,11 @@ ENV PORT=8080
 ENV PROJECT_ROOT=/app
 ENV MAX_CONCURRENT_WORKERS=4
 ENV ERL_FLAGS="+S 1:1 +B -noinput"
+ENV BEAMFORGE_SANDBOX_UID=10001
+ENV BEAMFORGE_SANDBOX_GID=10001
+# Secrets are set in the Render dashboard, never here:
+#   BEAMFORGE_VERDICT_KEY      >= 32 random chars; same value as on the web app
+#   BEAMFORGE_ALLOWED_ORIGINS  optional, comma-separated, defaults to the production site + localhost
 
 EXPOSE 8080
 

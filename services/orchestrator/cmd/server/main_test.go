@@ -75,12 +75,25 @@ func TestXmppChatHTTPEndpoint(t *testing.T) {
 	wsHandler := gateway.NewHandler(poolMgr, runner)
 	handler := buildRouter(poolMgr, runner, wsHandler)
 
-	// 1. CORS Preflight OPTIONS -> 200 OK
+	// 1. CORS preflight from an allowed origin echoes that origin (never "*").
 	reqOpt := httptest.NewRequest(http.MethodOptions, "/api/v1/xmpp/chat", nil)
+	reqOpt.Header.Set("Origin", "http://localhost:3000")
 	recOpt := httptest.NewRecorder()
 	handler.ServeHTTP(recOpt, reqOpt)
-	if recOpt.Code != http.StatusOK || recOpt.Header().Get("Access-Control-Allow-Origin") != "*" {
-		t.Fatalf("expected CORS preflight 200 OK, got status=%d origin=%q", recOpt.Code, recOpt.Header().Get("Access-Control-Allow-Origin"))
+	if recOpt.Code != http.StatusOK && recOpt.Code != http.StatusNoContent {
+		t.Fatalf("expected CORS preflight 200/204, got %d", recOpt.Code)
+	}
+	if got := recOpt.Header().Get("Access-Control-Allow-Origin"); got != "http://localhost:3000" {
+		t.Fatalf("expected allowed origin to be echoed, got %q", got)
+	}
+
+	// 1b. A foreign origin is refused.
+	reqEvil := httptest.NewRequest(http.MethodPost, "/api/v1/xmpp/chat", strings.NewReader("{}"))
+	reqEvil.Header.Set("Origin", "https://evil.example")
+	recEvil := httptest.NewRecorder()
+	handler.ServeHTTP(recEvil, reqEvil)
+	if recEvil.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for foreign origin, got %d", recEvil.Code)
 	}
 
 	// 2. Method Not Allowed GET -> 405

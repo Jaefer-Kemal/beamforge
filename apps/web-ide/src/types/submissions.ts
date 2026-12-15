@@ -13,6 +13,8 @@ export interface UserSubmissionRecord {
     details?: string;
   }>;
   durationMs: number;
+  /** Signed verdict from the orchestrator; the server requires it to record a pass. */
+  verdictToken?: string;
   createdAt: string;
 }
 

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -13,6 +12,7 @@ import (
 	"github.com/beamforge/orchestrator/internal/bridge"
 	"github.com/beamforge/orchestrator/internal/gateway"
 	"github.com/beamforge/orchestrator/internal/pool"
+	"github.com/beamforge/orchestrator/internal/sandbox"
 )
 
 func main() {
@@ -62,7 +62,6 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 			"pool_warm":      poolMgr.WarmCount(),
 			"max_workers":    poolMgr.MaxWorkers(),
 			"active_workers": poolMgr.ActiveWorkers(),
-			"erl_path":       poolMgr.ErlPath(),
 			"timestamp":      time.Now().UTC().Format(time.RFC3339),
 		}
 		_ = json.NewEncoder(w).Encode(resp)
@@ -111,9 +110,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 			return
 		}
 
-		if req.SessionID == "" {
-			req.SessionID = fmt.Sprintf("guest-%d", time.Now().UnixNano())
-		}
+		req.SessionID = gateway.NewSessionID("http") // never reuse a client-chosen workspace
 
 		session, err := poolMgr.ClaimSession(req.SessionID)
 		if err != nil {
@@ -126,6 +123,9 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 		defer cancel()
 
 		report, err := runner.RunVerification(ctx, session, req.ExerciseID, req.Files, req.VisibleTests...)
+		if report != nil {
+			report.VerdictToken = sandbox.SignVerdict(req.ExerciseID, report.Verdict, report.Score, req.Files)
+		}
 		if err != nil {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusInternalServerError)
@@ -156,9 +156,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 			return
 		}
 
-		if req.SessionID == "" {
-			req.SessionID = fmt.Sprintf("guest-%d", time.Now().UnixNano())
-		}
+		req.SessionID = gateway.NewSessionID("http") // never reuse a client-chosen workspace
 
 		session, err := poolMgr.ClaimSession(req.SessionID)
 		if err != nil {
@@ -183,43 +181,9 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 	})
 
 	// 4. REST Shell Eval Endpoint (Fallback)
-	mux.HandleFunc("/api/v1/eval", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
+	// /api/v1/eval was removed: it evaluated arbitrary expressions outside the
+	// compile, AST and limit checks. Use /api/v1/run.
 
-		var req struct {
-			Command   string `json:"command"`
-			SessionID string `json:"session_id"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-			http.Error(w, "Invalid JSON body", http.StatusBadRequest)
-			return
-		}
-
-		if req.SessionID == "" {
-			req.SessionID = fmt.Sprintf("guest-%d", time.Now().UnixNano())
-		}
-		session, err := poolMgr.ClaimSession(req.SessionID)
-		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-		defer poolMgr.ReleaseSession(req.SessionID)
-
-		ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
-		defer cancel()
-
-		out, err := runner.EvalShell(ctx, session, req.Command)
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(map[string]interface{}{
-			"output": out,
-			"error":  err,
-		})
-	})
-
-	// 5. REST Lint Endpoint (Fast debounced compiler diagnostics)
 	mux.HandleFunc("/api/v1/lint", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -239,9 +203,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 		if req.Filename == "" {
 			req.Filename = "src/buffer.erl"
 		}
-		if req.SessionID == "" {
-			req.SessionID = fmt.Sprintf("guest-%d", time.Now().UnixNano())
-		}
+		req.SessionID = gateway.NewSessionID("http") // never reuse a client-chosen workspace
 
 		session, err := poolMgr.ClaimSession(req.SessionID)
 		if err != nil {
@@ -283,10 +245,7 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 			return
 		}
 
-		sessionID := req.SessionID
-		if sessionID == "" {
-			sessionID = fmt.Sprintf("xmpp-chat-%d", time.Now().UnixNano())
-		}
+		sessionID := gateway.NewSessionID("xmpp") // never reuse a client-chosen workspace
 
 		session, err := poolMgr.ClaimSession(sessionID)
 		if err != nil {
@@ -321,15 +280,41 @@ func buildRouter(poolMgr *pool.Manager, runner *bridge.Runner, wsHandler *gatewa
 	return enableCORS(mux)
 }
 
+// enableCORS applies the edge rules to every request: an origin allow-list,
+// a body size cap and per-IP rate limits on the grader endpoints.
 func enableCORS(next http.Handler) http.Handler {
+	heavy := gateway.NewRateLimiter(20, 1.0/3.0) // run, verify, chat: burst 20, then 1 every 3 s
+	light := gateway.NewRateLimiter(60, 2)       // lint: burst 60, then 2 a second
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Access-Control-Allow-Origin", "*")
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Requested-With")
+		origin := r.Header.Get("Origin")
+		if !gateway.OriginAllowed(origin) {
+			http.Error(w, "origin not allowed", http.StatusForbidden)
+			return
+		}
+		if origin != "" {
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			w.Header().Set("Vary", "Origin")
+		}
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 
 		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusOK)
+			w.WriteHeader(http.StatusNoContent)
 			return
+		}
+		if r.Body != nil {
+			r.Body = http.MaxBytesReader(w, r.Body, gateway.MaxRequestBytes)
+		}
+		if r.Method == http.MethodPost {
+			limiter := heavy
+			if r.URL.Path == "/api/v1/lint" {
+				limiter = light
+			}
+			if !limiter.Allow(gateway.ClientIP(r)) {
+				w.Header().Set("Retry-After", "5")
+				http.Error(w, "too many requests; wait a few seconds and try again", http.StatusTooManyRequests)
+				return
+			}
 		}
 		next.ServeHTTP(w, r)
 	})

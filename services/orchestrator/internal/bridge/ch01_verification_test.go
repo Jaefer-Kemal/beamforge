@@ -167,10 +167,10 @@ bill_call(_DurationSec, _OtherPlan, _ConnectionFeeCents) ->
 `
 
 	tests := []struct {
-		name          string
-		exerciseID    string
-		files         map[string]string
-		visibleCount  int
+		name         string
+		exerciseID   string
+		files        map[string]string
+		visibleCount int
 	}{
 		{
 			name:       "ch01-l01 BEAM VM Introspection Guided Demo",
@@ -737,4 +737,3 @@ bill_call(_, _, _) ->
 		}
 	})
 }
-
