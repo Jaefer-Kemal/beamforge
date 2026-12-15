@@ -152,6 +152,7 @@ func Scrub(text, workDir string) string {
 	}
 	for _, prefix := range []string{
 		filepath.Clean(workDir) + string(filepath.Separator),
+		filepath.Clean(workDir) + "/",
 		filepath.ToSlash(filepath.Clean(workDir)) + "/",
 		filepath.Clean(workDir),
 		filepath.ToSlash(filepath.Clean(workDir)),

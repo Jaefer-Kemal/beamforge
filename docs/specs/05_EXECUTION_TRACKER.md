@@ -4853,6 +4853,12 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Aligned `is_function/2` guard guidance (`fallback` `{error, bad_function}` vs omitting fallback to fail fast with `function_clause`) so Section 5 matches `apply_twice/2` semantics.
   - Upgraded `sensor_pipeline` Parallel Worked Example (`build_calibrator/2`, `normalize_hook/0`, `apply_stage/2`, `demo/0`) to demonstrate direct remote capture without lambda wrappers and end-to-end caller invocation, plus added odd-integer example `Wholesale15(15) -> 10` to `choose_pricing_strategy/1`.
 
+## Phase 285: `BEAMFORGE_VERDICT_KEY`, Windows `Scrub` Fix & Unify Default Deploy on `beamforge-eight.vercel.app`
+- [x] **285.1: Secret Key & Windows Sandbox Fix**:
+  - Added 64-hex `BEAMFORGE_VERDICT_KEY` (`Secret`) to both `beamforge` (`prj_O6n3qdyBs2yiAOgkZ07TOqssidO7`) and `web-ide` Vercel projects (`Production, Preview`).
+  - Added `filepath.Clean(workDir) + "/"` prefix stripping to `Scrub` (`services/orchestrator/internal/sandbox/sandbox.go`) so mixed backslash/forward-slash compiler paths scrub cleanly on Windows (`TestScrub` + all 4 Go packages `internal/sandbox`, `internal/gateway`, `internal/pool`, `cmd/server` passed).
+  - Removed secondary `apps/web-ide/.vercel` link so root `.vercel/project.json` (`beamforge` -> `https://beamforge-eight.vercel.app`, Git-linked to `main`) is the single default Vercel target alongside Render (`beamforge-orchestrator`).
+
 
 
 
