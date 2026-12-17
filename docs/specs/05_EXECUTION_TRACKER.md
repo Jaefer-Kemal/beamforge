@@ -4859,6 +4859,15 @@ We execute the platform overhaul incrementally so every single piece is built to
   - Added `filepath.Clean(workDir) + "/"` prefix stripping to `Scrub` (`services/orchestrator/internal/sandbox/sandbox.go`) so mixed backslash/forward-slash compiler paths scrub cleanly on Windows (`TestScrub` + all 4 Go packages `internal/sandbox`, `internal/gateway`, `internal/pool`, `cmd/server` passed).
   - Removed secondary `apps/web-ide/.vercel` link so root `.vercel/project.json` (`beamforge` -> `https://beamforge-eight.vercel.app`, Git-linked to `main`) is the single default Vercel target alongside Render (`beamforge-orchestrator`).
 
+## Phase 286: Server-Authoritative Streak/LongestStreak & `ch03-l06` Comprehension Correction
+- [x] **286.1: `ch03-l06` List Comprehension Explanation & Set-Builder Math Rendering (`ch03.ts`, `BeamMarkdownRenderer.tsx`)**:
+  - Added `\mid`, `\land`, `\lor`, `\{`, `\}` support to `cleanMathText` and `isMathExpression` in `apps/web-ide/src/components/pedagogy/BeamMarkdownRenderer.tsx`.
+  - Fixed escaped template backslashes in `apps/web-ide/src/data/chapters/ch03.ts` (`ch03-l06`) so `$\\{ f(x) \\mid x \\in S \\land p(x) \\}$` renders cleanly as `{ f(x) | x ∈ S ∧ p(x) }`, removed inaccurate "tail-recursive accumulator loops" claims (`lines 1611, 1707, 1756`), and pointed `officialUrl` to `https://www.erlang.org/doc/system/list_comprehensions.html`.
+- [x] **286.2: Authoritative `streakDays` & `longestStreak` (`streak.ts`, `route.ts`, `useWorkspaceStore.ts`, UI)**:
+  - Created `apps/web-ide/src/lib/streak.ts` (`computeStreakFromTimestamps`) computing current consecutive streak (kept pending while active yesterday, reset after a missed day), all-time `longestStreak`, and timezone-offset calendar grouping.
+  - Updated `apps/web-ide/src/app/api/user-progress/route.ts` to reconcile `streak_days`, `longest_streak`, `last_activity_date`, and `tz_offset_min` authoritatively from passed `beamforge_submissions` rows (and prevented client profile sync from wiping `last_activity_date` or reverting cleaned `unlocked_solution_lesson_ids`).
+  - Wired `longestStreak` into `user.ts`, `badges.ts` (`badge_streak_7d`), `useWorkspaceStore.ts`, `BootDevTopBar.tsx`, `LeaderboardDrawer.tsx`, and `app/profile/page.tsx`.
+
 
 
 

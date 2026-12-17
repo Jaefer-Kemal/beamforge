@@ -1608,7 +1608,7 @@ In database systems (like SQL) and query languages, you routinely express data t
 
 In Erlang, writing such transformations using \`lists:map/2\` and \`lists:filter/2\` often requires chaining multiple higher-order functions and intermediate allocations.
 
-To provide clean, mathematical, declarative data query ergonomics, Erlang incorporates **List Comprehensions** (derived directly from mathematical set-builder notation: $\{ f(x) \mid x \in S \land p(x) \}$). The BEAM compiler transforms list comprehensions into highly optimized, tail-recursive accumulator loops.
+To provide clean, mathematical, declarative data query ergonomics, Erlang incorporates **List Comprehensions** (derived directly from mathematical set-builder notation: $\\{ f(x) \\mid x \\in S \\land p(x) \\}$). The Erlang compiler translates list comprehensions into recursive operations (body-recursive list construction rather than a tail-recursive accumulator + \`lists:reverse/1\` loop) and applies optimizations where possible, such as eliminating list construction altogether when the result is unused.
 
 ## Deep Concept Breakdown & Under the Hood
 
@@ -1704,7 +1704,7 @@ schedule_jobs(Workers, Tasks) ->
 
 How the BEAM executes these comprehensions:
 - **Phase 1 (\`eligible_shard_ids/2\`)**: The generator \`{shard, ShardId, ready, Cores} <- Shards\` destructures each element and binds \`ShardId\` only when tag \`shard\` and status \`ready\` match; failed pattern matches are discarded with zero exceptions, and \`Cores >= MinCores\` acts as a boolean filter.
-- **Phase 2 (\`schedule_jobs/2\`)**: Iterates \`Tasks\` in the outer loop and \`Workers\` in the inner loop (rightmost generator cycling fastest), compiling down to tail-recursive accumulator loops in BEAM bytecode.
+- **Phase 2 (\`schedule_jobs/2\`)**: Iterates \`Tasks\` in the outer loop and \`Workers\` in the inner loop (rightmost generator cycling fastest), translated by the compiler into recursive list-building operations.
 
 ## Official Erlang Docs & Function Reference
 
@@ -1753,8 +1753,8 @@ Implement three query functions using list comprehensions in \`src/comprehension
         signature: '[Expr || Qualifier1, ...]',
         typesSpec: ['Qualifier = Pattern <- List | boolean()'],
         description: 'Syntactic sugar for map and filter combinations with automatic pattern-matching filtering and nested generator looping.',
-        complexityNote: 'Compiled by BEAM into optimized tail-recursive accumulator loops.',
-        officialUrl: 'https://www.erlang.org/doc/reference_manual/expressions.html#list-comprehensions',
+        complexityNote: 'Translated into recursive list-building operations; avoids building a list when the result is unused.',
+        officialUrl: 'https://www.erlang.org/doc/system/list_comprehensions.html',
       },
     ],
     mentalModelCheck: {

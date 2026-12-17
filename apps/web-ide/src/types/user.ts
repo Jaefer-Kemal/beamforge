@@ -14,6 +14,7 @@ export interface UserProfile {
   unlockedSolutionLessonIds: string[];
   lastActiveExercise: string;
   streakDays: number;
+  longestStreak?: number;
   lastActivityDate?: string;
   badges?: string[];
 }
@@ -30,7 +31,8 @@ export const GUEST_USER: UserProfile = {
   totalXp: 0,
   unlockedSolutionLessonIds: [],
   lastActiveExercise: 'ch01-l01',
-  streakDays: 1,
+  streakDays: 0,
+  longestStreak: 0,
 };
 
 /**
@@ -58,7 +60,8 @@ export const DEFAULT_USERS: Record<string, UserProfile> = {
     totalXp: 0,
     unlockedSolutionLessonIds: [],
     lastActiveExercise: 'ch01-l01',
-    streakDays: 1,
+    streakDays: 0,
+    longestStreak: 0,
   },
   user_beta: {
     id: 'user_beta',
@@ -78,6 +81,7 @@ export const DEFAULT_USERS: Record<string, UserProfile> = {
     unlockedSolutionLessonIds: ['ch02-l08'],
     lastActiveExercise: 'ch06-l01',
     streakDays: 4,
+    longestStreak: 4,
   },
   user_master: {
     id: 'user_master',
@@ -105,6 +109,7 @@ export const DEFAULT_USERS: Record<string, UserProfile> = {
     unlockedSolutionLessonIds: ['ch06-l10', 'ch09-l08'],
     lastActiveExercise: 'ch12-m4',
     streakDays: 14,
+    longestStreak: 14,
   },
 };
 

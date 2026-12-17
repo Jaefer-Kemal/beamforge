@@ -30,6 +30,7 @@ import { ORCHESTRATOR_HTTP_URL, getOrchestratorHttpUrl } from '../lib/orchestrat
 import { UserProfile, DEFAULT_USERS, GUEST_USER, xpToRole } from '../types/user';
 import { triggerCelebrationConfetti } from '../lib/confetti';
 import { Badge, BADGE_CATALOG, isBadgeUnlocked } from '../types/badges';
+import { toLocalDayKey, shiftDayKey } from '../lib/streak';
 import type { UserSubmissionRecord } from '../types/submissions';
 import { authClient } from '../lib/auth/client';
 import { migrateGuestProgress } from '../lib/auth/guestMigration';
@@ -401,10 +402,11 @@ const syncUserToStorageAndDb = (user: UserProfile) => {
     );
     localStorage.setItem('bf_last_active_exercise', user.lastActiveExercise);
 
+    const tzOffsetMinutes = -new Date().getTimezoneOffset();
     fetch('/api/user-progress', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ user }),
+      body: JSON.stringify({ user, tzOffsetMinutes }),
     }).catch(() => {});
   } catch (err) {
     console.warn('[Sync] Progress save warning:', err);
@@ -1269,7 +1271,8 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         }
 
         // 2. Fetch authoritative progress directly from Neon DB backend
-        const res = await fetch(`/api/user-progress?userId=${currentUserId}`);
+        const tzOffset = typeof window !== 'undefined' ? -new Date().getTimezoneOffset() : 0;
+        const res = await fetch(`/api/user-progress?userId=${encodeURIComponent(currentUserId)}&tzOffset=${tzOffset}`);
         if (res.ok) {
           const data = await res.json();
           if (data.user) {
@@ -1306,9 +1309,11 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
             });
 
             set((state) => {
-              // Authoritative completed from Neon backend is the single source of truth for this user:
+              // Authoritative completed & solution unlocks from Neon backend:
               const authoritativeUserCompleted = authoritativeCompleted;
-              const mergedUnlockedSolutions = Array.from(new Set([...state.unlockedSolutionLessonIds, ...(dbUser.unlockedSolutionLessonIds || [])]));
+              const mergedUnlockedSolutions = Array.isArray(dbUser.unlockedSolutionLessonIds)
+                ? dbUser.unlockedSolutionLessonIds
+                : state.unlockedSolutionLessonIds;
               const canonicalXp = dbUser.totalXp ?? (authoritativeUserCompleted.length * 100);
 
               // Never let 'BEAM Engineer' or stale fallback name overwrite a real Google user name!
@@ -1591,23 +1596,25 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         }
       }
 
-      // Daily Streak Calculation
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const yesterdayStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      // Daily Streak Calculation (timezone-aware optimistic update; server reconciles authoritatively)
+      const tzOffset = typeof window !== 'undefined' ? -new Date().getTimezoneOffset() : 0;
+      const todayStr = toLocalDayKey(new Date(), tzOffset) || new Date().toISOString().slice(0, 10);
+      const yesterdayStr = shiftDayKey(todayStr, -1);
       const prevActivity = get().currentUser?.lastActivityDate;
-      let newStreak = get().currentUser?.streakDays || 1;
+      let newStreak = get().currentUser?.streakDays ?? 0;
 
       if (prevActivity === todayStr) {
-        // Already active today, maintain streak
+        newStreak = Math.max(1, newStreak);
       } else if (prevActivity === yesterdayStr) {
-        newStreak += 1;
+        newStreak = Math.max(1, newStreak) + 1;
         get().addTerminalEntry({
           type: 'output',
           text: `[Streak Active] Daily streak extended to ${newStreak} days!`,
         });
-      } else if (prevActivity) {
+      } else {
         newStreak = 1;
       }
+      const newLongestStreak = Math.max(get().currentUser?.longestStreak ?? 0, newStreak);
 
       let newUnlockedWorlds = [...unlockedWorldIds];
       if (level) {
@@ -1639,6 +1646,7 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
         role: roleObj.role,
         lastActiveExercise: levelId,
         streakDays: newStreak,
+        longestStreak: newLongestStreak,
         lastActivityDate: todayStr,
       };
       syncUserToStorageAndDb(updatedUser);
@@ -2060,12 +2068,14 @@ export const useWorkspaceStore = create<WorkspaceState>((set, get) => {
 
       // Persist to Neon DB with immediate authoritative reconciliation
       try {
+        const tzOffsetMinutes = typeof window !== 'undefined' ? -new Date().getTimezoneOffset() : 0;
         const res = await fetch('/api/user-progress', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action: 'record_submission',
             submission: newRecord,
+            tzOffsetMinutes,
           }),
         });
         if (res.ok) {

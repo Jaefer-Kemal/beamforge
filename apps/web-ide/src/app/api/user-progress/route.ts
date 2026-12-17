@@ -4,6 +4,7 @@ import { getNeonDb } from '../../../lib/db';
 import { resolveIdentity, Identity } from '../../../lib/auth/identity';
 import { DEFAULT_USERS, UserProfile, xpToRole } from '../../../types/user';
 import { computeTotalXp } from '../../../lib/xp';
+import { computeStreakFromTimestamps, clampTzOffsetMinutes } from '../../../lib/streak';
 import { mayRecordPass } from '../../../lib/verdict';
 
 /* ------------------------------------------------------------------------- *
@@ -134,6 +135,8 @@ async function createTables(sql: any) {
   await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS avatar_url TEXT;`;
   await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS custom_avatar_id VARCHAR(64);`;
   await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS bio TEXT DEFAULT 'Exploring Erlang & OTP on the interactive BEAM platform.';`;
+  await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS longest_streak INT DEFAULT 0;`;
+  await sql`ALTER TABLE beamforge_users ADD COLUMN IF NOT EXISTS tz_offset_min INT DEFAULT 0;`;
   await sql`
     CREATE TABLE IF NOT EXISTS beamforge_submissions (
       id VARCHAR(64) PRIMARY KEY,
@@ -168,22 +171,52 @@ async function passedLessonIds(sql: any, userId: string): Promise<string[]> {
   return (rows || []).map((r: any) => r.exercise_id).filter(isLessonId);
 }
 
-/** Recompute and persist completed IDs, XP, level and role from passed submissions. */
-async function reconcileUser(sql: any, userId: string) {
+/** Recompute and persist completed IDs, XP, level, role, and daily/longest streaks from passed submissions. */
+async function reconcileUser(sql: any, userId: string, tzOffsetOverride?: number) {
   const passed = await passedLessonIds(sql, userId);
-  const rows = await sql`SELECT unlocked_solution_lesson_ids, total_xp FROM beamforge_users WHERE id = ${userId} LIMIT 1`;
+  const rows = await sql`
+    SELECT unlocked_solution_lesson_ids, total_xp, streak_days, longest_streak, tz_offset_min
+    FROM beamforge_users WHERE id = ${userId} LIMIT 1
+  `;
   const unlocked = parseIdArray(rows?.[0]?.unlocked_solution_lesson_ids);
   const demo = isDemoPreset(userId, passed.length);
   const xp = demo ? Number(rows?.[0]?.total_xp || 0) : computeXp(passed, unlocked);
   const { level, role } = xpToRole(xp);
+
+  const tzOffset =
+    tzOffsetOverride !== undefined
+      ? clampTzOffsetMinutes(tzOffsetOverride, 0)
+      : clampTzOffsetMinutes(rows?.[0]?.tz_offset_min, 0);
+
+  let streakDays = Number(rows?.[0]?.streak_days || 0);
+  let longestStreak = Number(rows?.[0]?.longest_streak || 0);
+  let lastActivityDate: string | undefined;
+
+  if (!demo) {
+    const tsRows = await sql`
+      SELECT created_at FROM beamforge_submissions
+      WHERE user_id = ${userId} AND status = 'passed'
+      ORDER BY created_at DESC
+    `;
+    const stats = computeStreakFromTimestamps(
+      (tsRows || []).map((r: any) => r.created_at),
+      tzOffset,
+    );
+    streakDays = stats.currentStreak;
+    longestStreak = stats.longestStreak;
+    lastActivityDate = stats.lastActivityDate;
+  }
+
   if (!demo && rows?.length) {
     await sql`
       UPDATE beamforge_users
-      SET completed_level_ids = ${JSON.stringify(passed)}, total_xp = ${xp}, level = ${level}, role = ${role}, updated_at = NOW()
+      SET completed_level_ids = ${JSON.stringify(passed)}, total_xp = ${xp}, level = ${level}, role = ${role},
+          streak_days = ${streakDays}, longest_streak = ${longestStreak},
+          last_activity_date = ${lastActivityDate ?? null}, tz_offset_min = ${tzOffset}, updated_at = NOW()
       WHERE id = ${userId}
     `;
   }
-  return { passed, unlocked, xp, level, role };
+  return { passed, unlocked, xp, level, role, streakDays, longestStreak, lastActivityDate };
 }
 
 /* --------------------------------- GET ----------------------------------- */
@@ -308,12 +341,14 @@ export async function GET(req: NextRequest) {
     }
 
     const rows = await sql`
-      SELECT id, name, email, avatar_url, custom_avatar_id, bio, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, last_activity_date
+      SELECT id, name, email, avatar_url, custom_avatar_id, bio, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, longest_streak, last_activity_date, tz_offset_min
       FROM beamforge_users
       WHERE id = ${userId}
       LIMIT 1
     `;
 
+    const tzParam = searchParams.get('tzOffset');
+    const tzOverride = tzParam !== null ? clampTzOffsetMinutes(tzParam, 0) : undefined;
     const demo = isDemoPreset(userId, dbPassedIds.length);
     const authoritativeCompleted = demo && preset ? preset.completedLevelIds : dbPassedIds;
 
@@ -323,15 +358,41 @@ export async function GET(req: NextRequest) {
       const unlockedSolutionLessonIds = parseIdArray(r.unlocked_solution_lesson_ids);
       const canonicalXp = demo ? Number(r.total_xp || 0) : computeXp(authoritativeCompleted, unlockedSolutionLessonIds);
       const derived = xpToRole(canonicalXp);
+      const tzOffset = tzOverride !== undefined ? tzOverride : clampTzOffsetMinutes(r.tz_offset_min, 0);
+
+      let streakDays = Number(r.streak_days ?? 0);
+      let longestStreak = Number(r.longest_streak ?? 0);
+      let lastActivityDate: string | undefined = r.last_activity_date || undefined;
+
+      if (!demo) {
+        const tsRows = await sql`
+          SELECT created_at FROM beamforge_submissions
+          WHERE user_id = ${userId} AND status = 'passed'
+          ORDER BY created_at DESC
+        `;
+        const stats = computeStreakFromTimestamps(
+          (tsRows || []).map((t: any) => t.created_at),
+          tzOffset,
+        );
+        streakDays = stats.currentStreak;
+        longestStreak = stats.longestStreak;
+        lastActivityDate = stats.lastActivityDate;
+      }
 
       const drift =
         JSON.stringify([...storedCompleted].sort()) !== JSON.stringify([...authoritativeCompleted].sort()) ||
-        Number(r.total_xp) !== canonicalXp;
-      if (drift) {
+        Number(r.total_xp) !== canonicalXp ||
+        Number(r.streak_days ?? -1) !== streakDays ||
+        Number(r.longest_streak ?? -1) !== longestStreak ||
+        (r.last_activity_date || undefined) !== lastActivityDate ||
+        Number(r.tz_offset_min ?? 0) !== tzOffset;
+      if (drift && !demo) {
         await sql`
           UPDATE beamforge_users
           SET completed_level_ids = ${JSON.stringify(authoritativeCompleted)}, total_xp = ${canonicalXp},
-              level = ${derived.level}, role = ${derived.role}, updated_at = NOW()
+              level = ${derived.level}, role = ${derived.role},
+              streak_days = ${streakDays}, longest_streak = ${longestStreak},
+              last_activity_date = ${lastActivityDate ?? null}, tz_offset_min = ${tzOffset}, updated_at = NOW()
           WHERE id = ${userId}
         `;
       }
@@ -356,8 +417,9 @@ export async function GET(req: NextRequest) {
         completedLevelIds: authoritativeCompleted,
         unlockedSolutionLessonIds,
         lastActiveExercise: r.last_active_exercise || 'ch01-l01',
-        streakDays: Number(r.streak_days || 1),
-        lastActivityDate: r.last_activity_date || undefined,
+        streakDays,
+        longestStreak,
+        lastActivityDate,
       };
       return NextResponse.json({
         source: 'neon',
@@ -485,8 +547,9 @@ export async function POST(req: NextRequest) {
       }
 
       await sql`UPDATE beamforge_users SET last_active_exercise = ${sub.exerciseId}, updated_at = NOW() WHERE id = ${userId}`;
-      const { passed, unlocked, xp, level, role } = await reconcileUser(sql, userId);
-      const userRows = await sql`SELECT id, name, streak_days, last_activity_date FROM beamforge_users WHERE id = ${userId} LIMIT 1`;
+      const tzOverride = body.tzOffsetMinutes !== undefined ? clampTzOffsetMinutes(body.tzOffsetMinutes, 0) : undefined;
+      const { passed, unlocked, xp, level, role, streakDays, longestStreak, lastActivityDate } = await reconcileUser(sql, userId, tzOverride);
+      const userRows = await sql`SELECT id, name FROM beamforge_users WHERE id = ${userId} LIMIT 1`;
       const u = userRows?.[0];
       const updatedUser: UserProfile | null = u
         ? {
@@ -500,8 +563,9 @@ export async function POST(req: NextRequest) {
             completedLevelIds: passed,
             unlockedSolutionLessonIds: unlocked,
             lastActiveExercise: sub.exerciseId,
-            streakDays: Number(u.streak_days || 1),
-            lastActivityDate: u.last_activity_date || undefined,
+            streakDays,
+            longestStreak,
+            lastActivityDate,
           }
         : null;
 
@@ -661,22 +725,20 @@ export async function POST(req: NextRequest) {
       new Set([...parseIdArray(existing?.[0]?.unlocked_solution_lesson_ids), ...parseIdArray(user.unlockedSolutionLessonIds)]),
     );
     const lastActive = isLessonId(user.lastActiveExercise) ? user.lastActiveExercise : 'ch01-l01';
-    const streak = clampInt(user.streakDays, 1, 3650, 1);
-    const lastActivityDate = typeof user.lastActivityDate === 'string' ? user.lastActivityDate.slice(0, 32) : null;
+    const tzOverride = body.tzOffsetMinutes !== undefined ? clampTzOffsetMinutes(body.tzOffsetMinutes, 0) : undefined;
     const name = cleanText(user.name, 64) || 'BEAM Explorer';
 
     await sql`
-      INSERT INTO beamforge_users (id, name, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, last_activity_date, updated_at)
-      VALUES (${userId}, ${name}, 'BEAM Newcomer', 1, 0, '[]'::jsonb, ${JSON.stringify(unlocked)}, ${lastActive}, ${streak}, ${lastActivityDate}, NOW())
+      INSERT INTO beamforge_users (id, name, role, level, total_xp, completed_level_ids, unlocked_solution_lesson_ids, last_active_exercise, streak_days, longest_streak, tz_offset_min, updated_at)
+      VALUES (${userId}, ${name}, 'BEAM Newcomer', 1, 0, '[]'::jsonb, ${JSON.stringify(unlocked)}, ${lastActive}, 0, 0, ${tzOverride ?? 0}, NOW())
       ON CONFLICT (id) DO UPDATE SET
         unlocked_solution_lesson_ids = EXCLUDED.unlocked_solution_lesson_ids,
         last_active_exercise = EXCLUDED.last_active_exercise,
-        streak_days = EXCLUDED.streak_days,
-        last_activity_date = EXCLUDED.last_activity_date,
+        tz_offset_min = COALESCE(${tzOverride ?? null}::int, beamforge_users.tz_offset_min),
         updated_at = NOW()
     `;
 
-    const { passed, xp } = await reconcileUser(sql, userId);
+    const { passed, xp, streakDays, longestStreak, lastActivityDate } = await reconcileUser(sql, userId, tzOverride);
     const demoCompleted = isDemoPreset(userId, passed.length) ? DEFAULT_USERS[userId]?.completedLevelIds || [] : null;
 
     return NextResponse.json({
@@ -684,6 +746,9 @@ export async function POST(req: NextRequest) {
       source: 'neon',
       completedLevelIds: demoCompleted ?? passed,
       totalXp: demoCompleted ? DEFAULT_USERS[userId]?.totalXp || 0 : xp,
+      streakDays: demoCompleted ? DEFAULT_USERS[userId]?.streakDays || 0 : streakDays,
+      longestStreak: demoCompleted ? DEFAULT_USERS[userId]?.longestStreak || 0 : longestStreak,
+      lastActivityDate,
       dbConnected: true,
     });
   } catch (error) {

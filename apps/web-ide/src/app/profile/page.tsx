@@ -236,7 +236,8 @@ export default function ProfilePage() {
   const next = nextUnfinished(completedLevelIds);
   const chapters = chapterProgress(completedLevelIds);
   const badges = currentUser ? getUserBadgesSummary(currentUser, completedLevelIds) : null;
-  const streak = currentUser?.streakDays || 1;
+  const streak = currentUser?.streakDays ?? 0;
+  const bestStreak = Math.max(currentUser?.longestStreak ?? 0, streak);
   const bioChanged = bio !== (currentUser?.bio || '');
 
   const shell = (children: React.ReactNode) => (
@@ -288,7 +289,7 @@ export default function ProfilePage() {
           <h1 className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{currentUser?.name}</h1>
           <p className="truncate text-sm text-bf-muted">{currentUser?.email || 'Signed in'}</p>
           <p className="mt-1 text-sm text-bf-ink-2 tabular-nums">
-            Level {level} · {totalXp.toLocaleString('en-US')} XP · {streak}-day streak
+            Level {level} · {totalXp.toLocaleString('en-US')} XP · {streak}-day streak{bestStreak > 0 ? ` · Best ${bestStreak}d` : ''}
           </p>
         </div>
       </header>

@@ -103,6 +103,11 @@ export function cleanMathText(content: string): string {
   s = s.replace(/\\notin\b/g, '∉');
   s = s.replace(/\\forall\b/g, '∀');
   s = s.replace(/\\exists\b/g, '∃');
+  s = s.replace(/\\mid\b/g, '|');
+  s = s.replace(/\\land\b/g, '∧');
+  s = s.replace(/\\lor\b/g, '∨');
+  s = s.replace(/\\\{/g, '{');
+  s = s.replace(/\\\}/g, '}');
 
   // Clean any remaining backslashes preceding command names
   s = s.replace(/\\([a-zA-Z]+)/g, '$1');
@@ -132,12 +137,12 @@ export function isMathExpression(raw: string): boolean {
   if (/^O\(.+\)$/i.test(trimmed)) return true;
 
   // LaTeX backslash macros & healed arrow escapes
-  if (/(\\rightarrow|\r?ightarrow|\\longrightarrow|\r?ongrightarrow|\\leftrightarrow|\\leftarrow|\r?eftarrow|\\longleftarrow|\r?ongleftarrow|\\to|\\le|\\leq|\\ge|\\geq|\\neq|\\ne|\\approx|\\times|\\cdot|\\log|\\ln|\\mathbf|\\text|\\mathit|\\mathrm|\\mathcal|\\dots|\\in|\\notin|\\forall|\\exists|\\pm|\\mp|\\div|\\equiv)\b/.test(trimmed)) {
+  if (/(\\rightarrow|\r?ightarrow|\\longrightarrow|\r?ongrightarrow|\\leftrightarrow|\\leftarrow|\r?eftarrow|\\longleftarrow|\r?ongleftarrow|\\to|\\le|\\leq|\\ge|\\geq|\\neq|\\ne|\\approx|\\times|\\cdot|\\log|\\ln|\\mathbf|\\text|\\mathit|\\mathrm|\\mathcal|\\dots|\\in|\\notin|\\forall|\\exists|\\mid|\\land|\\lor|\\pm|\\mp|\\div|\\equiv)\b/.test(trimmed) || /\\\{|\\}/.test(trimmed)) {
     return true;
   }
 
   // Math symbols / powers
-  if (/[\^≤≥≠≈×·±÷⟶→↔⟵←]/.test(trimmed)) return true;
+  if (/[\^≤≥≠≈×·±÷⟶→↔⟵←∈∉∀∃∧∨]/.test(trimmed)) return true;
 
   // Relations & boundaries (e.g. "< MaxFailures", ">= MaxFailures", "> 64", "< 32")
   if (/^[<>≤≥]=?\s*[A-Za-z0-9_]+$/.test(trimmed)) return true;

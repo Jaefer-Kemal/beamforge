@@ -76,7 +76,8 @@ export const LeaderboardDrawer: React.FC<LeaderboardDrawerProps> = ({
   const summary = getUserBadgesSummary(currentUser, completedLevelIds);
   const chapters = chapterProgress(completedLevelIds);
   const earnedIds = new Set(summary.unlocked.map((b) => b.id));
-  const streak = currentUser?.streakDays || 1;
+  const streak = currentUser?.streakDays ?? 0;
+  const bestStreak = Math.max(currentUser?.longestStreak ?? 0, streak);
 
   const myIndex = entries.findIndex((e) => e.id === currentUserId);
   const myLevel = currentUser?.level || 1;
@@ -88,7 +89,7 @@ export const LeaderboardDrawer: React.FC<LeaderboardDrawerProps> = ({
       const unit = b.chapterNumber === 12 ? 'milestones' : 'lessons';
       return `${b.criteria}. ${c.done} of ${c.total} ${unit} done.`;
     }
-    if (b.id === 'badge_streak_7d') return `${b.criteria}. Current streak: ${streak} ${streak === 1 ? 'day' : 'days'}.`;
+    if (b.id === 'badge_streak_7d') return `${b.criteria}. Current streak: ${streak} ${streak === 1 ? 'day' : 'days'} (best: ${bestStreak}d).`;
     return b.criteria;
   };
 

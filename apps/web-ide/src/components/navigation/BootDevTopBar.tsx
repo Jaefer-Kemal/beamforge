@@ -398,7 +398,8 @@ export function BootDevTopBar() {
     return l ? isLessonDone(l.id) : false;
   }).length;
   const totalInChapter = chapterLessons.length;
-  const streak = mounted ? currentUser?.streakDays || 1 : 1;
+  const streak = mounted ? (currentUser?.streakDays ?? 0) : 0;
+  const bestStreak = mounted ? Math.max(currentUser?.longestStreak ?? 0, streak) : 0;
   const showDevProfiles = process.env.NODE_ENV !== 'production';
 
   const openPicker = () => {
@@ -683,7 +684,7 @@ export function BootDevTopBar() {
                     {[
                       ['XP', mounted ? totalXp.toLocaleString() : '0'],
                       ['Level', String(mounted ? level : 1)],
-                      ['Streak', `${streak}d`],
+                      ['Streak', bestStreak > streak ? `${streak}d (best ${bestStreak}d)` : `${streak}d`],
                     ].map(([k, v]) => (
                       <div key={k} className="py-3">
                         <dd className="text-sm font-semibold text-bf-ink tabular-nums">{v}</dd>

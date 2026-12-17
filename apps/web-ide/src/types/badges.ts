@@ -189,7 +189,7 @@ export function isBadgeUnlocked(
   }
 
   if (badge.id === 'badge_streak_7d') {
-    return (user?.streakDays || 1) >= 7;
+    return Math.max(user?.longestStreak ?? 0, user?.streakDays ?? 0) >= 7;
   }
 
   if (badge.id === 'badge_incident_hero') {
